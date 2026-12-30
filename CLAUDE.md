@@ -1,0 +1,36 @@
+# La Poste de Minuit
+
+Application web de jeux pour un réveillon : 10 à 15 amis dans la même pièce, chacun sur son téléphone, TV facultative. Elle doit être belle, fluide et fiable.
+Règles des jeux : `docs/JEUX.md` (section 3, Les Tricheurs, **hors périmètre**). Contenu : `docs/contenu.json`. Particularités de Next.js : `AGENTS.md`.
+
+## Méthode
+- **Périmètre fermé.** Si une idée n'est pas écrite dans le brief ou dans `docs/`, ne la développe pas.
+- **Une étape à la fois.** À la fin d'une étape, s'arrêter et attendre « Étape validée ».
+- Vérifier chaque écran sur de vraies captures à 375 x 667, 430 x 932 et 1920 x 1080 : `npm run captures`.
+
+## Isolation des comptes (non négociable)
+Nass a déjà un autre projet personnel sur ses comptes Supabase et Vercel. **Il ne doit jamais être modifié.**
+- Ce jeu utilise un nouveau projet Supabase et un nouveau projet Vercel, tous deux nommés `poste-de-minuit`.
+- Avant toute migration, commande SQL, modification de variable ou déploiement : afficher le nom et l'identifiant du projet visé, et s'arrêter si ce n'est pas celui-là.
+- Ne réutiliser aucune clé, aucun fichier `.env`, aucune liaison (`.vercel`, `supabase/.temp`) d'un autre dossier.
+
+## Univers
+Un bureau de poste clandestin qui n'ouvre qu'une nuit par an. Ce qui est secret est une lettre cachetée, ce qui est décidé reçoit un cachet, chaque jeu a son timbre.
+- Couleurs : nuit `#0E1B3D` (fond), papier `#F2F4EC` (lettres), vermillon `#E8432E` (cire, jamais de petit texte), vermillon foncé `#B8301D` (texte rouge sur papier, ou fond sous un texte clair), or `#FFC23C` (rare : minuit, victoire), brume `#9FB0DA` (texte secondaire sur nuit).
+- Big Shoulders Display pour titres, chiffres et chronos ; Instrument Sans pour le reste.
+- Bords dentelés, oblitérations, cachets de cire, liserés par avion. Tout en SVG et CSS, original.
+- Interdits : cartes blanches arrondies, dégradé violet, verre dépoli, emoji à la place d'icônes.
+
+## Le geste signature : le cachet
+- Une décision importante se prend doigt appuyé : la cire se répand 700 ms, puis le sceau claque (son, vibration). Relâcher avant annule.
+- Un secret se lit doigt posé sur la lettre ; elle se replie au relâchement.
+- Toujours une alternative au clavier (maintenir Espace ou Entrée). Composants : `Cachet`, `Lettre`.
+
+## Règles d'écran
+- Une seule question par écran : « je fais quoi, là ? ». Consigne de 8 mots maximum.
+- Action principale en bas, cible de 56 px minimum.
+- Aucun défilement à 375 x 667, sauf les listes. Texte de 20 px minimum pendant un jeu.
+- Aucun rôle ne se devine en regardant un téléphone de loin.
+- L'attente n'est jamais vide : montrer qui a répondu, jamais quoi.
+- Révélations de 2 à 4 s, le reste en moins de 250 ms. Animer seulement `transform` et `opacity`. Respecter `prefers-reduced-motion`.
+- Tutoiement, ton complice, boutons qui commencent par un verbe.

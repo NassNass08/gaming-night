@@ -1,0 +1,139 @@
+"use client";
+
+import { createContext, useContext } from "react";
+import { apparier, classer, gains, nbEnqueteurs, type Classe, type Main, type Role } from "./regles";
+import { listerPhases, SECONDES_PAR_PAIRE, type Phase, type PhaseId } from "./phases";
+
+export const NOMS = ["Camille", "Karim", "Inès", "Hugo", "Sarah", "Tom", "Léa", "Yanis", "Chloé", "Malik", "Zoé", "Paul", "Jade"];
+/** Les deux Léa : l'app refuse un prénom déjà pris et demande une initiale (écran Prénom). */
+export const NOMS_PIRES = ["Jo", "Marie-Charlotte de la Rochefoucauld", "Léa B.", "Léa M.", "Karim", "Inès", "Hugo", "Sarah", "Tom", "Yanis", "Chloé", "Malik", "Zoé", "Paul", "Jade"];
+const POINTS = [14, 11, 17, 9, 12, 6, 16, 8, 10, 13, 5, 7, 4];
+const POINTS_PIRES = [18, 18, 18, 14, 14, 14, 14, 9, 9, 7, 5, 5, 0, 0, 0];
+
+export type Partie = {
+  pire: boolean;
+  joueurs: string[];
+  phase: Phase;
+  phases: Phase[];
+  t: number;
+  /** Joueur tenu par la personne qui regarde ; les autres répondent tout seuls. null sur le mur. */
+  manuel: number | null;
+  roleManuel: Role;
+  reponses: Record<string, string>;
+  /** Essais ratés, et numéro de l'essai gagnant. */
+  rates: number;
+  trouvee: number | null;
+  fautes: Record<number, number>;
+  repondre: (phase: PhaseId, joueur: number, valeur: string) => void;
+  suivant: () => void;
+  signaler: (joueur: number) => void;
+  tenter: () => void;
+  juger: (bon: boolean) => void;
+  nommer: (nom: string) => void;
+};
+
+export const PartieCtx = createContext<Partie | null>(null);
+export const MoiCtx = createContext(0);
+
+export function usePartie(): Partie {
+  const p = useContext(PartieCtx);
+  if (!p) throw new Error("PartieCtx manquant");
+  return p;
+}
+export const useMoi = () => useContext(MoiCtx);
+
+/** Le destinataire de la vraie lettre. */
+export const DESTINATAIRE = 0;
+
+export function phasesPour(pire: boolean): Phase[] {
+  const n = (pire ? NOMS_PIRES : NOMS).length;
+  return listerPhases(Math.floor(n / 2), n - nbEnqueteurs(n) - 1);
+}
+
+const rang = (p: Partie, id: PhaseId) => p.phases.findIndex((f) => f.id === id);
+
+const VOLEURS = new Set([1, 4, 5, 8]);
+const VOLEURS_FINALE = new Set([1, 5, 9, 10]);
+
+function simuler(p: Partie, id: PhaseId, j: number): string {
+  if (id === "pv-choix" || id === "fin-choix") {
+    const { parieur } = paires(p, id === "fin-choix");
+    if (j === parieur) return "un-vol";
+    return (id === "pv-choix" ? VOLEURS : VOLEURS_FINALE).has(j) ? "vol" : "partage";
+  }
+  return j % 3 ? "B" : "A";
+}
+
+/** Réponse d'un joueur, ou null s'il réfléchit encore. */
+export function lire(p: Partie, id: PhaseId, j: number): string | null {
+  const dite = p.reponses[`${id}:${j}`];
+  if (dite) return dite;
+  const [ici, la] = [p.phases.indexOf(p.phase), rang(p, id)];
+  if (ici < la) return null;
+  const passee = ici > la;
+  if (j === p.manuel) {
+    // Valeurs par défaut de JEUX.md : partage au jeu, B pour une lettre ouverte sans réponse.
+    if (!passee) return null;
+    return id === "env-lettre" ? "B" : id === "pv-choix" || id === "fin-choix" ? "partage" : null;
+  }
+  return passee || p.t >= 2 + ((j * 5) % 8) ? simuler(p, id, j) : null;
+}
+
+export const ontRepondu = (p: Partie, id: PhaseId) => p.joueurs.map((_, j) => lire(p, id, j) !== null);
+
+export function classement(p: Partie): Classe[] {
+  return classer(p.joueurs, p.pire ? POINTS_PIRES : POINTS);
+}
+
+export function paires(p: Partie, finale: boolean) {
+  return apparier(finale ? classement(p).map((c) => c.index) : p.joueurs.map((_, i) => i));
+}
+
+export const cagnotte = (p: Partie, finale: boolean) => (finale ? (voteMinuit(p) === "B" ? 10 : 6) : 4);
+
+/** Majorité ; égalité, A. */
+export function voteMinuit(p: Partie): "A" | "B" {
+  const voix = p.joueurs.map((_, j) => lire(p, "minuit-vote", j));
+  return voix.filter((v) => v === "B").length > voix.filter((v) => v === "A").length ? "B" : "A";
+}
+
+export const main = (p: Partie, finale: boolean, j: number): Main => (lire(p, finale ? "fin-choix" : "pv-choix", j) === "vol" ? "vol" : "partage");
+
+/** Historique public : manches 1 et 2, puis 3 et 4 pour la finale. */
+export function historique(p: Partie, finale: boolean, j: number): Main[] {
+  const passe = (m: number): Main => ((j * 3 + m * 2) % 5 < 2 ? "vol" : "partage");
+  return finale ? [passe(1), passe(2), main(p, false, j), passe(4)] : [passe(1), passe(2)];
+}
+
+export function pointsFinaux(p: Partie): Classe[] {
+  if (p.pire) return classement(p);
+  const total = classement(p).reduce<number[]>((acc, c) => ((acc[c.index] = c.points), acc), []);
+  if (voteMinuit(p) === "A") p.joueurs.forEach((_, j) => (total[j] += 5));
+  for (const [a, b] of paires(p, true).paires) {
+    const [ga, gb] = gains(main(p, true, a), main(p, true, b), cagnotte(p, true));
+    total[a] += ga;
+    total[b] += gb;
+  }
+  coeursPurs(p).forEach((j) => (total[j] += 4));
+  return classer(p.joueurs, total);
+}
+
+export const coeursPurs = (p: Partie) => p.joueurs.map((_, j) => j).filter((j) => [...historique(p, true, j), main(p, true, j)].every((m) => m === "partage"));
+
+/** Une équipe d'enquêteurs, un arbitre, et tous les autres suspects. */
+export function roles(p: Partie): Role[] {
+  const moi = p.manuel ?? 0;
+  const r: Role[] = p.joueurs.map(() => "suspect");
+  r[moi] = p.roleManuel;
+  const autres = p.joueurs.map((_, j) => j).filter((j) => j !== moi);
+  if (p.roleManuel !== "arbitre") r[autres.pop()!] = "arbitre";
+  let k = nbEnqueteurs(p.joueurs.length) - (p.roleManuel === "enqueteur" ? 1 : 0);
+  for (const j of autres) if (k-- > 0) r[j] = "enqueteur";
+  return r;
+}
+
+export const avecRole = (p: Partie, role: Role) => roles(p).flatMap((r, j) => (r === role ? [j] : []));
+
+export const paireEnCours = (p: Partie, nombre: number) => Math.min(nombre - 1, Math.floor(p.t / SECONDES_PAR_PAIRE));
+
+export const reste = (p: Partie) => (p.phase.duree === null ? null : Math.max(0, p.phase.duree - p.t));
