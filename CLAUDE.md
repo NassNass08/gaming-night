@@ -1,11 +1,15 @@
+@DESIGN.md
+
 # La Poste de Minuit
 
 Application web de jeux pour un réveillon : 10 à 15 amis dans la même pièce, chacun sur son téléphone, TV facultative. Elle doit être belle, fluide et fiable.
 Règles des jeux : `docs/JEUX.md` (section 3, Les Tricheurs, **hors périmètre**). Contenu : `docs/contenu.json`. Particularités de Next.js : `AGENTS.md`.
+Visuel : `DESIGN.md` fait foi. Étapes et prompts : `docs/PROMPTS.md`.
 
 ## Méthode
 - **Périmètre fermé.** Si une idée n'est pas écrite dans le brief ou dans `docs/`, ne la développe pas.
 - **Une étape à la fois.** À la fin d'une étape, s'arrêter et attendre « Étape validée ».
+- Ne jamais supprimer ni affaiblir un test pour le faire passer.
 - Vérifier chaque écran sur de vraies captures à 375 x 667, 430 x 932 et 1920 x 1080 : `npm run captures`.
 
 ## Isolation des comptes (non négociable)
@@ -13,6 +17,14 @@ Nass a déjà un autre projet personnel sur ses comptes Supabase et Vercel. **Il
 - Ce jeu utilise un nouveau projet Vercel et un nouveau projet Supabase, tous deux nommés `gaming-night` (nom gardé par Nass). Identifiant Supabase : `awrvhkaavzmsmfzrblcg`. Contrôle : `/api/sante`.
 - Avant toute migration, commande SQL, modification de variable ou déploiement : afficher le nom et l'identifiant du projet visé, et s'arrêter si ce n'est pas l'un de ces deux-là.
 - Ne réutiliser aucune clé, aucun fichier `.env`, aucune liaison (`.vercel`, `supabase/.temp`) d'un autre dossier.
+- Ne jamais demander une clé secrète dans la conversation.
+
+## Skills installés dans `.claude/skills`
+- `frontend-design`, `emil-design-eng`, `mobile-native` : créer les écrans et animations.
+- `web-design-guidelines` : relire l'interface une fois créée.
+- `supabase` : base de données. `webapp-testing` : parties simulées.
+- En cas de conflit de style, `DESIGN.md` l'emporte.
+- `create-next-app` a déjà servi : ne jamais le relancer ici, il écraserait `CLAUDE.md`, `DESIGN.md`, `docs/` ou `.claude/`.
 
 ## Le vrai jeu
 - Le serveur décide de tout : `src/lib/moteur.ts` (déroulé, fonctions pures), `src/lib/tirage.ts` (hasard à graine), `src/serveur/base.ts` (transaction avec verrou, version), `src/app/api`.
