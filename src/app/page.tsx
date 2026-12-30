@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
+import { Application } from "@/jeu/Application";
 
-// Étape 1 : seules les maquettes existent.
 export default function Page() {
-  redirect("/maquettes");
+  return <Application />;
 }

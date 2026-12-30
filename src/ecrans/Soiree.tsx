@@ -1,26 +1,26 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { CachetPose } from "@/components/cire";
 import { Lettre } from "@/components/Lettre";
 import { Obliteration, Timbre } from "@/components/Timbre";
-import { Attente, Bouton, Centre, Consigne, Ecran, Liste, minutes, PAS_RANG, Rang, Sceller, Tuiles } from "@/components/ui";
+import { Attente, Bouton, Centre, Champ, Consigne, Ecran, Liste, minutes, PAS_RANG, Rang, Sceller, Tuiles } from "@/components/ui";
 import { AMBIANCE, decrire, enveloppeDuSoir, MISSION, nommer } from "@/lib/contenu";
 import { classement, DESTINATAIRE, lire, useMoi, usePartie } from "@/lib/partie";
 import { sonEnveloppe } from "@/lib/son";
 
-export function Accueil() {
+export function Accueil({ children }: { children?: ReactNode }) {
   const p = usePartie();
   return (
     <section className="relative flex h-full flex-col justify-between overflow-hidden px-[0.8em] pb-[max(0.8em,env(safe-area-inset-bottom))] pt-[1.6em]">
       <h1 className="titre whitespace-nowrap text-[4.3em] font-black leading-[0.86]">La Poste<br />de Minuit</h1>
       <div className="relative flex-1" aria-hidden>
-        <span className="tombe absolute left-[6%] top-1/2 w-[6.8em] -translate-y-1/2 -rotate-6 [&>svg]:h-auto [&>svg]:w-full"><Timbre motif="minuit" taille={160} /></span>
-        <span className="oblitere absolute left-[46%] top-1/2 -translate-y-1/2 rotate-[-8deg] text-brume" style={{ animationDelay: "420ms" }}><Obliteration taille={118} /></span>
+        <span className={`tombe absolute left-[6%] top-1/2 ${children ? "w-[4.6em]" : "w-[6.8em]"} -translate-y-1/2 -rotate-6 [&>svg]:h-auto [&>svg]:w-full`}><Timbre motif="minuit" taille={160} /></span>
+        <span className="oblitere absolute left-[46%] top-1/2 -translate-y-1/2 rotate-[-8deg] text-brume" style={{ animationDelay: "420ms" }}><Obliteration taille={children ? 96 : 118} /></span>
       </div>
       <div>
         <p className="mb-[0.9em] text-pretty text-[1.1em]">Un guichet clandestin. Une seule nuit par an. Ce soir, tu as du courrier.</p>
-        <Bouton onClick={p.suivant}>Pousser la porte</Bouton>
+        {children ?? <Bouton onClick={p.suivant}>Pousser la porte</Bouton>}
       </div>
     </section>
   );
@@ -50,21 +50,7 @@ export function Prenom() {
       <Ecran titre="Le registre" action={<Bouton type="submit">Signer le registre</Bouton>}>
         <Centre className="!items-stretch">
           <label htmlFor={`prenom-${moi}`} className="titre text-center text-[3em]">Tu t&apos;appelles comment&nbsp;?</label>
-          <div className="dentele px-[0.4em] pb-[0.4em]">
-            <input
-              id={`prenom-${moi}`}
-              value={nom}
-              onChange={(e) => { setNom(e.target.value); setErreur(""); }}
-              maxLength={36}
-              autoComplete="given-name"
-              autoCapitalize="words"
-              enterKeyHint="go"
-              aria-invalid={Boolean(erreur)}
-              aria-describedby={`aide-${moi}`}
-              className="titre w-full border-b-2 border-brume bg-transparent py-[0.2em] text-center text-nuit caret-vermillon-fonce outline-none focus:border-nuit"
-              style={{ fontSize: nom.length > 20 ? "1.15em" : nom.length > 10 ? "1.8em" : "2.4em" }}
-            />
-          </div>
+          <Champ id={`prenom-${moi}`} aide={`aide-${moi}`} valeur={nom} onChange={(v) => { setNom(v); setErreur(""); }} erreur={Boolean(erreur)} />
           <p id={`aide-${moi}`} role="status" className={`min-h-[1.3em] text-center ${erreur ? "font-semibold text-papier" : "text-brume"}`}>{messages[erreur] ?? "C'est le nom que tes amis verront."}</p>
         </Centre>
       </Ecran>

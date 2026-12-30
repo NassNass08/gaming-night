@@ -3,7 +3,7 @@ import type { Motif } from "@/components/Timbre";
 export type PhaseId =
   | "accueil" | "prenom" | "salon" | "libre"
   | "env-arrivee" | "env-lettre" | "env-annonce"
-  | "pv-rencontre" | "pv-nego" | "pv-choix" | "pv-revel"
+  | "pv-rencontre" | "pv-nego" | "pv-choix" | "pv-revel" | "pv-bilan"
   | "tr-depart" | "tr-secret" | "tr-tour" | "tr-libre" | "tr-essai" | "tr-revel"
   | "minuit-vote" | "minuit-decompte" | "minuit-voeux"
   | "fin-rencontre" | "fin-nego" | "fin-choix" | "fin-revel"

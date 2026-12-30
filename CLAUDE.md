@@ -10,9 +10,16 @@ Règles des jeux : `docs/JEUX.md` (section 3, Les Tricheurs, **hors périmètre*
 
 ## Isolation des comptes (non négociable)
 Nass a déjà un autre projet personnel sur ses comptes Supabase et Vercel. **Il ne doit jamais être modifié.**
-- Ce jeu utilise un nouveau projet Vercel nommé `gaming-night` (nom gardé par Nass) et un nouveau projet Supabase nommé `poste-de-minuit`.
+- Ce jeu utilise un nouveau projet Vercel et un nouveau projet Supabase, tous deux nommés `gaming-night` (nom gardé par Nass). Identifiant Supabase : `awrvhkaavzmsmfzrblcg`. Contrôle : `/api/sante`.
 - Avant toute migration, commande SQL, modification de variable ou déploiement : afficher le nom et l'identifiant du projet visé, et s'arrêter si ce n'est pas l'un de ces deux-là.
 - Ne réutiliser aucune clé, aucun fichier `.env`, aucune liaison (`.vercel`, `supabase/.temp`) d'un autre dossier.
+
+## Le vrai jeu
+- Le serveur décide de tout : `src/lib/moteur.ts` (déroulé, fonctions pures), `src/lib/tirage.ts` (hasard à graine), `src/serveur/base.ts` (transaction avec verrou, version), `src/app/api`.
+- `src/lib/vue.ts` est la seule porte de sortie : un choix n'y passe jamais avant sa révélation. Tout ajout doit garder le test de fuite vert.
+- Le téléphone relit l'état (`src/jeu/useJeu.ts`), jamais Supabase Realtime. Une seule variable : `DATABASE_URL`, secrète.
+- Les écrans servent aux maquettes et au vrai jeu : `partie.vrai` n'existe que dans le vrai jeu.
+- Tests : `npm test`, puis `npm run e2e` sur une base Postgres locale (migration dans `supabase/migrations`).
 
 ## Univers
 Un bureau de poste clandestin qui n'ouvre qu'une nuit par an. Ce qui est secret est une lettre cachetée, ce qui est décidé reçoit un cachet, chaque jeu a son timbre.

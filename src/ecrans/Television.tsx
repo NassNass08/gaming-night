@@ -4,12 +4,13 @@ import type { ReactNode } from "react";
 import { CachetPose } from "@/components/cire";
 import { Obliteration, Timbre, TimbreValeur } from "@/components/Timbre";
 import { Attente, Centre, Chrono, corps, Rang } from "@/components/ui";
-import { avecRole, cagnotte, classement, main, paireEnCours, paires, pointsFinaux, usePartie } from "@/lib/partie";
+import { avecRole, cagnotte, classement, duelEnCours, paires, pointsFinaux, usePartie } from "@/lib/partie";
 import type { PhaseId } from "@/lib/phases";
-import { ordreRevelation } from "@/lib/regles";
 import { Decompte, Voeux } from "./Minuit";
-import { calendrier, Marches, moments } from "./Podium";
-import { Revelation } from "./Revelation";
+import { Affiche } from "./Affiche";
+import { PodiumArrive } from "./Guichet";
+import { calendrier, Marches, momentEnCours } from "./Podium";
+import { DuelSynchrone } from "./Revelation";
 import { annonce, GrandeEnveloppe, presents } from "./Soiree";
 import { familleIndice, regleEnCours, suspectEnCours } from "./TrouveLaRegle";
 
@@ -32,6 +33,7 @@ const Aide = ({ children }: { children: ReactNode }) => <p className="titre text
 
 function Porte() {
   const p = usePartie();
+  if (p.vrai) return <Affiche />;
   const nb = p.phase.id === "salon" ? presents(p.joueurs.length, p.t) : p.phase.id === "prenom" ? 3 : 0;
   return (
     <section className="grid h-full grid-cols-[1.1fr_1fr] items-center gap-[2em] px-[2.4em]">
@@ -54,10 +56,11 @@ function Porte() {
 }
 
 function Libre() {
-  const rangs = classement(usePartie());
+  const p = usePartie();
+  const rangs = classement(p);
   const moitie = Math.ceil(rangs.length / 2);
   return (
-    <Cadre titre="Temps libre">
+    <Cadre titre={p.vrai ? `Temps libre. Pour entrer, code ${p.vrai.vue.code}` : "Temps libre"}>
       <div className="grid flex-1 grid-cols-2 content-center gap-x-[2em]">
         {[rangs.slice(0, moitie), rangs.slice(moitie)].map((col, i) => (
           <ol key={i}>{col.map((r) => <Rang key={r.index} place={r.place} nom={r.nom} points={r.points} />)}</ol>
@@ -71,7 +74,7 @@ function ToutesLesPaires({ finale }: { finale: boolean }) {
   const p = usePartie();
   const { paires: liste, parieur } = paires(p, finale);
   return (
-    <Cadre titre={finale ? "Grande Finale" : "Partage ou Vol, manche 3"}>
+    <Cadre titre={finale ? "Grande Finale" : `Partage ou Vol, manche ${p.vrai?.vue.manche?.numero ?? 3}`}>
       <ul className="grid flex-1 grid-cols-2 content-center gap-x-[1.6em] gap-y-[0.7em]">
         {liste.map(([a, b], i) => (
           <li key={i} className="grid grid-cols-[1fr_auto_1fr] items-center gap-[0.6em] bg-nuit-claire px-[0.7em] py-[0.5em]">
@@ -89,13 +92,12 @@ function ToutesLesPaires({ finale }: { finale: boolean }) {
 
 function Duels({ finale }: { finale: boolean }) {
   const p = usePartie();
-  const ordre = ordreRevelation(paires(p, finale).paires, (j) => main(p, finale, j));
-  const i = paireEnCours(p, ordre.length);
-  const [a, b] = ordre[i];
+  const duel = duelEnCours(p, finale, null);
+  if (!duel) return null;
   return (
-    <Cadre titre={`Duel ${i + 1} sur ${ordre.length}`} sansChrono>
+    <Cadre titre={`Duel ${duel.rang + 1} sur ${duel.total}`} sansChrono>
       <div className="mx-auto h-full w-[28em] text-[0.9em]">
-        <Revelation key={i} haut={{ nom: p.joueurs[a], main: main(p, finale, a) }} bas={{ nom: p.joueurs[b], main: main(p, finale, b) }} cagnotte={cagnotte(p, finale)} or={finale} />
+        <DuelSynchrone duel={duel} moi={null} cagnotte={cagnotte(p, finale)} or={finale} />
       </div>
     </Cadre>
   );
@@ -158,13 +160,13 @@ function vue(p: ReturnType<typeof usePartie>): ReactNode {
       return <Cadre><Centre><Titre>Que devient le classement&nbsp;?</Titre><div className="w-[24em] text-[1.3em]"><Attente phase={id} verbe="ont voté" /></div></Centre></Cadre>;
     case "minuit-decompte": return <Decompte />;
     case "minuit-voeux": return <div className="h-full text-[1.6em]"><Voeux /></div>;
+    case "pv-bilan": return <Libre />;
     case "pod-bonus": return <Cadre sansChrono><Centre><Titre>Les derniers bonus tombent.</Titre><Aide>Regarde ton téléphone.</Aide></Centre></Cadre>;
     case "pod-moments": {
-      const i = Math.min(2, Math.floor(p.t / 5));
-      const m = moments(p)[i];
-      return <Cadre titre={`Souvenir ${i + 1} sur 3`} sansChrono><Centre key={i}><Aide>{m.titre}</Aide><Titre taille={m.texte.length > 60 ? "4em" : "5.4em"}>{m.texte}</Titre></Centre></Cadre>;
+      const { i, m, nombre } = momentEnCours(p);
+      return <Cadre titre={`Souvenir ${i + 1} sur ${nombre}`} sansChrono><Centre key={i}><Aide>{m.titre}</Aide><Titre taille={m.texte.length > 60 ? "4em" : "5.4em"}>{m.texte}</Titre></Centre></Cadre>;
     }
-    case "pod-podium": return <PodiumTv />;
+    case "pod-podium": return p.vrai && !p.vrai.vue.ouvert ? <PodiumArrive /> : <PodiumTv />;
   }
 }
 
@@ -173,7 +175,7 @@ export function Television() {
   const p = usePartie();
   return (
     <div className="h-[1080px] w-[1920px] overflow-hidden bg-nuit [container-type:size]">
-      <div key={`${p.phase.id}-${p.pire}`} className="clac h-full" style={{ fontSize: 40 }}>{vue(p)}</div>
+      <div key={`${p.phase.id}-${p.pire}-${p.vrai?.vue.manche?.numero}-${p.vrai?.vue.ouvert || p.phase.id.endsWith("-revel")}`} className="clac h-full" style={{ fontSize: 40 }}>{p.vrai && p.vrai.vue.pause !== null ? <Cadre sansChrono><Centre><Titre taille="13em">Pause.</Titre><Aide>Les chronos sont arrêtés.</Aide></Centre></Cadre> : vue(p)}</div>
     </div>
   );
 }

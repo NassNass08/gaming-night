@@ -192,21 +192,21 @@ button {
 }
 
 /* ---------- Révélation de Partage ou Vol : 0 à 3,2 s ---------- */
-.rev-haut { animation: rev-approche-haut 1500ms var(--ease-trajet) both; }
-.rev-bas { animation: rev-approche-bas 1500ms var(--ease-trajet) both; }
-@keyframes rev-approche-haut { from { transform: translateY(-14px); } to { transform: translateY(8px); } }
-@keyframes rev-approche-bas { from { transform: translateY(14px); } to { transform: translateY(-8px); } }
-.rev-tremble { animation: rev-tremble 110ms linear 900ms 6; }
+.rev-haut { animation: rev-approche-haut 1500ms var(--ease-trajet) calc(0ms - var(--avance, 0ms)) both; }
+.rev-bas { animation: rev-approche-bas 1500ms var(--ease-trajet) calc(0ms - var(--avance, 0ms)) both; }
+@keyframes rev-approche-haut { from { transform: translateY(-5px); } to { transform: translateY(8px); } }
+@keyframes rev-approche-bas { from { transform: translateY(5px); } to { transform: translateY(-8px); } }
+.rev-tremble { animation: rev-tremble 110ms linear calc(900ms - var(--avance, 0ms)) 6; }
 @keyframes rev-tremble {
   0%, 100% { transform: none; }
   30% { transform: translateX(-2px) rotate(-0.4deg); }
   70% { transform: translateX(2px) rotate(0.4deg); }
 }
-.rev-cachetee { animation: rev-disparait 90ms linear 1600ms both; }
-.rev-ouverte { animation: rev-claque 260ms var(--ease-sortie) 1600ms both; }
-.rev-eclat { animation: rev-eclat 480ms var(--ease-sortie) 1590ms both; }
-.rev-suspense { animation: rev-disparait 120ms linear 1560ms both; }
-.rev-verdict { animation: rev-claque 300ms var(--ease-sortie) 2350ms both; }
+.rev-cachetee { animation: rev-disparait 90ms linear calc(1600ms - var(--avance, 0ms)) both; }
+.rev-ouverte { animation: rev-claque 260ms var(--ease-sortie) calc(1600ms - var(--avance, 0ms)) both; }
+.rev-eclat { animation: rev-eclat 480ms var(--ease-sortie) calc(1590ms - var(--avance, 0ms)) both; }
+.rev-suspense { animation: rev-disparait 120ms linear calc(1560ms - var(--avance, 0ms)) both; }
+.rev-verdict { animation: rev-claque 300ms var(--ease-sortie) calc(2350ms - var(--avance, 0ms)) both; }
 @keyframes rev-disparait { to { opacity: 0; } }
 @keyframes rev-claque { from { opacity: 0; transform: scale(1.12); } to { opacity: 1; transform: none; } }
 @keyframes rev-eclat {
@@ -215,17 +215,23 @@ button {
   100% { opacity: 0; transform: translate(var(--ex), var(--ey)) rotate(var(--er)); }
 }
 /* La cagnotte dit le résultat : elle se coupe en deux, elle file chez le voleur, ou elle tombe. */
-.rev-entiere { animation: rev-disparait 60ms linear 2100ms both; }
-.rev-moitie { animation: rev-moitie 700ms var(--ease-trajet) 2100ms both; }
+.rev-entiere { animation: rev-disparait 60ms linear calc(2100ms - var(--avance, 0ms)) both; }
+.rev-moitie { animation: rev-moitie 700ms var(--ease-trajet) calc(2100ms - var(--avance, 0ms)) both; }
 @keyframes rev-moitie {
   from { transform: none; }
   to { transform: translateY(var(--my)) rotate(var(--mr)); }
 }
-.rev-perdue { animation: rev-perdue 800ms cubic-bezier(0.5, 0, 0.9, 0.6) 2100ms both; }
+.rev-perdue { animation: rev-perdue 800ms cubic-bezier(0.5, 0, 0.9, 0.6) calc(2100ms - var(--avance, 0ms)) both; }
 @keyframes rev-perdue {
   0% { transform: none; opacity: 1; }
   100% { transform: translateY(70%) rotate(50deg); opacity: 0; }
 }
+
+/* Les 2 s avant l'heure dite : cachets fermés, rien à lire. */
+.rev-attente * { animation: none !important; }
+.rev-attente .rev-ouverte, .rev-attente .rev-verdict { opacity: 0; }
+.rev-attente .rev-haut { transform: translateY(-5px); }
+.rev-attente .rev-bas { transform: translateY(5px); }
 
 /* ---------- Divers ---------- */
 .clac { animation: rev-claque 220ms var(--ease-sortie) both; }

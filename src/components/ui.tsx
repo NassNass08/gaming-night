@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ontRepondu, reste, usePartie } from "@/lib/partie";
+import { attendus, ontRepondu, reste, usePartie } from "@/lib/partie";
 import type { PhaseId } from "@/lib/phases";
 import { Cachet } from "./Cachet";
 import { Embleme } from "./cire";
@@ -24,11 +24,11 @@ export function Chrono({ className = "" }: { className?: string }) {
 
 /** Gabarit de tous les écrans : le timbre du jeu et le chrono en haut, la question au milieu, l'action en bas. */
 export function Ecran({ children, action, titre, sansChrono = false }: { children: ReactNode; action?: ReactNode; titre?: string; sansChrono?: boolean }) {
-  const { phase } = usePartie();
+  const { phase, vrai } = usePartie();
   return (
     <section className="flex h-full min-h-0 flex-col px-[0.8em] pb-[max(0.8em,env(safe-area-inset-bottom))]">
       {/* À droite, la place du bouton Règles, posé par Telephone. */}
-      <header className="flex h-[64px] shrink-0 items-center gap-[0.5em] pr-[60px]">
+      <header className={`flex h-[64px] shrink-0 items-center gap-[0.5em] ${vrai ? "pr-[108px]" : "pr-[60px]"}`}>
         <span className="w-[1.6em] shrink-0 [&>svg]:h-auto [&>svg]:w-full"><Timbre motif={phase.motif} /></span>
         <span className="titre min-w-0 flex-1 text-[1.1em] font-bold text-brume">{titre ?? phase.chapitre}</span>
         {!sansChrono && <Chrono className="text-[2.1em]" />}
@@ -106,14 +106,15 @@ export function initiales(nom: string) {
 export function Attente({ phase, verbe = "ont répondu" }: { phase: PhaseId; verbe?: string }) {
   const p = usePartie();
   const faits = ontRepondu(p, phase);
-  const manquants = p.joueurs.filter((_, j) => !faits[j]);
-  const nb = faits.filter(Boolean).length;
+  const table = attendus(p);
+  const manquants = table.filter((j) => !faits[j]).map((j) => p.joueurs[j]);
+  const nb = table.length - manquants.length;
   return (
     <div className="w-full">
       <ul className="mx-auto grid w-full max-w-[17em] grid-cols-8 gap-[0.25em]">
-        {p.joueurs.map((nom, j) => (
-          <li key={j} aria-label={`${nom} : ${faits[j] ? "a répondu" : "réfléchit"}`} className={`relative grid aspect-[4/5] place-items-center ${faits[j] ? "bg-papier text-nuit" : "bg-nuit-claire text-brume"}`}>
-            <span className="titre text-[1em]">{initiales(nom)}</span>
+        {table.map((j) => (
+          <li key={j} aria-label={`${p.joueurs[j]} : ${faits[j] ? "a répondu" : "réfléchit"}`} className={`relative grid aspect-[4/5] place-items-center ${faits[j] ? "bg-papier text-nuit" : "bg-nuit-claire text-brume"}`}>
+            <span className="titre text-[1em]">{initiales(p.joueurs[j])}</span>
             {faits[j] && (
               <svg viewBox="0 0 40 50" className="oblitere absolute inset-0 h-full w-full" fill="none" stroke="#b8301d" strokeWidth="2" aria-hidden>
                 <circle cx="30" cy="40" r="13" />
@@ -124,7 +125,7 @@ export function Attente({ phase, verbe = "ont répondu" }: { phase: PhaseId; ver
         ))}
       </ul>
       <p className="mt-[0.7em] text-center text-brume" role="status">
-        {manquants.length === 0 ? "Tout le monde est prêt." : manquants.length === 1 ? `On attend ${manquants[0]}.` : `${nb} sur ${p.joueurs.length} ${verbe}.`}
+        {manquants.length === 0 ? "Tout le monde est prêt." : manquants.length === 1 ? `On attend ${manquants[0]}.` : `${nb} sur ${table.length} ${verbe}.`}
       </p>
     </div>
   );
@@ -182,5 +183,44 @@ export function Rang({ place, nom, points, moi = false, retard }: { place: numbe
       <span className="min-w-0 flex-1 truncate font-medium">{nom}</span>
       <span className="chiffres text-[1.3em]">{points}</span>
     </li>
+  );
+}
+
+/** On écrit sur du papier dentelé. `code` : lettres capitales, sans correction automatique. */
+export function Champ({ id, aide, valeur, onChange, erreur, code = 0 }: { id: string; aide: string; valeur: string; onChange: (v: string) => void; erreur: boolean; code?: number }) {
+  return (
+    <div className="dentele px-[0.4em] pb-[0.4em]">
+      <input
+        id={id}
+        value={valeur}
+        onChange={(e) => onChange(code ? e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, code) : e.target.value)}
+        maxLength={code ? undefined : 36}
+        autoComplete={code ? "off" : "given-name"}
+        autoCapitalize={code ? "characters" : "words"}
+        autoCorrect="off"
+        spellCheck={false}
+        enterKeyHint="go"
+        aria-invalid={erreur}
+        aria-describedby={aide}
+        className={`titre w-full border-b-2 border-brume bg-transparent py-[0.2em] text-center text-nuit caret-vermillon-fonce outline-none focus:border-nuit ${code ? "tracking-[0.12em]" : ""}`}
+        style={{ fontSize: valeur.length > 20 ? "1.15em" : valeur.length > 10 ? "1.8em" : "2.4em" }}
+      />
+    </div>
+  );
+}
+
+/** Boîte dessinée à taille fixe et mise à l'échelle : la TV, ou un téléphone du mur. */
+export function Reduit({ largeur, hauteur, children, className = "" }: { largeur: number; hauteur: number; children: ReactNode; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [echelle, setEchelle] = useState(0);
+  useEffect(() => {
+    const o = new ResizeObserver(([e]) => setEchelle(e.contentRect.width / largeur));
+    if (ref.current) o.observe(ref.current);
+    return () => o.disconnect();
+  }, [largeur]);
+  return (
+    <div ref={ref} className={`relative overflow-hidden ${className}`} style={{ aspectRatio: `${largeur} / ${hauteur}` }}>
+      <div className="absolute left-0 top-0 origin-top-left" style={{ width: largeur, height: hauteur, transform: `scale(${echelle})`, visibility: echelle ? "visible" : "hidden" }}>{children}</div>
+    </div>
   );
 }

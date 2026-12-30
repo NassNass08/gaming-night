@@ -1,8 +1,9 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { CachetPose } from "@/components/cire";
 import { TimbreValeur } from "@/components/Timbre";
+import { usePartie, type Duel } from "@/lib/partie";
 import { gains, resultatPari, type Main } from "@/lib/regles";
 
 export type Camp = { nom: string; main: Main };
@@ -87,24 +88,43 @@ function Etiquette({ camp, gain }: { camp: Camp; gain: number }) {
  * Révélation d'une paire, en 3,2 s : les plis se rapprochent, les cires éclatent ensemble,
  * puis la cagnotte va à qui elle doit aller. Tout est en em : le même composant sert au téléphone et à la TV.
  */
-export function Revelation({ haut, bas, cagnotte, aMoi = false, or = false, note }: { haut: Camp; bas: Camp; cagnotte: number; aMoi?: boolean; or?: boolean; note?: string }) {
+export function Revelation({ haut, bas, cagnotte, aMoi = false, or = false, note, avance = 0, attente = false }: { haut: Camp; bas: Camp; cagnotte: number; aMoi?: boolean; or?: boolean; note?: string; /** Millisecondes déjà écoulées : un téléphone en retard rejoint les autres. */ avance?: number; /** Cachets encore fermés, résultat inconnu. */ attente?: boolean }) {
   const [gHaut, gBas] = gains(haut.main, bas.main, cagnotte);
   return (
-    <div className="flex h-full min-h-0 flex-col gap-[0.5em]">
+    <div className={`flex h-full min-h-0 flex-col gap-[0.5em] ${attente ? "rev-attente" : ""}`} style={{ "--avance": `${avance}ms` } as CSSProperties}>
       <div className="relative grid min-h-[4.2em] place-items-center text-center">
         <p className="titre rev-suspense text-[2.3em] [grid-area:1/1]">{aMoi ? "Vos cachets vont céder…" : "Les cachets vont céder…"}</p>
-        <div className="rev-verdict [grid-area:1/1]" role="status">
+        {!attente && <div className="rev-verdict [grid-area:1/1]" role="status">
           <p className="titre text-[2.6em]">{verdict(haut, bas, aMoi)}</p>
           {note && <p className="mt-[0.2em] text-[1em] text-brume">{note}</p>}
-        </div>
+        </div>}
       </div>
       <Etiquette camp={haut} gain={gHaut} />
       <div className="relative flex min-h-0 flex-1 flex-col justify-between">
         <div className="h-[46%]"><Pli camp={haut} position="haut" /></div>
         <div className="h-[46%]"><Pli camp={bas} position="bas" /></div>
-        <Cagnotte haut={haut.main} bas={bas.main} valeur={cagnotte} or={or} />
+        {attente ? <Jeton classe="" valeur={cagnotte} or={or} /> : <Cagnotte haut={haut.main} bas={bas.main} valeur={cagnotte} or={or} />}
       </div>
       <Etiquette camp={bas} gain={gBas} />
     </div>
   );
+}
+
+/** Le duel annoncé par le serveur, joué à la même seconde sur tous les écrans. Mon camp est toujours en bas. */
+export function DuelSynchrone({ duel, moi, ...reste }: { duel: Duel; moi: number | null; cagnotte: number; or?: boolean; note?: string }) {
+  return <Calee key={`${duel.rang}-${duel.mains ? "ouvert" : "ferme"}`} duel={duel} moi={moi} {...reste} />;
+}
+
+function Calee({ duel, moi, ...reste }: { duel: Duel; moi: number | null; cagnotte: number; or?: boolean; note?: string }) {
+  const p = usePartie();
+  // Un léger retard garde son suspense ; après un rechargement, on montre où en sont les autres.
+  const [avance] = useState(() => {
+    if (!p.vrai || !duel.mains) return 0;
+    const ecoule = Math.max(0, p.vrai.maintenant() - p.vrai.vue.debut);
+    return ecoule < 3000 ? Math.min(ecoule, 1300) : ecoule;
+  });
+  const aMoi = moi !== null && duel.paire.includes(moi);
+  const camps = duel.paire.map((j, i) => ({ nom: aMoi && j === moi ? "Toi" : p.joueurs[j], main: duel.mains?.[i] ?? ("partage" as const) }));
+  if (aMoi && duel.paire[0] === moi) camps.reverse();
+  return <Revelation haut={camps[0]} bas={camps[1]} aMoi={aMoi} avance={avance} attente={!duel.mains} {...reste} />;
 }

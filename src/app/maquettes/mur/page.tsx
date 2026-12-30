@@ -1,7 +1,8 @@
 "use client";
 
 import { MotionConfig } from "motion/react";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useState, type CSSProperties } from "react";
+import { Reduit } from "@/components/ui";
 import { Telephone } from "@/ecrans/Telephone";
 import { Television } from "@/ecrans/Television";
 import { PartieCtx } from "@/lib/partie";
@@ -9,21 +10,6 @@ import { PireCas } from "@/maquette/Barre";
 import { useMaquette } from "@/maquette/useMaquette";
 
 /** Rend un écran à sa vraie taille, puis le réduit à la largeur disponible. */
-function Reduit({ largeur, hauteur, children, className = "" }: { largeur: number; hauteur: number; children: ReactNode; className?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [echelle, setEchelle] = useState(0);
-  useEffect(() => {
-    const o = new ResizeObserver(([e]) => setEchelle(e.contentRect.width / largeur));
-    if (ref.current) o.observe(ref.current);
-    return () => o.disconnect();
-  }, [largeur]);
-  return (
-    <div ref={ref} className={`relative overflow-hidden ${className}`} style={{ aspectRatio: `${largeur} / ${hauteur}` }}>
-      <div className="absolute left-0 top-0 origin-top-left" style={{ width: largeur, height: hauteur, transform: `scale(${echelle})`, visibility: echelle ? "visible" : "hidden" }}>{children}</div>
-    </div>
-  );
-}
-
 export default function Mur() {
   const m = useMaquette(true);
   const { partie: p, etat, agir } = m;

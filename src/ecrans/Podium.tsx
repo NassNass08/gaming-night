@@ -2,12 +2,13 @@
 
 import type { CSSProperties } from "react";
 import { Obliteration } from "@/components/Timbre";
-import { Bouton, Centre, Consigne, corps, Ecran, Liste, PAS_RANG, Rang } from "@/components/ui";
-import { cagnotte, coeursPurs, main, paires, pointsFinaux, useMoi, usePartie, type Partie } from "@/lib/partie";
+import { Bouton, Centre, Consigne, corps, Ecran, Liste, PAS_RANG, Rang, Sceller } from "@/components/ui";
+import { cagnotte, classement, coeursPurs, main, paires, pointsFinaux, tientLeGuichet, useMoi, usePartie, type Partie } from "@/lib/partie";
 import type { Classe } from "@/lib/regles";
 
 /** Bonus de fin : cœur pur, puis pouvoir gardé en poche. */
 export function bonusDe(p: Partie, j: number) {
+  if (p.vrai) return coeursPurs(p).includes(j) ? [{ nom: "Cœur pur : jamais volé", points: 4 }] : [];
   return [
     ...(coeursPurs(p).includes(j) ? [{ nom: "Cœur pur : jamais volé", points: 4 }] : []),
     ...(j % 3 === 0 ? [{ nom: "Pouvoir non joué", points: 1 }] : []),
@@ -31,14 +32,52 @@ export function Bonus() {
             ))}
           </ul>
         ) : (
-          <p className="text-center text-[1.15em]">Rien au fond de ta poche. Tu as tout joué.</p>
+          <p className="text-center text-[1.15em]">{p.vrai ? "Pas de Cœur pur pour toi. Tu as volé, et ça se sait." : "Rien au fond de ta poche. Tu as tout joué."}</p>
         )}
       </Centre>
     </Ecran>
   );
 }
 
+/** Ce que le jeu m'a rapporté, juste avant de retrouver le temps libre. */
+export function Bilan() {
+  const p = usePartie();
+  const gains = p.vrai?.vue.mesGains ?? [];
+  const place = classement(p).find((c) => c.index === p.vrai?.vue.moi)?.place;
+  return (
+    <Ecran sansChrono>
+      <Centre>
+        <Consigne aide={place && (place === 1 ? "Tu es en tête de la soirée." : `Tu es ${place}e de la soirée.`)}>{gains.length ? "Voilà ton butin." : "Zéro point. Joli geste."}</Consigne>
+        <ul className="w-full space-y-[0.6em]">
+          {gains.map((b, i) => (
+            <li key={b.nom} className="monte dentele flex items-center justify-between px-[0.4em] text-nuit" style={{ "--retard": `${400 + i * 400}ms` } as CSSProperties}>
+              <span className="font-semibold">{b.nom}</span>
+              <span className="chiffres text-[2.4em]">+{b.points}</span>
+            </li>
+          ))}
+        </ul>
+      </Centre>
+    </Ecran>
+  );
+}
+
+function momentsVrais(p: Partie) {
+  const { vol, coeurs } = p.vrai!.vue;
+  const purs = coeurs.slice(0, 3).map((j) => p.joueurs[j]);
+  return [
+    { titre: "Le plus gros vol", texte: vol ? `${p.joueurs[vol.voleur]} a pris ${vol.points} points à ${p.joueurs[vol.vole]}.` : "Personne. Quelle belle table." },
+    { titre: "Le cœur le plus pur", texte: !coeurs.length ? "Introuvable cette année." : coeurs.length === 1 ? `${purs[0]} n'a jamais volé.` : coeurs.length > 3 ? `${coeurs.length} personnes n'ont jamais volé.` : `${purs.slice(0, -1).join(", ")} et ${purs.at(-1)} n'ont jamais volé.` },
+  ];
+}
+
+export function momentEnCours(p: Partie) {
+  const tous = moments(p);
+  const i = Math.min(tous.length - 1, Math.floor(p.t / 5));
+  return { i, m: tous[i], nombre: tous.length };
+}
+
 export function moments(p: Partie) {
+  if (p.vrai) return momentsVrais(p);
   const vol = paires(p, true).paires.find(([a, b]) => main(p, true, a) !== main(p, true, b));
   const [voleur, vole] = vol ? (main(p, true, vol[0]) === "vol" ? vol : [vol[1], vol[0]]) : [];
   const pur = coeursPurs(p)[0];
@@ -52,10 +91,9 @@ export function moments(p: Partie) {
 
 export function Moments() {
   const p = usePartie();
-  const i = Math.min(2, Math.floor(p.t / 5));
-  const m = moments(p)[i];
+  const { i, m, nombre } = momentEnCours(p);
   return (
-    <Ecran titre={`Souvenir ${i + 1} sur 3`} sansChrono>
+    <Ecran titre={`Souvenir ${i + 1} sur ${nombre}`} sansChrono>
       <Centre key={i}>
         <Obliteration taille={110} className="oblitere -rotate-6 text-brume" />
         <h1 className="titre clac text-center text-[2.4em] text-brume">{m.titre}</h1>
@@ -104,8 +142,9 @@ export function PodiumFinal({ rejouer }: { rejouer: () => void }) {
   const rangs = pointsFinaux(p);
   const { suite, retard, podium } = calendrier(rangs);
   const mien = rangs.find((r) => r.index === moi)!;
+  const relancer = !tientLeGuichet(p, moi) ? undefined : p.vrai ? <Sceller onScelle={rejouer}>Rejouer la soirée</Sceller> : <Bouton onClick={rejouer}>Rejouer la soirée</Bouton>;
   return (
-    <Ecran action={moi === 0 ? <Bouton onClick={rejouer}>Rejouer la soirée</Bouton> : undefined}>
+    <Ecran action={relancer}>
       <h1 className="titre pb-[0.4em] text-center text-[2.2em]">{mien.place === 1 ? "Tu gagnes la nuit !" : `Tu finis ${mien.place}e.`}</h1>
       <Marches rangs={rangs} debut={podium} />
       <div className="mt-[0.5em] min-h-0 flex-1">

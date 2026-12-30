@@ -1,7 +1,9 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import { apparier, classer, gains, nbEnqueteurs, type Classe, type Main, type Role } from "./regles";
+import { apparier, classer, gains, nbEnqueteurs, ordreRevelation, resultatPari, type Classe, type Main, type Role } from "./regles";
+import type { Action } from "./moteur";
+import type { Vue } from "./vue";
 import { listerPhases, SECONDES_PAR_PAIRE, type Phase, type PhaseId } from "./phases";
 
 export const NOMS = ["Camille", "Karim", "Inès", "Hugo", "Sarah", "Tom", "Léa", "Yanis", "Chloé", "Malik", "Zoé", "Paul", "Jade"];
@@ -10,7 +12,20 @@ export const NOMS_PIRES = ["Jo", "Marie-Charlotte de la Rochefoucauld", "Léa B.
 const POINTS = [14, 11, 17, 9, 12, 6, 16, 8, 10, 13, 5, 7, 4];
 const POINTS_PIRES = [18, 18, 18, 14, 14, 14, 14, 9, 9, 7, 5, 5, 0, 0, 0];
 
+/** La vraie partie : ce que le serveur a dit. Absent sur les maquettes, qui simulent tout. */
+export type Vrai = {
+  vue: Vue;
+  /** Positions des joueurs dont le téléphone ne répond plus depuis 30 s. */
+  absents: number[];
+  reprise: string;
+  reseauPerdu: boolean;
+  /** Heure du serveur, à quelques millisecondes près. */
+  maintenant: () => number;
+  agir: (a: Action) => void;
+};
+
 export type Partie = {
+  vrai?: Vrai;
   pire: boolean;
   joueurs: string[];
   phase: Phase;
@@ -66,8 +81,10 @@ function simuler(p: Partie, id: PhaseId, j: number): string {
 
 /** Réponse d'un joueur, ou null s'il réfléchit encore. */
 export function lire(p: Partie, id: PhaseId, j: number): string | null {
+  if (p.vrai && j !== p.manuel) return p.vrai.vue.manche?.repondu.includes(j) ? "fait" : null;
   const dite = p.reponses[`${id}:${j}`];
   if (dite) return dite;
+  if (p.vrai) return null;
   const [ici, la] = [p.phases.indexOf(p.phase), rang(p, id)];
   if (ici < la) return null;
   const passee = ici > la;
@@ -79,17 +96,27 @@ export function lire(p: Partie, id: PhaseId, j: number): string | null {
   return passee || p.t >= 2 + ((j * 5) % 8) ? simuler(p, id, j) : null;
 }
 
+/** Ceux dont on attend une réponse : pas les retardataires, ni les partis. */
+export function attendus(p: Partie): number[] {
+  const tous = p.joueurs.map((_, j) => j);
+  if (!p.vrai) return tous;
+  const { vue } = p.vrai;
+  const enJeu = [...(vue.manche?.paires.flat() ?? []), vue.manche?.parieur];
+  return tous.filter((j) => enJeu.includes(j) && !vue.joueurs[j].retire);
+}
+
 export const ontRepondu = (p: Partie, id: PhaseId) => p.joueurs.map((_, j) => lire(p, id, j) !== null);
 
 export function classement(p: Partie): Classe[] {
-  return classer(p.joueurs, p.pire ? POINTS_PIRES : POINTS);
+  return classer(p.joueurs, p.vrai ? p.vrai.vue.joueurs.map((j) => j.points) : p.pire ? POINTS_PIRES : POINTS);
 }
 
-export function paires(p: Partie, finale: boolean) {
+export function paires(p: Partie, finale: boolean): ReturnType<typeof apparier> {
+  if (p.vrai) return p.vrai.vue.manche ?? { paires: [], parieur: null };
   return apparier(finale ? classement(p).map((c) => c.index) : p.joueurs.map((_, i) => i));
 }
 
-export const cagnotte = (p: Partie, finale: boolean) => (finale ? (voteMinuit(p) === "B" ? 10 : 6) : 4);
+export const cagnotte = (p: Partie, finale: boolean) => p.vrai?.vue.manche?.cagnotte ?? (finale ? (voteMinuit(p) === "B" ? 10 : 6) : 4);
 
 /** Majorité ; égalité, A. */
 export function voteMinuit(p: Partie): "A" | "B" {
@@ -101,12 +128,13 @@ export const main = (p: Partie, finale: boolean, j: number): Main => (lire(p, fi
 
 /** Historique public : manches 1 et 2, puis 3 et 4 pour la finale. */
 export function historique(p: Partie, finale: boolean, j: number): Main[] {
+  if (p.vrai) return p.vrai.vue.historiques[j];
   const passe = (m: number): Main => ((j * 3 + m * 2) % 5 < 2 ? "vol" : "partage");
   return finale ? [passe(1), passe(2), main(p, false, j), passe(4)] : [passe(1), passe(2)];
 }
 
 export function pointsFinaux(p: Partie): Classe[] {
-  if (p.pire) return classement(p);
+  if (p.pire || p.vrai) return classement(p);
   const total = classement(p).reduce<number[]>((acc, c) => ((acc[c.index] = c.points), acc), []);
   if (voteMinuit(p) === "A") p.joueurs.forEach((_, j) => (total[j] += 5));
   for (const [a, b] of paires(p, true).paires) {
@@ -118,7 +146,7 @@ export function pointsFinaux(p: Partie): Classe[] {
   return classer(p.joueurs, total);
 }
 
-export const coeursPurs = (p: Partie) => p.joueurs.map((_, j) => j).filter((j) => [...historique(p, true, j), main(p, true, j)].every((m) => m === "partage"));
+export const coeursPurs = (p: Partie) => p.vrai?.vue.coeurs ?? p.joueurs.map((_, j) => j).filter((j) => [...historique(p, true, j), main(p, true, j)].every((m) => m === "partage"));
 
 /** Une équipe d'enquêteurs, un arbitre, et tous les autres suspects. */
 export function roles(p: Partie): Role[] {
@@ -134,6 +162,28 @@ export function roles(p: Partie): Role[] {
 
 export const avecRole = (p: Partie, role: Role) => roles(p).flatMap((r, j) => (r === role ? [j] : []));
 
-export const paireEnCours = (p: Partie, nombre: number) => Math.min(nombre - 1, Math.floor(p.t / SECONDES_PAR_PAIRE));
+export type Duel = { rang: number; total: number; paire: [number, number]; mains: [Main, Main] | null; /** Mon pari sur ce duel, s'il y en a un. */ pari: boolean | null };
+
+export function duelEnCours(p: Partie, finale: boolean, moi: number | null): Duel | null {
+  if (p.vrai) return p.vrai.vue.manche?.duel ?? null;
+  const { paires: toutes, parieur } = paires(p, finale);
+  const ordre = ordreRevelation(toutes, (j) => main(p, finale, j));
+  const rang = Math.min(ordre.length - 1, Math.floor(p.t / SECONDES_PAR_PAIRE));
+  const paire = ordre[rang];
+  const mains: [Main, Main] = [main(p, finale, paire[0]), main(p, finale, paire[1])];
+  const pari = moi !== null && moi === parieur && paireEcoutee(p, finale, moi) === paire ? lire(p, finale ? "fin-choix" : "pv-choix", moi) === resultatPari(...mains) : null;
+  return { rang, total: ordre.length, paire, mains, pari };
+}
+
+/** La paire que le parieur a choisi d'écouter (la première s'il n'a rien dit). */
+export function paireEcoutee(p: Partie, finale: boolean, moi: number) {
+  const { paires: toutes } = paires(p, finale);
+  return toutes[Number(p.reponses[`${finale ? "fin" : "pv"}-rencontre:${moi}`] ?? 0)] ?? toutes[0];
+}
+
+/** La place des deux boutons change d'un téléphone et d'une manche à l'autre : le geste ne dit rien au voisin. */
+export const boutonsInverses = (p: Partie, finale: boolean, moi: number) => p.vrai?.vue.manche?.inverse ?? (moi * 7 + (finale ? 1 : 0)) % 3 === 0;
+
+export const tientLeGuichet = (p: Partie, moi: number) => (p.vrai ? p.vrai.vue.hote === moi : moi === 0);
 
 export const reste = (p: Partie) => (p.phase.duree === null ? null : Math.max(0, p.phase.duree - p.t));

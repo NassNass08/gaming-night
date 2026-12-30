@@ -38,6 +38,7 @@ export function Cachet({
   const couper = useRef<() => void>(() => {});
   const doigt = useRef<number | null>(null);
   const verrou = useRef(false);
+  const livre = useRef(false);
   const rappel = useRef(onScelle);
   useEffect(() => {
     rappel.current = onScelle;
@@ -50,7 +51,13 @@ export function Cachet({
     couper.current();
     setEtat("scelle");
     sonSceau();
-    suite.current = setTimeout(() => rappel.current(), REGARD);
+    suite.current = setTimeout(livrer, REGARD);
+  }
+
+  function livrer() {
+    if (livre.current) return;
+    livre.current = true;
+    rappel.current();
   }
 
   function appuyer(x: number, y: number) {
@@ -84,6 +91,8 @@ export function Cachet({
       document.removeEventListener("visibilitychange", annuler);
       clearTimeout(minuteur.current);
       clearTimeout(suite.current);
+      // Scellé, puis l'écran a changé avant la fin du regard : la décision part quand même.
+      if (verrou.current && !livre.current) rappel.current();
       couper.current();
     };
   }, []);

@@ -1,0 +1,56 @@
+import "server-only";
+import { cookies, headers } from "next/headers";
+import { z } from "zod";
+import { nettoyer } from "@/lib/noms";
+import { Refus } from "@/lib/moteur";
+
+const COOKIE = "poste";
+const SANS_CACHE = { "Cache-Control": "no-store" };
+
+export const lireJeton = async () => (await cookies()).get(COOKIE)?.value ?? null;
+export async function poserJeton(jeton: string) {
+  // Safari refuse un cookie « Secure » en http : seul le poste local est concerné.
+  const secure = (await headers()).get("x-forwarded-proto") === "https";
+  (await cookies()).set(COOKIE, jeton, { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: 60 * 60 * 24 * 3 });
+}
+
+export const json = (corps: unknown, status = 200) => Response.json(corps, { status, headers: SANS_CACHE });
+
+const siege = z.number().int().min(1).max(999);
+const manche = z.number().int().min(1).max(5);
+const code = z.string().trim().toUpperCase().regex(/^[A-Z]{4}$/, "Le code fait 4 lettres.");
+const nom = z.string().max(80).transform(nettoyer).pipe(z.string().min(1, "Écris ton prénom pour entrer.").max(36, "Ce nom est trop long."));
+
+export const Code = code;
+export const Creer = z.object({ id: z.uuid(), nom });
+export const Rejoindre = z.object({ id: z.uuid(), nom, code });
+export const Reprendre = z.object({ code, reprise: z.string().trim().toUpperCase().transform((r) => r.replace(/[\s-]/g, "")).pipe(z.string().regex(/^[A-Z0-9]{8}$/, "Le code de reprise fait 8 signes.")) });
+export const ActionRecue = z.object({
+  id: z.uuid(),
+  action: z.discriminatedUnion("type", [
+    z.object({ type: z.enum(["ouvrir", "pause", "reprendre", "clore", "rejouer", "guichet"]) }),
+    z.object({ type: z.literal("lancer"), jeu: z.enum(["pov", "finale"]) }),
+    z.object({ type: z.literal("passer"), instant: z.string().max(60) }),
+    z.object({ type: z.literal("retirer"), siege }),
+    z.object({ type: z.literal("corriger"), siege, points: z.number().int().min(-50).max(50) }),
+    z.object({ type: z.literal("ecouter"), manche, paire: z.number().int().min(0).max(7) }),
+    z.object({ type: z.literal("choisir"), manche, valeur: z.enum(["partage", "vol", "un-vol", "deux-vols"]) }),
+  ]),
+});
+
+/** Corps validé, refus expliqué au joueur, panne réessayable. */
+export async function traiter<T>(requete: Request, schema: z.ZodType<T>, f: (corps: T) => Promise<Response>): Promise<Response> {
+  const lu = schema.safeParse(await requete.json().catch(() => null));
+  if (!lu.success) return json({ message: lu.error.issues[0]?.code === "invalid_type" ? "Demande illisible." : lu.error.issues[0].message }, 400);
+  return garder(() => f(lu.data));
+}
+
+export async function garder(f: () => Promise<Response>): Promise<Response> {
+  try {
+    return await f();
+  } catch (e) {
+    if (e instanceof Refus) return json({ message: e.message }, 409);
+    console.error(e);
+    return json({ message: "Le guichet ne répond pas." }, 503);
+  }
+}

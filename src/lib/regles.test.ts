@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { apparier, classer, gains, nbEnqueteurs, ordreRevelation, pointsRegle, resultatPari } from "./regles.ts";
+import { test } from "vitest";
+import { apparier, classer, gains, nbEnqueteurs, ordreRevelation, pointsRegle, resultatPari } from "./regles";
 
 test("les ex æquo partagent leur place", () => {
   assert.deepEqual(classer(["a", "b", "c", "d"], [5, 9, 9, 1]).map((j) => [j.nom, j.place]), [["b", 1], ["c", 1], ["a", 3], ["d", 4]]);
