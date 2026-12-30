@@ -45,7 +45,7 @@ export function listerPhases(paires: number, suspects: number): Phase[] {
     p("tr-libre", "Trouve la règle", "Interrogatoire", "regle", 120),
     p("tr-essai", "Trouve la règle", "Essai", "regle", null),
     p("tr-revel", "Trouve la règle", "Révélation", "regle", 20),
-    p("minuit-vote", "Minuit", "Vote", "minuit", 45, true),
+    p("minuit-vote", "Minuit", "Vote", "minuit", 60, true),
     p("minuit-decompte", "Minuit", "Compte à rebours", "minuit", 15),
     p("minuit-voeux", "Minuit", "Bonne année", "minuit", 10),
     p("fin-rencontre", "Grande Finale", "Rencontre", "partage", 15),

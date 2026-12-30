@@ -13,6 +13,8 @@ function ecouter(page: Page, j: Pick<Joueur, "fuites"> & Partial<Joueur>) {
     const v: Vue | undefined = corps?.vue;
     if (!v) return;
     if (!j.vue || v.v >= j.vue.v || v.code !== j.vue.code) j.vue = v;
+    // Une lettre : seul son destinataire voit deux choix. Le serveur ne nomme jamais personne.
+    if (/"(plis|ouvertes|voix|missions|differes|rangees)"/.test(JSON.stringify(v))) j.fuites.push("dessous du courrier visibles");
     const m = v.manche;
     const mains = m?.duel?.mains;
     if (mains && corps.t < v.debut) j.fuites.push(`duel ${m.duel!.rang} reçu ${v.debut - corps.t} ms trop tôt`);
@@ -202,6 +204,77 @@ test("la soirée entière, à 13 et une TV", async ({ browser }) => {
   await expect.poll(() => hote.vue.etape === "podium" && hote.vue.ouvert, { timeout: 25_000 }).toBeTruthy();
   await expect(presents[1].page.getByRole("heading", { name: /^Tu (gagnes la nuit|finis \d+e)/ })).toBeVisible();
   await expect(ecran.getByText("Le podium")).toBeVisible();
+
+  expect(oreilleTv.fuites).toEqual([]);
+  for (const j of joueurs) expect(j.fuites, j.nom).toEqual([]);
+  await Promise.all([...joueurs.map((j) => j.contexte.close()), tv.close()]);
+});
+
+test("une enveloppe, puis minuit en plein jeu et sans réseau", async ({ browser }) => {
+  const hote = await telephone(browser, NOMS[0]);
+  await hote.page.goto("/");
+  await hote.page.getByRole("button", { name: "Ouvrir ta soirée" }).click();
+  await signer(hote);
+  const code = hote.vue.code;
+  const autres = await Promise.all(NOMS.slice(1, 8).map((n) => telephone(browser, n)));
+  await Promise.all(autres.map(async (j) => { await j.page.goto(`/s/${code}`); await j.page.getByRole("button", { name: "Pousser la porte" }).click(); await signer(j); }));
+  const joueurs = [hote, ...autres];
+  const tv = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, isMobile: false });
+  const ecran = await tv.newPage();
+  const oreilleTv = { fuites: [] as string[] } as unknown as Joueur;
+  ecouter(ecran, oreilleTv);
+  await ecran.goto(`/tv/${code}`);
+  await expect(hote.page.getByText("8 au guichet")).toBeVisible();
+  await hote.page.getByRole("button", { name: "Ouvrir la soirée" }).click();
+  await etape(joueurs, "libre");
+
+  // ---------- Une enveloppe ----------
+  await guichet(hote, "Régler les enveloppes");
+  await hote.page.getByRole("dialog").getByRole("button", { name: "Envoyer une enveloppe" }).click();
+  await Promise.all([ecran, ...joueurs.map((j) => j.page)].map((p) => expect(p.getByText("Une enveloppe vient d'arriver.")).toBeVisible()));
+  await Promise.all(joueurs.map((j) => sceller(j.page, "Ouvrir l'enveloppe")));
+  await Promise.all(joueurs.map((j) => expect(j.page.getByText("Lis, puis scelle A ou B.")).toBeVisible()));
+  const vraies = joueurs.filter((j) => j.vue.vague!.lettre!.choix);
+  console.log(`${vraies.length} vraie(s) lettre(s) sur ${joueurs.length}`);
+  expect([1, 2]).toContain(vraies.length);
+  // Rechargement pendant la lecture : la même lettre, le même chrono.
+  const texte = vraies[0].vue.vague!.lettre!.texte;
+  await vraies[0].page.reload();
+  await expect.poll(() => vraies[0].vue.vague?.lettre?.texte).toBe(texte);
+  for (const j of joueurs) if (j !== vraies[0]) expect(JSON.stringify(j.vue)).not.toContain(JSON.stringify(texte));
+  await Promise.all(joueurs.map((j) => sceller(j.page, "B")));
+  await expect.poll(() => joueurs.every((j) => j.vue.annonce)).toBeTruthy();
+  await expect(ecran.getByText(hote.vue.annonce!.textes[0].titre)).toBeVisible();
+  await expect.poll(() => joueurs.every((j) => !j.vue.annonce), { timeout: 20_000 }).toBeTruthy();
+
+  // ---------- Minuit pendant un jeu ----------
+  await guichet(hote, "Lancer Partage ou Vol");
+  await etape(joueurs, "rencontre");
+  await hote.page.getByRole("button", { name: "Ouvrir le guichet" }).click();
+  for (let i = 0; i < 5; i++) await hote.page.getByRole("heading", { name: "Le guichet" }).click();
+  await sceller(hote.page, "Simuler minuit");
+  await hote.page.getByRole("button", { name: "Minuit d'abord" }).click();
+  await Promise.all(joueurs.map((j) => expect(j.page.getByText("Que devient le classement ?")).toBeVisible()));
+  await Promise.all(joueurs.map((j, i) => sceller(j.page, i < 3 ? "Tout le monde gagne 5 points" : "La Grande Finale vaut 10 points")));
+  await expect.poll(() => joueurs.every((j) => !j.vue.minuit.vote && j.vue.minuit.resultat === "B")).toBeTruthy();
+  expect(["rencontre", "nego"]).toContain(hote.vue.etape);
+
+  // Deux téléphones perdent le réseau avant le compte à rebours : ils comptent quand même, et sonnent avec les autres.
+  await Promise.all([1, 2].map((i) => joueurs[i].contexte.setOffline(true)));
+  const pages = [ecran, ...joueurs.map((j) => j.page)];
+  await Promise.all(pages.map((p) => expect(p.getByRole("heading", { name: "Levez les yeux. Ça vient." })).toBeVisible({ timeout: 70_000 })));
+  const heures = await Promise.all(pages.map((p) => p.waitForFunction(() => {
+    const a = document.getAnimations().find((x) => ((x.effect as KeyframeEffect)?.target as Element)?.classList.contains("minuit-sceau"));
+    return a && a.currentTime !== null ? Date.now() - Number(a.currentTime) : 0;
+  }, undefined, { timeout: 90_000, polling: 30 }).then((h) => h.jsonValue())));
+  const ecart = Math.max(...heures) - Math.min(...heures);
+  console.log(`minuit sur ${heures.length} écrans, dont 2 sans réseau : écart ${Math.round(ecart)} ms`);
+  expect(ecart).toBeLessThan(400);
+  await expect(joueurs[1].page.getByText("La table a voté : 10 points en finale.")).toBeVisible();
+  await Promise.all([1, 2].map((i) => joueurs[i].contexte.setOffline(false)));
+  // Le jeu reprend là où il en était, avec tout le monde.
+  await expect.poll(() => joueurs.every((j) => !j.vue.minuit.gele && ["rencontre", "nego"].includes(j.vue.etape)), { timeout: 30_000 }).toBeTruthy();
+  await expect(joueurs[1].page.getByText("Bonne année")).toBeHidden();
 
   expect(oreilleTv.fuites).toEqual([]);
   for (const j of joueurs) expect(j.fuites, j.nom).toEqual([]);

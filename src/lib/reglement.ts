@@ -14,7 +14,7 @@ export const REGLEMENT: Chapitre[] = [
       "Juste avant minuit, la table vote : 5 points pour tous, ou une finale plus chère.",
       "Grande Finale : le 1er affronte le 2e, le 3e le 4e, et ainsi de suite. Puis podium.",
     ],
-    points: [["Pouvoir gardé en poche au podium", "+1"], ["Ton total, même après un désastre", "0 minimum"]],
+    points: [["Tes points sous pli", "ajoutés au podium"], ["Ton total, même après un désastre", "0 minimum"]],
     bon: ["Pour décider, garde le doigt appuyé jusqu'au sceau. Tu relâches avant ? Rien n'est fait.", "Pour lire un secret, garde le doigt sur la lettre. Elle se replie quand tu lâches."],
     conseil: "Souris à tout le monde. Tu ne sais pas encore qui tu vas trahir.",
   },
@@ -29,7 +29,7 @@ export const REGLEMENT: Chapitre[] = [
       "La poste annonce ce qui s'est passé, mais pas qui, sauf si la lettre prévenait.",
     ],
     points: [["Mission réussie", "3 ou 4"], ["Dilemmes", "selon ta conscience"]],
-    bon: ["Pas ouverte à temps ? Elle reviendra plus tard, sans rancune.", "Ouverte mais sans réponse ? Ce sera B.", "Une mission dure 20 minutes. Le chrono s'arrête pendant les jeux.", "Un pouvoir t'attend dans ta poche jusqu'au bon jeu."],
+    bon: ["Pas ouverte à temps ? Elle reviendra plus tard, sans rancune.", "Ouverte mais sans réponse ? Ce sera B.", "Une mission dure 20 minutes. Le chrono s'arrête pendant les jeux.", "C'est la personne visée qui confirme ta mission. Sois convaincant.", "Ce que tu gagnes en secret reste sous pli jusqu'au podium. Regarde dans ta poche."],
     conseil: "Soupire toujours de déception. Surtout quand tu viens de gagner.",
   },
   {

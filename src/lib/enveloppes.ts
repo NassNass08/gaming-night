@@ -81,7 +81,7 @@ export function appliquer(s: Soiree, pli: Pli, effets: Effet[], ouvert: boolean)
 /* ---------- Le rythme ---------- */
 export function programmer(e: Etat, t: number) {
   const c = e.courrier;
-  const attente = (5 + 3 * hasard(`${e.graine}:${e.partie}:rythme:${c.n}`)()) * MIN;
+  const attente = Math.round((5 + 3 * hasard(`${e.graine}:${e.partie}:rythme:${c.n}`)()) * MIN);
   c.prochaine = tempsLibre(e, t) + attente * (c.mode === "rare" ? 2 : 1);
 }
 
@@ -135,7 +135,7 @@ export function distribuer(s: Soiree, t: number, combien: number): Pli[] {
       plis.push(pli);
       c.vus.push(pli.id);
       c.servis.push(siege);
-      c.connus.push(siege);
+      if (!c.connus.includes(siege)) c.connus.push(siege);
     }
     // Un nouveau tour ne commence que lorsque tous les présents ont été servis.
     if (plis.length < combien && lecteurs.every((j) => c.servis.includes(j))) c.servis = [];

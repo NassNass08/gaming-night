@@ -1,17 +1,18 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { CachetPose } from "@/components/cire";
 import { Obliteration, Timbre, TimbreValeur } from "@/components/Timbre";
 import { Attente, Centre, Chrono, GrandChrono, Rang } from "@/components/ui";
-import { avecRole, cagnotte, classement, duelEnCours, paires, pointsFinaux, usePartie } from "@/lib/partie";
+import { avecRole, cagnotte, classement, duelEnCours, enPause, paires, pointsFinaux, usePartie } from "@/lib/partie";
 import type { PhaseId } from "@/lib/phases";
+import { sonEnveloppe } from "@/lib/son";
 import { Decompte, Voeux } from "./Minuit";
 import { Affiche } from "./Affiche";
 import { PodiumArrive } from "./Guichet";
 import { calendrier, Marches, momentEnCours } from "./Podium";
 import { DuelSynchrone } from "./Revelation";
-import { annonce, GrandeEnveloppe, presents } from "./Soiree";
+import { annonce, annonceEnCours, GrandeEnveloppe, presents } from "./Soiree";
 import { familleIndice, regleEnCours, suspectEnCours } from "./TrouveLaRegle";
 
 function Cadre({ children, titre, sansChrono = false }: { children: ReactNode; titre?: string; sansChrono?: boolean }) {
@@ -127,7 +128,7 @@ function vue(p: ReturnType<typeof usePartie>): ReactNode {
     case "env-arrivee":
       return <Cadre sansChrono><Centre><GrandeEnveloppe taille="13em" cachet={<CachetPose />} /><Titre>Une enveloppe vient d&apos;arriver.</Titre><Aide>Tout le monde regarde son téléphone.</Aide></Centre></Cadre>;
     case "env-lettre":
-      return <Cadre><Centre><Titre>Chacun lit sa lettre.</Titre><div className="text-[1.7em]"><Attente phase={id} verbe="ont fini" /></div></Centre></Cadre>;
+      return <Cadre sansChrono={p.vrai !== undefined}><Centre><Titre>Chacun lit sa lettre.</Titre><div className="text-[1.7em]"><Attente phase={id} verbe="ont fini" /></div></Centre></Cadre>;
     case "env-annonce": {
       const a = annonce(p);
       return <Cadre sansChrono><Centre><Obliteration taille={220} className="oblitere -rotate-6 text-trait-nuit" /><Titre>{a.titre}</Titre><Aide>{a.detail}</Aide></Centre></Cadre>;
@@ -175,9 +176,14 @@ function vue(p: ReturnType<typeof usePartie>): ReactNode {
 /** L'écran commun, dessiné pour 1920 x 1080 ; le parent le met à l'échelle. */
 export function Television() {
   const p = usePartie();
+  // Sur le mur des maquettes, la TV reste muette.
+  const arrive = p.vrai !== undefined && p.phase.id === "env-arrivee";
+  useEffect(() => {
+    if (arrive) sonEnveloppe();
+  }, [arrive]);
   return (
     <div className="h-[1080px] w-[1920px] overflow-hidden bg-nuit [container-type:size]">
-      <div key={`${p.phase.id}-${p.pire}-${p.vrai?.vue.manche?.numero}-${p.vrai?.vue.ouvert || p.phase.id.endsWith("-revel")}`} className="clac h-full" style={{ fontSize: 40 }}>{p.vrai && p.vrai.vue.pause !== null ? <Cadre sansChrono><Centre><Titre grand>Pause.</Titre><Aide>Les chronos sont arrêtés.</Aide></Centre></Cadre> : vue(p)}</div>
+      <div key={`${p.phase.id}-${p.pire}-${p.vrai?.vue.manche?.numero}-${p.vrai?.vue.ouvert || p.phase.id.endsWith("-revel")}-${p.phase.id === "env-annonce" && annonceEnCours(p)}`} className="clac h-full" style={{ fontSize: 40 }}>{enPause(p) ? <Cadre sansChrono><Centre><Titre grand>Pause.</Titre><Aide>Les chronos sont arrêtés.</Aide></Centre></Cadre> : vue(p)}</div>
     </div>
   );
 }

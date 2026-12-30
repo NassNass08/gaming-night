@@ -6,12 +6,19 @@ import { Bouton, Centre, Consigne, Ecran, Gain, Liste, PAS_RANG, Rang, Sceller }
 import { cagnotte, classement, coeursPurs, main, paires, pointsFinaux, tientLeGuichet, useMoi, usePartie, type Partie } from "@/lib/partie";
 import type { Classe } from "@/lib/regles";
 
-/** Bonus de fin : cœur pur, puis pouvoir gardé en poche. */
+/** Bonus de fin : cœur pur, puis points gardés sous pli. */
 export function bonusDe(p: Partie, j: number) {
-  if (p.vrai) return coeursPurs(p).includes(j) ? [{ nom: "Cœur pur : jamais volé", points: 4 }] : [];
+  if (p.vrai) {
+    // Après la Grande Finale, le Cœur pur est déjà tombé : il n'est plus annoncé ici.
+    const { menu, poche } = p.vrai.vue;
+    return [
+      ...(menu.finale && coeursPurs(p).includes(j) ? [{ nom: "Cœur pur : jamais volé", points: 4 }] : []),
+      ...(poche.points ? [{ nom: "Tes lettres sous pli", points: poche.points }] : []),
+    ];
+  }
   return [
     ...(coeursPurs(p).includes(j) ? [{ nom: "Cœur pur : jamais volé", points: 4 }] : []),
-    ...(j % 3 === 0 ? [{ nom: "Pouvoir non joué", points: 1 }] : []),
+    ...(j % 3 === 0 ? [{ nom: "Tes lettres sous pli", points: 3 }] : []),
   ];
 }
 
@@ -29,7 +36,7 @@ export function Bonus() {
             ))}
           </ul>
         ) : (
-          <p className="text-brume">{p.vrai ? "Pas de Cœur pur pour toi. Tu as volé, et ça se sait." : "Rien au fond de ta poche. Tu as tout joué."}</p>
+          <p className="text-brume">Rien au fond de ta poche. Regarde celle des autres.</p>
         )}
       </Centre>
     </Ecran>
@@ -56,10 +63,11 @@ export function Bilan() {
 }
 
 function momentsVrais(p: Partie) {
-  const { vol, coeurs } = p.vrai!.vue;
+  const { vol, coeurs, record } = p.vrai!.vue;
   const purs = coeurs.slice(0, 3).map((j) => p.joueurs[j]);
   return [
     { titre: "Le plus gros vol", texte: vol ? `${p.joueurs[vol.voleur]} a pris ${vol.points} points à ${p.joueurs[vol.vole]}.` : "Personne. Quelle belle table." },
+    { titre: "L'enveloppe la plus chère", texte: record ? `${record} points, pour quelqu'un qui préfère se taire.` : "Aucune. Le facteur dormait." },
     { titre: "Le cœur le plus pur", texte: !coeurs.length ? "Introuvable cette année." : coeurs.length === 1 ? `${purs[0]} n'a jamais volé.` : coeurs.length > 3 ? `${coeurs.length} personnes n'ont jamais volé.` : `${purs.slice(0, -1).join(", ")} et ${purs.at(-1)} n'ont jamais volé.` },
   ];
 }

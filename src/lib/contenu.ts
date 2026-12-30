@@ -108,9 +108,9 @@ const ANNONCES: Record<string, Record<"A" | "B", [titre: string, detail: string]
 };
 export function annonceDe(id: string, choix: "A" | "B", noms: { D: string; C: string; X: string; Y: string }, gagne: boolean) {
   const lettre = enveloppe(id);
-  let [titre, detail] = ANNONCES[id]?.[choix] ?? (choix === "A" ? ["Quelqu'un a une mission.", "Méfie-toi des conversations bizarres."] : ["Quelqu'un a refusé une mission.", "La nuit est encore longue."]);
-  if (lettre[choix].hasard) detail = gagne ? "Elle est tombée du bon côté." : "Elle est tombée du mauvais côté.";
-  const dire = (t: string) => t.replace(/\{(\w)\}/g, (_, c: string) => noms[c as "D" | "C" | "X" | "Y"]);
+  const [titre, sinon] = ANNONCES[id]?.[choix] ?? (choix === "A" ? ["Quelqu'un a une mission.", "Méfie-toi des conversations bizarres."] : ["Quelqu'un a refusé une mission.", "La nuit est encore longue."]);
+  const detail = !lettre[choix].hasard ? sinon : gagne ? "Elle est tombée du bon côté." : "Elle est tombée du mauvais côté.";
+  const dire = (t: string) => t.replace(/\{(\w)\}/g, (_, c: string) => noms[c as "D" | "C" | "X" | "Y"]).replace(/\.\.$/, "."); // « Léa B. » finit déjà par un point.
   return { titre: dire(titre), detail: dire(detail) };
 }
 

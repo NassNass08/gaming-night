@@ -1,11 +1,13 @@
 "use client";
 
 import { MotionConfig } from "motion/react";
+import { useEffect, useState } from "react";
 import { Television } from "@/ecrans/Television";
 import { Telephone } from "@/ecrans/Telephone";
 import { CachetPose } from "@/components/cire";
 import { Reduit } from "@/components/ui";
 import { PartieCtx } from "@/lib/partie";
+import { reveillerSon } from "@/lib/son";
 import { Entree } from "./Entree";
 import { useEcranAllume, useJeu } from "./useJeu";
 
@@ -13,7 +15,14 @@ import { useEcranAllume, useJeu } from "./useJeu";
 export function Application({ code }: { code?: string }) {
   const { partie, statut, refus, entrer } = useJeu();
   const vue = partie?.vrai?.vue;
-  useEcranAllume(Boolean(vue && vue.etape !== "salon" && vue.etape !== "libre"));
+  // En temps libre, seul le téléphone de l'hôte reste allumé : c'est lui qui sonne.
+  const veille = vue && (vue.etape === "salon" || (vue.etape === "libre" && vue.hote !== vue.moi && partie.phase.id === "libre"));
+  useEcranAllume(Boolean(vue && !veille));
+  useEffect(() => {
+    const reveiller = () => void reveillerSon();
+    window.addEventListener("pointerup", reveiller);
+    return () => window.removeEventListener("pointerup", reveiller);
+  }, []);
   // Un cookie d'une autre soirée ne doit pas détourner le QR code scanné.
   const dedans = partie && (!code || vue!.code === code);
   return (
@@ -44,6 +53,11 @@ export function Application({ code }: { code?: string }) {
 export function EcranTv({ code }: { code: string }) {
   const { partie, statut } = useJeu(code);
   useEcranAllume(true);
+  // Un navigateur garde une page muette tant que personne ne l'a touchée.
+  const [muette, setMuette] = useState(false);
+  useEffect(() => {
+    void Promise.race([reveillerSon(), new Promise<boolean>((r) => setTimeout(() => r(false), 800))]).then((pret) => setMuette(!pret));
+  }, []);
   return (
     <MotionConfig reducedMotion="user">
       <main className="grid h-dvh place-items-center overflow-hidden bg-nuit">
@@ -54,6 +68,7 @@ export function EcranTv({ code }: { code: string }) {
         ) : statut === "dehors" ? (
           <p className="titre px-8 text-center text-5xl">Aucune soirée ne porte le code {code}.</p>
         ) : null}
+        {muette && <button type="button" onClick={() => void reveillerSon().then((pret) => setMuette(!pret))} className="touche fixed bottom-[24px] right-[24px] min-h-[56px] rounded-lettre border-2 border-trait-nuit bg-nuit px-[24px] font-semibold">Activer le son</button>}
       </main>
     </MotionConfig>
   );

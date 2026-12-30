@@ -1,8 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Action, Etape } from "@/lib/moteur";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { DECOMPTE } from "@/lib/enveloppes";
+import { VOEUX, type Action, type Etape } from "@/lib/moteur";
 import type { Partie } from "@/lib/partie";
+import type { Motif } from "@/components/Timbre";
 import type { Phase, PhaseId } from "@/lib/phases";
 import type { Vue } from "@/lib/vue";
 
@@ -40,17 +42,46 @@ const PHASES: Record<Etape, (finale: boolean) => { id: PhaseId; chapitre: string
   podium: () => ({ id: "pod-podium", chapitre: "Podium" }),
 };
 
-function phaseDe(vue: Vue): Phase {
+type Scene = { id: PhaseId; chapitre: string; motif: Motif; debut: number; fin: number | null; reponse?: true };
+
+/** Ce que cet écran montre à l'heure `t`. Minuit se calcule ici, sans le serveur : le réseau peut saturer. */
+function sceneDe(vue: Vue, t: number): Scene {
+  const { heure, vote } = vue.minuit;
+  const minuit = { chapitre: "Minuit", motif: "minuit", reponse: true } as const;
+  if (heure !== null && t >= heure - DECOMPTE && t < heure) return { id: "minuit-decompte", debut: heure - DECOMPTE, fin: heure, ...minuit };
+  if (heure !== null && t >= heure && t < heure + VOEUX) return { id: "minuit-voeux", debut: heure, fin: heure + VOEUX, ...minuit };
+  if (vote) return { id: "minuit-vote", debut: vote.debut, fin: vote.fin, ...minuit };
+  if (vue.etape === "libre") {
+    const lettres = { chapitre: "Courrier", motif: "enveloppes" } as const;
+    const v = vue.vague;
+    if (vue.annonce) return { id: "env-annonce", debut: vue.annonce.debut, fin: vue.annonce.fin, ...lettres };
+    if (v && t >= v.debut) {
+      if (vue.moi === null) return { id: t < v.debut + 12_000 ? "env-arrivee" : "env-lettre", debut: v.debut, fin: v.fin, ...lettres };
+      if (v.lecture !== null) return { id: "env-lettre", debut: v.lecture - 45_000, fin: v.monChoix ? null : v.lecture, reponse: true, ...lettres };
+      if (v.table.includes(vue.moi) && !vue.attente && t < v.fin) return { id: "env-arrivee", debut: v.debut, fin: v.fin, reponse: true, ...lettres };
+    }
+  }
   const { id, chapitre } = PHASES[vue.etape](vue.manche?.finale ?? false);
   const jeu = /^(pv|fin)-/.test(id);
   return {
     id,
-    nom: chapitre,
     chapitre: jeu && vue.etape !== "bilan" ? (vue.manche?.finale ? "Grande Finale" : "Partage ou Vol") : chapitre,
     motif: jeu ? "partage" : "poste",
-    duree: vue.fin === null ? null : Math.round((vue.fin - vue.debut) / 1000),
+    debut: vue.debut,
+    fin: vue.fin,
     ...(vue.etape === "choix" ? { reponse: true as const } : {}),
   };
+}
+
+const enJeu = (vue: Vue) => !["salon", "libre", "bonus", "moments", "podium"].includes(vue.etape);
+/** Le guichet doit choisir : minuit approche et un jeu est en cours. */
+const minuitDabord = (vue: Vue, t: number) => vue.minuit.avertir !== null && t >= vue.minuit.avertir && enJeu(vue) && !vue.minuit.vote;
+
+/** Tout ce qui change à l'écran sans que le serveur parle. */
+function battement(vue: Vue, t: number) {
+  const s = sceneDe(vue, t);
+  const m = vue.poche.mission;
+  return [s.id, s.fin === null || (vue.pause !== null && !s.id.startsWith("minuit")) ? "" : Math.ceil((s.fin - t) / 1000), minuitDabord(vue, t), s.id === "libre" && m?.fin ? Math.ceil((m.fin - t) / 1000) : ""].join();
 }
 
 /** Relit la partie sur le serveur et la présente aux écrans. `tv` : code de la soirée à suivre sans y jouer. */
@@ -127,7 +158,8 @@ export function useJeu(tv?: string) {
       clearTimeout(minuteur);
       if (!vivant || document.hidden) return;
       const vue = vueRef.current;
-      let delai = vue?.etape === "libre" && !echec ? TEMPS_LIBRE : EN_JEU;
+      const calme = vue?.etape === "libre" && !vue.vague && !vue.annonce && !vue.temoin && !vue.minuit.vote && vue.poche.mission?.reste == null;
+      let delai = calme && !echec ? TEMPS_LIBRE : EN_JEU;
       // L'heure de la suite est connue : on est là pile au moment où elle tombe.
       if (vue?.relire && !echec) delai = Math.min(delai, Math.max(60, vue.relire - maintenant() + 25));
       minuteur = setTimeout(lire, delai);
@@ -160,6 +192,8 @@ export function useJeu(tv?: string) {
     if (r.ok) {
       recevoir(r.reponse);
       relancer.current();
+      // Même bandeau qu'un refus : de loin, rien ne dit qui a une mission.
+      if (action.type === "mission") setRefus("C'est transmis. On attend sa réponse.");
     } else {
       setScelle(null);
       setRefus(r.message);
@@ -172,49 +206,60 @@ export function useJeu(tv?: string) {
     return () => clearTimeout(h);
   }, [refus]);
 
-  // Les chronos : l'écran se redessine quand la seconde change, pas plus.
+  // L'écran se redessine quand la seconde ou la scène change, pas plus.
   const vue = recu?.vue;
   useEffect(() => {
-    if (!vue || vue.fin === null || vue.pause !== null) return;
-    let derniere = NaN;
+    if (!vue) return;
+    let dernier = battement(vue, maintenant());
     const h = setInterval(() => {
-      const s = Math.ceil((vue.fin! - maintenant()) / 1000);
-      if (s !== derniere) { derniere = s; battre((n) => n + 1); }
+      const b = battement(vue, maintenant());
+      if (b !== dernier) { dernier = b; battre((n) => n + 1); }
     }, 100);
     return () => clearInterval(h);
   }, [vue, maintenant]);
 
-  const phase = useMemo(() => (vue ? phaseDe(vue) : null), [vue]);
   let partie: Partie | null = null;
-  if (vue && phase) {
+  if (vue) {
+    // eslint-disable-next-line react-hooks/refs -- `battre` redessine à chaque seconde du serveur
+    const t = maintenant();
+    const scene = sceneDe(vue, t);
+    const minuit = scene.id.startsWith("minuit");
+    const duree = scene.fin === null ? null : Math.round((scene.fin - scene.debut) / 1000);
+    const heure = minuit ? t : (vue.pause ?? t);
+    const reste = scene.fin === null ? 0 : Math.min(duree!, Math.max(0, Math.ceil((scene.fin - heure) / 1000)));
+    const phase: Phase = { id: scene.id, nom: scene.chapitre, chapitre: scene.chapitre, motif: scene.motif, duree, ...(scene.reponse ? { reponse: true as const } : {}) };
     const moi = vue.moi ?? -1;
     const m = vue.manche;
-    const cle = `${vue.code}:${vue.instant.split(":")[0]}:${m?.numero}`;
-    const choix = m?.monChoix ?? (scelle?.cle === cle ? scelle.valeur : null);
+    const v = vue.vague;
     const prefixe = m?.finale ? "fin" : "pv";
-    const duree = phase.duree ?? 0;
-    // eslint-disable-next-line react-hooks/refs -- `battre` redessine à chaque seconde du serveur
-    const heure = vue.pause ?? maintenant();
-    const reste = vue.fin === null ? 0 : Math.min(duree, Math.max(0, Math.ceil((vue.fin - heure) / 1000)));
+    // Une décision à la fois : ce que le serveur a noté, sinon ce que je viens de sceller.
+    const [question, cle, note] = minuit
+      ? (["minuit-vote", `vote:${vue.minuit.heure}`, vue.minuit.vote?.monVote] as const)
+      : v
+        ? (["env-lettre", `vague:${vue.code}:${v.n}`, v.monChoix] as const)
+        : ([`${prefixe}-choix`, `${vue.code}:${vue.instant.split(":")[0]}:${m?.numero}`, m?.monChoix] as const);
+    const choix = note ?? (scelle?.cle === cle ? scelle.valeur : null);
     partie = {
-      vrai: { vue, absents: vue.joueurs.flatMap((j, i) => (absents.includes(j.siege) ? [i] : [])), reprise: recu.reprise, reseauPerdu, maintenant, agir },
+      vrai: { vue, absents: vue.joueurs.flatMap((j, i) => (absents.includes(j.siege) ? [i] : [])), reprise: recu.reprise, reseauPerdu, minuitDabord: minuitDabord(vue, t), maintenant, agir },
       pire: false,
       // « Léa B. » ne se coupe jamais avant son initiale.
       joueurs: vue.joueurs.map((j) => j.nom.replace(/ (?=\p{L}\.?$)/u, "\u00a0")),
       phase,
       phases: [phase],
-      t: duree - reste,
+      t: scene.fin === null ? Math.max(0, Math.floor((heure - scene.debut) / 1000)) : duree! - reste,
       manuel: moi,
       roleManuel: "suspect",
-      reponses: { ...(choix ? { [`${prefixe}-choix:${moi}`]: choix } : {}), ...(m ? { [`${prefixe}-rencontre:${moi}`]: String(m.monEcoute) } : {}) },
+      reponses: { ...(choix ? { [`${question}:${moi}`]: choix } : {}), ...(m ? { [`${prefixe}-rencontre:${moi}`]: String(m.monEcoute) } : {}) },
       rates: 0,
       trouvee: null,
       fautes: {},
       repondre: (id, _, valeur) => {
-        if (!m) return;
-        if (id.endsWith("-rencontre")) return void agir({ type: "ecouter", manche: m.numero, paire: Number(valeur) });
+        if (id === "env-arrivee") return v ? void agir({ type: "decacheter", vague: v.n }) : undefined;
+        if (id.endsWith("-rencontre")) return m ? void agir({ type: "ecouter", manche: m.numero, paire: Number(valeur) }) : undefined;
         setScelle({ cle, valeur });
-        void agir({ type: "choisir", manche: m.numero, valeur });
+        if (id === "minuit-vote") void agir({ type: "voter", valeur: valeur as "A" | "B" });
+        else if (id === "env-lettre") void (v && agir({ type: "sceller", vague: v.n, valeur: valeur as "A" | "B" }));
+        else if (m) void agir({ type: "choisir", manche: m.numero, valeur });
       },
       suivant: () => {},
       signaler: () => {},

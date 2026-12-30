@@ -29,6 +29,8 @@ Nass a déjà un autre projet personnel sur ses comptes Supabase et Vercel. **Il
 ## Le vrai jeu
 - Le serveur décide de tout : `src/lib/moteur.ts` (déroulé, fonctions pures), `src/lib/tirage.ts` (hasard à graine), `src/serveur/base.ts` (transaction avec verrou, version), `src/app/api`.
 - `src/lib/vue.ts` est la seule porte de sortie : un choix n'y passe jamais avant sa révélation. Tout ajout doit garder le test de fuite vert.
+- Les Enveloppes : `src/lib/enveloppes.ts` (rythme, vagues, effets, missions). Un gain secret est une ligne « Lettre sous pli » : il n'entre au classement public qu'au podium, sinon le classement trahirait le destinataire.
+- Minuit : `MINUIT` dans `src/lib/soiree.ts`, déroulé dans `moteur.ts` ; compte à rebours et vœux se calculent sur chaque téléphone (`sceneDe` dans `src/jeu/useJeu.ts`). Répétition : cinq appuis sur le titre « Le guichet ».
 - Le téléphone relit l'état (`src/jeu/useJeu.ts`), jamais Supabase Realtime. Une seule variable : `DATABASE_URL`, secrète.
 - Les écrans servent aux maquettes et au vrai jeu : `partie.vrai` n'existe que dans le vrai jeu.
 - Tests : `npm test`, puis `npm run e2e` sur une base Postgres locale (migration dans `supabase/migrations`).

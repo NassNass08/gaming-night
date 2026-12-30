@@ -6,11 +6,19 @@ function audio() {
   try {
     ctx ??= new AudioContext();
     // Avant le premier vrai toucher, le navigateur refuse : le geste reste valable, en silence.
-    if (ctx.state === "suspended") void ctx.resume().catch(() => {});
+    // « interrupted » : un iPhone verrouillé puis rouvert.
+    if (ctx.state !== "running") void ctx.resume().catch(() => {});
     return ctx;
   } catch {
     return null;
   }
+}
+
+/** À appeler dans un vrai toucher : sans lui, le navigateur garde l'écran muet. Rend vrai si le son est prêt. */
+export async function reveillerSon() {
+  const c = audio();
+  await c?.resume().catch(() => {});
+  return c?.state === "running";
 }
 
 function souffle(c: AudioContext, duree: number) {
@@ -79,4 +87,23 @@ export function sonEnveloppe() {
       o.stop(t + 1.2);
     });
   });
+}
+
+/** Minuit : le sceau géant, puis douze coups qui se chevauchent. */
+export function sonMinuit() {
+  sonSceau();
+  const c = audio();
+  if (!c) return;
+  for (let i = 0; i < 12; i++) {
+    const t = c.currentTime + 0.35 + i * 0.42;
+    [262, 523, 659, 1048].forEach((hz, h) => {
+      const o = new OscillatorNode(c, { frequency: hz });
+      const g = new GainNode(c, { gain: 0 });
+      g.gain.setValueAtTime(0.12 / (h + 1), t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 1.4);
+      o.connect(g).connect(c.destination);
+      o.start(t);
+      o.stop(t + 1.5);
+    });
+  }
 }

@@ -485,6 +485,8 @@ function nuit(n: number, graine: string) {
       else if (e.manches.length === 4) agir(s, 1, { type: "lancer", jeu: "finale" }, t);
     }
     avancer(s, t);
+    // La base n'accepte que des millisecondes entières.
+    expect(Number.isInteger(echeance(e) ?? 0)).toBe(true);
     pas++;
     const v = vague(s);
     if (e.etape === "choix" && e.pause === null && e.minuit.gele === null) {
@@ -560,4 +562,5 @@ test("paquet épuisé : plus de vague, et rejouer n'y remet aucun texte déjà l
 
 test("les annonces nomment les bonnes personnes", () => {
   expect(annonceDe("E04", "A", { D: "Léa", C: "", X: "Tom", Y: "" }, false).titre).toBe("Léa a pris 2 points à Tom.");
+  expect(annonceDe("E04", "A", { D: "Léa M.", C: "", X: "Léa B.", Y: "" }, false).titre).toBe("Léa M. a pris 2 points à Léa B.");
 });

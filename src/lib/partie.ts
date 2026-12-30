@@ -19,6 +19,8 @@ export type Vrai = {
   absents: number[];
   reprise: string;
   reseauPerdu: boolean;
+  /** Le guichet doit choisir entre le jeu en cours et le vote de minuit. */
+  minuitDabord: boolean;
   /** Heure du serveur, à quelques millisecondes près. */
   maintenant: () => number;
   agir: (a: Action) => void;
@@ -81,7 +83,10 @@ function simuler(p: Partie, id: PhaseId, j: number): string {
 
 /** Réponse d'un joueur, ou null s'il réfléchit encore. */
 export function lire(p: Partie, id: PhaseId, j: number): string | null {
-  if (p.vrai && j !== p.manuel) return p.vrai.vue.manche?.repondu.includes(j) ? "fait" : null;
+  if (p.vrai && j !== p.manuel) {
+    const { manche, vague, minuit } = p.vrai.vue;
+    return (id === "env-lettre" ? vague : id === "minuit-vote" ? minuit.vote : manche)?.repondu.includes(j) ? "fait" : null;
+  }
   const dite = p.reponses[`${id}:${j}`];
   if (dite) return dite;
   if (p.vrai) return null;
@@ -101,6 +106,8 @@ export function attendus(p: Partie): number[] {
   const tous = p.joueurs.map((_, j) => j);
   if (!p.vrai) return tous;
   const { vue } = p.vrai;
+  if (p.phase.id === "env-lettre") return vue.vague?.table.filter((j) => !vue.joueurs[j].retire) ?? [];
+  if (p.phase.id === "minuit-vote") return tous.filter((j) => !vue.joueurs[j].retire);
   const enJeu = [...(vue.manche?.paires.flat() ?? []), vue.manche?.parieur];
   return tous.filter((j) => enJeu.includes(j) && !vue.joueurs[j].retire);
 }
@@ -120,6 +127,7 @@ export const cagnotte = (p: Partie, finale: boolean) => p.vrai?.vue.manche?.cagn
 
 /** Majorité ; égalité, A. */
 export function voteMinuit(p: Partie): "A" | "B" {
+  if (p.vrai) return p.vrai.vue.minuit.resultat ?? "A";
   const voix = p.joueurs.map((_, j) => lire(p, "minuit-vote", j));
   return voix.filter((v) => v === "B").length > voix.filter((v) => v === "A").length ? "B" : "A";
 }
@@ -185,5 +193,8 @@ export function paireEcoutee(p: Partie, finale: boolean, moi: number) {
 export const boutonsInverses = (p: Partie, finale: boolean, moi: number) => p.vrai?.vue.manche?.inverse ?? (moi * 7 + (finale ? 1 : 0)) % 3 === 0;
 
 export const tientLeGuichet = (p: Partie, moi: number) => (p.vrai ? p.vrai.vue.hote === moi : moi === 0);
+
+/** La pause de l'hôte ne cache jamais minuit. */
+export const enPause = (p: Partie) => p.vrai !== undefined && p.vrai.vue.pause !== null && !p.phase.id.startsWith("minuit");
 
 export const reste = (p: Partie) => (p.phase.duree === null ? null : Math.max(0, p.phase.duree - p.t));
