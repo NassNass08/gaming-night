@@ -183,7 +183,7 @@ test("la soirée entière, à 13 et une TV", async ({ browser }) => {
   await expect.poll(() => presents.every((j) => j.vue.manche?.duel?.rang === 1), { timeout: 20_000 }).toBeTruthy();
   await hote.page.waitForTimeout(500);
   const departs = (await Promise.all([ecran, ...presents.map((j) => j.page)].map((p) => p.evaluate(() => {
-    const a = document.getAnimations().find((x) => ((x.effect as KeyframeEffect)?.target as Element)?.classList.contains("rev-haut"));
+    const a = document.getAnimations().find((x) => ((x.effect as KeyframeEffect)?.target as Element)?.classList.contains("rev-face"));
     return a ? Date.now() - (Number(a.currentTime) - Number(a.effect!.getTiming().delay)) : null;
   })))).filter((x) => x !== null);
   const ecart = Math.max(...departs) - Math.min(...departs);
