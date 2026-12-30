@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Lettre } from "@/components/Lettre";
-import { Bouton, Centre, Consigne, corps, Ecran, Liste, PAS_RANG, Rang, Sceller } from "@/components/ui";
+import { Bouton, Centre, Consigne, corps, Ecran, Liste, PAS_RANG, Rang, Sceller, garderFocus } from "@/components/ui";
 import { classement, tientLeGuichet, useMoi, usePartie, type Vrai } from "@/lib/partie";
 import { Qr } from "./Affiche";
 
@@ -107,9 +107,7 @@ export function Guichet({ fermer }: { fermer: () => void }) {
   const vue = hote ? page : ({ nom: "place" } as Page);
   const boite = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const avant = document.activeElement as HTMLElement | null;
-    boite.current?.focus({ preventScroll: true });
-    return () => avant?.focus?.({ preventScroll: true });
+    return garderFocus(boite.current);
   }, []);
   // Le bouton touché disparaît avec sa page : on garde le clavier dans la feuille.
   useEffect(() => boite.current?.focus({ preventScroll: true }), [page]);
@@ -176,7 +174,7 @@ export function Guichet({ fermer }: { fermer: () => void }) {
           </div>
         )}
       </div>
-      <footer className="shrink-0 pt-[0.7em]">{retour ? <Second onClick={retour}>Revenir en arrière</Second> : <Bouton onClick={fermer}>Revenir {etape === "salon" ? "au salon" : etape === "libre" ? "à la soirée" : "au jeu"}</Bouton>}</footer>
+      <footer className="shrink-0 pt-[0.7em]"><Second onClick={retour ?? fermer}>{retour ? "Revenir en arrière" : etape === "salon" ? "Revenir au salon" : etape === "libre" ? "Revenir à la soirée" : "Revenir au jeu"}</Second></footer>
     </div>
   );
 }

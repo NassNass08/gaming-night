@@ -49,7 +49,11 @@ async function sceller(page: Page, nom: string) {
   const b = page.getByRole("button", { name: nom, exact: true });
   await b.focus();
   await page.keyboard.down("Enter");
-  await page.waitForTimeout(780);
+  // Comme un vrai joueur : on relâche quand le sceau a claqué.
+  await page.waitForFunction((n) => {
+    const x = [...document.querySelectorAll<HTMLElement>("button.cachet")].find((e) => e.innerText.trim() === n);
+    return !x || x.dataset.etat === "scelle";
+  }, nom, { polling: 30 });
   await page.keyboard.up("Enter");
 }
 const t0 = Date.now();

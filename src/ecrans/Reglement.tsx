@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Timbre } from "@/components/Timbre";
-import { Bouton, Chrono } from "@/components/ui";
+import { Bouton, Chrono, garderFocus } from "@/components/ui";
 import { usePartie } from "@/lib/partie";
 import { REGLEMENT } from "@/lib/reglement";
 
@@ -13,9 +13,7 @@ export function Reglement({ fermer }: { fermer: () => void }) {
   const c = REGLEMENT[i];
   const boite = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const avant = document.activeElement as HTMLElement | null;
-    boite.current?.focus({ preventScroll: true });
-    return () => avant?.focus?.({ preventScroll: true });
+    return garderFocus(boite.current);
   }, []);
   return (
     <div ref={boite} tabIndex={-1} role="dialog" aria-label="Le règlement" onKeyDown={(e) => e.key === "Escape" && fermer()} className="flex h-full flex-col bg-nuit px-[0.8em] pb-[max(0.8em,env(safe-area-inset-bottom))] outline-none">

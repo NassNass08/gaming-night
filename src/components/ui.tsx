@@ -224,3 +224,13 @@ export function Reduit({ largeur, hauteur, children, className = "" }: { largeur
     </div>
   );
 }
+
+/** Une feuille prend le clavier et le rend en partant, sauf si un doigt ou une touche agit déjà ailleurs. */
+export function garderFocus(feuille: HTMLElement | null) {
+  const avant = document.activeElement as HTMLElement | null;
+  feuille?.focus({ preventScroll: true });
+  return () => {
+    const ici = document.activeElement;
+    if (!ici || ici === document.body || feuille?.contains(ici)) avant?.focus?.({ preventScroll: true });
+  };
+}

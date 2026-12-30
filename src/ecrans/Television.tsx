@@ -60,7 +60,7 @@ function Libre() {
   const rangs = classement(p);
   const moitie = Math.ceil(rangs.length / 2);
   return (
-    <Cadre titre={p.vrai ? `Temps libre. Pour entrer, code ${p.vrai.vue.code}` : "Temps libre"}>
+    <Cadre sansChrono titre={p.phase.id === "pv-bilan" ? "Fin du jeu, le classement" : p.vrai ? `Temps libre. Pour entrer, code ${p.vrai.vue.code}` : "Temps libre"}>
       <div className="grid flex-1 grid-cols-2 content-center gap-x-[2em]">
         {[rangs.slice(0, moitie), rangs.slice(moitie)].map((col, i) => (
           <ol key={i}>{col.map((r) => <Rang key={r.index} place={r.place} nom={r.nom} points={r.points} />)}</ol>

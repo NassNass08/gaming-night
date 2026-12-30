@@ -39,6 +39,7 @@ export function Cachet({
   const doigt = useRef<number | null>(null);
   const verrou = useRef(false);
   const livre = useRef(false);
+  const depuis = useRef(0);
   const rappel = useRef(onScelle);
   useEffect(() => {
     rappel.current = onScelle;
@@ -64,6 +65,7 @@ export function Cachet({
     if (verrou.current || disabled) return;
     setPoint({ x, y });
     setEtat("appui");
+    depuis.current = performance.now();
     couper.current();
     couper.current = sonCire();
     clearTimeout(minuteur.current);
@@ -73,6 +75,9 @@ export function Cachet({
   function relacher() {
     doigt.current = null;
     if (verrou.current) return;
+    // Téléphone chargé : le doigt a tenu 700 ms, mais le minuteur n'a pas encore sonné.
+    if (depuis.current && performance.now() - depuis.current >= DUREE) return claquer();
+    depuis.current = 0;
     clearTimeout(minuteur.current);
     couper.current();
     setEtat("repos");
@@ -82,6 +87,7 @@ export function Cachet({
     const annuler = () => {
       clearTimeout(minuteur.current);
       couper.current();
+      depuis.current = 0;
       if (!verrou.current) setEtat("repos");
     };
     window.addEventListener("blur", annuler);
