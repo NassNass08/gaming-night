@@ -44,7 +44,7 @@ export function sonCire(): () => void {
 /** Le sceau qui claque : un coup sourd et un claquement sec. */
 export function sonSceau() {
   try {
-    navigator.vibrate?.([28]);
+    navigator.vibrate?.([20]);
   } catch {}
   const c = audio();
   if (!c) return;

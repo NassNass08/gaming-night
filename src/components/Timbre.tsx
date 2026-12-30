@@ -1,7 +1,8 @@
 export type Motif = "enveloppes" | "partage" | "regle" | "minuit" | "poste";
 
-const L = 80;
-const H = 100;
+/** Format 3:4. Les dessins tiennent dans 80 x 100, centrés. */
+const L = 90;
+const H = 120;
 
 /** Rectangle perforé : demi-cercles régulièrement espacés sur les quatre bords. */
 const CONTOUR = (() => {
@@ -13,63 +14,75 @@ const CONTOUR = (() => {
 })();
 
 const FONDS: Record<Motif, string> = {
-  enveloppes: "#9fb0da",
-  partage: "#b8301d",
-  regle: "#1a2a57",
-  minuit: "#0e1b3d",
-  poste: "#e8432e",
+  enveloppes: "var(--color-brume)",
+  partage: "var(--color-nuit-haute)",
+  regle: "var(--color-trait-nuit)",
+  minuit: "var(--color-nuit)",
+  poste: "var(--color-papier-ombre)",
 };
+
+/** Une main qui vient de la gauche : manche, paume, quatre doigts, pouce. */
+const Poigne = ({ couleur }: { couleur: string }) => (
+  <g stroke={couleur} fill={couleur} strokeLinecap="round" strokeLinejoin="round">
+    <path d="M2 38H20V62H2Z" strokeWidth="2" />
+    <path d="M18 38 30 40V58L18 62Z" strokeWidth="6" />
+    <path d="M28 41H42M29 48H45M28 55H42" strokeWidth="6" />
+    <path d="M22 37 34 29" strokeWidth="7" />
+  </g>
+);
 
 function Dessin({ motif }: { motif: Motif }) {
   switch (motif) {
-    // Une lettre qui tombe du ciel.
+    // Une enveloppe entrouverte sur un œil.
     case "enveloppes":
       return (
-        <g>
-          <circle cx="54" cy="27" r="11" fill="#f2f4ec" />
-          <circle cx="59" cy="23" r="10" fill="#9fb0da" />
-          <g transform="rotate(-14 38 60)">
-            <path d="M16 45H62V76H16Z" fill="#f2f4ec" />
-            <path d="M16 45 39 64 62 45" fill="none" stroke="#0e1b3d" strokeWidth="3" strokeLinejoin="round" />
-            <circle cx="39" cy="63" r="5.5" fill="#e8432e" />
-          </g>
+        <g strokeLinejoin="round">
+          <path d="M8 46 40 14 72 46Z" fill="var(--color-papier-ombre)" stroke="var(--color-encre)" strokeWidth="3" />
+          <path d="M8 46H72V84H8Z" fill="var(--color-encre)" />
+          <path d="M18 48Q40 26 62 48 40 70 18 48Z" fill="var(--color-papier)" />
+          <circle cx="40" cy="48" r="9.5" fill="var(--color-encre)" />
+          <circle cx="43" cy="45" r="2.6" fill="var(--color-papier)" />
+          <path d="M8 46 40 68 72 46V84H8Z" fill="var(--color-papier)" stroke="var(--color-encre)" strokeWidth="3" />
         </g>
       );
-    // Une pièce fendue : une moitié tient, l'autre file.
+    // Deux mains, une seule pièce.
     case "partage":
       return (
         <g>
-          <path d="M36 26A24 24 0 0 0 36 74L31 62 38 50 31 38Z" fill="#f2f4ec" />
-          <path d="M44 22A24 24 0 0 1 44 70L39 58 46 46 39 34Z" fill="#0e1b3d" />
-          <path d="M12 84H46" stroke="#f2f4ec" strokeWidth="3" />
+          <circle cx="40" cy="50" r="19" fill="var(--color-papier)" />
+          <circle cx="40" cy="50" r="14" fill="none" stroke="var(--color-nuit-haute)" strokeWidth="2.5" />
+          <g transform="translate(-4 14)"><Poigne couleur="var(--color-brume)" /></g>
+          <g transform="rotate(180 42 43)"><Poigne couleur="var(--color-trait-nuit)" /></g>
         </g>
       );
-    // L'œil collé à la serrure.
+    // Une loupe dont le verre est une bulle de dialogue.
     case "regle":
       return (
-        <g>
-          <path d="M10 48Q40 16 70 48 40 80 10 48Z" fill="#f2f4ec" />
-          <circle cx="40" cy="48" r="14" fill="#e8432e" />
-          <path d="M40 40a5.5 5.5 0 0 1 3 10l2.4 8H34.6L37 50a5.5 5.5 0 0 1 3-10Z" fill="#0e1b3d" />
+        <g strokeLinecap="round" strokeLinejoin="round">
+          <path d="M55 62 70 82" stroke="var(--color-encre)" strokeWidth="11" />
+          <path d="M20 58 14 78 34 67Z" fill="var(--color-papier)" stroke="var(--color-encre)" strokeWidth="5" />
+          <circle cx="38" cy="42" r="27" fill="var(--color-papier)" stroke="var(--color-encre)" strokeWidth="5" />
+          <path d="M22 60 18 71 31 65Z" fill="var(--color-papier)" />
+          <path d="M26 42h.1M38 42h.1M50 42h.1" stroke="var(--color-encre)" strokeWidth="7" />
         </g>
       );
     case "minuit":
       return (
         <g>
-          <circle cx="40" cy="50" r="27" fill="none" stroke="#f2f4ec" strokeWidth="3" />
+          <circle cx="40" cy="50" r="27" fill="none" stroke="var(--color-papier)" strokeWidth="3" />
           {Array.from({ length: 12 }, (_, i) => (
-            <path key={i} d="M40 27V31" stroke="#f2f4ec" strokeWidth="2.4" transform={`rotate(${i * 30} 40 50)`} />
+            <path key={i} d="M40 27V31" stroke="var(--color-papier)" strokeWidth="2.4" transform={`rotate(${i * 30} 40 50)`} />
           ))}
-          <path d="M40 54V30" stroke="#ffc23c" strokeWidth="6" strokeLinecap="round" />
-          <circle cx="40" cy="50" r="4.5" fill="#ffc23c" />
+          <path d="M40 54V30" stroke="var(--color-or)" strokeWidth="6" strokeLinecap="round" />
+          <circle cx="40" cy="50" r="4.5" fill="var(--color-or)" />
         </g>
       );
     case "poste":
       return (
         <g>
-          <path d="M15 36H65V72H15Z" fill="#f2f4ec" />
-          <path d="M15 36 40 56 65 36" fill="none" stroke="#0e1b3d" strokeWidth="4" strokeLinejoin="round" />
-          <path d="M40 16V30" stroke="#0e1b3d" strokeWidth="5" strokeLinecap="round" />
+          <path d="M15 36H65V72H15Z" fill="var(--color-papier)" />
+          <path d="M15 36 40 56 65 36" fill="none" stroke="var(--color-nuit)" strokeWidth="4" strokeLinejoin="round" />
+          <path d="M40 16V30" stroke="var(--color-nuit)" strokeWidth="5" strokeLinecap="round" />
         </g>
       );
   }
@@ -78,11 +91,11 @@ function Dessin({ motif }: { motif: Motif }) {
 export function Timbre({ motif, taille = 40, valeur, className = "" }: { motif: Motif; taille?: number; valeur?: string | number; className?: string }) {
   return (
     <svg viewBox={`0 0 ${L} ${H}`} width={taille} height={taille * (H / L)} className={className} aria-hidden>
-      <path d={CONTOUR} fill="#f2f4ec" stroke="#9fb0da" strokeWidth="0.8" />
+      <path d={CONTOUR} fill="var(--color-papier)" stroke="var(--color-trait-nuit)" strokeWidth="0.8" />
       <path d={`M7 7H${L - 7}V${H - 7}H7Z`} fill={FONDS[motif]} />
-      <Dessin motif={motif} />
+      <g transform="translate(5 10)"><Dessin motif={motif} /></g>
       {valeur !== undefined && (
-        <text x="66" y="87" textAnchor="end" fill={motif === "enveloppes" ? "#0e1b3d" : "#f2f4ec"} fontSize="19" fontWeight="800" style={{ fontFamily: "var(--font-titre)" }}>
+        <text x="76" y="106" textAnchor="end" fill={motif === "enveloppes" ? "var(--color-nuit)" : "var(--color-papier)"} fontSize="19" fontWeight="800" style={{ fontFamily: "var(--font-titre)" }}>
           {valeur}
         </text>
       )}
@@ -94,13 +107,13 @@ export function Timbre({ motif, taille = 40, valeur, className = "" }: { motif: 
 export function TimbreValeur({ valeur, taille = 88, or = false, className = "" }: { valeur: number; taille?: number; or?: boolean; className?: string }) {
   return (
     <svg viewBox={`0 0 ${L} ${H}`} width={taille} height={taille * (H / L)} className={className} aria-hidden>
-      <path d={CONTOUR} fill="#f2f4ec" stroke="#9fb0da" strokeWidth="0.8" />
-      <path d={`M7 7H${L - 7}V${H - 7}H7Z`} fill={or ? "#ffc23c" : "#9fb0da"} />
-      <path d={`M7 78H${L - 7}`} stroke="#0e1b3d" strokeWidth="2" />
-      <text x="40" y="66" textAnchor="middle" fill="#0e1b3d" fontSize={valeur > 9 ? 56 : 64} fontWeight="900" style={{ fontFamily: "var(--font-titre)" }}>
+      <path d={CONTOUR} fill="var(--color-papier)" stroke="var(--color-trait-nuit)" strokeWidth="0.8" />
+      <path d={`M7 7H${L - 7}V${H - 7}H7Z`} fill={or ? "var(--color-or)" : "var(--color-papier-ombre)"} />
+      <path d={`M7 92H${L - 7}`} stroke="var(--color-nuit)" strokeWidth="2" />
+      <text x="45" y="77" textAnchor="middle" fill="var(--color-nuit)" fontSize={valeur > 9 ? 56 : 64} fontWeight="900" style={{ fontFamily: "var(--font-titre)" }}>
         {valeur}
       </text>
-      <text x="40" y="90" textAnchor="middle" fill="#0e1b3d" fontSize="11.5" fontWeight="800" style={{ fontFamily: "var(--font-titre)" }}>
+      <text x="45" y="107" textAnchor="middle" fill="var(--color-nuit)" fontSize="11.5" fontWeight="800" style={{ fontFamily: "var(--font-titre)" }}>
         {valeur > 1 ? "points" : "point"}
       </text>
     </svg>

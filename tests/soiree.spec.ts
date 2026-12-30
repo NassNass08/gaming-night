@@ -51,7 +51,7 @@ async function sceller(page: Page, nom: string) {
   await page.keyboard.down("Enter");
   // Comme un vrai joueur : on relâche quand le sceau a claqué.
   await page.waitForFunction((n) => {
-    const x = [...document.querySelectorAll<HTMLElement>("button.cachet")].find((e) => e.innerText.trim() === n);
+    const x = [...document.querySelectorAll<HTMLElement>("button.cachet")].find((e) => e.innerText.trim().startsWith(n));
     return !x || x.dataset.etat === "scelle";
   }, nom, { polling: 30 });
   await page.keyboard.up("Enter");
@@ -195,8 +195,8 @@ test("la soirée entière, à 13 et une TV", async ({ browser }) => {
   expect(hote.vue.coeurs.length).toBeGreaterThan(0);
 
   // ---------- Podium ----------
-  await hote.page.getByRole("button", { name: "Ouvrir le guichet" }).click();
-  await sceller(hote.page, "Finir la soirée, voir le podium");
+  await guichet(hote, "Finir la soirée");
+  await sceller(hote.page, "Finir la soirée");
   await etape(presents, "moments");
   await expect(ecran.getByText("Le plus gros vol")).toBeVisible();
   await expect.poll(() => hote.vue.etape === "podium" && hote.vue.ouvert, { timeout: 25_000 }).toBeTruthy();
@@ -230,7 +230,7 @@ test("double appui, changement de téléphone et reprise du guichet", async ({ b
   await a.page.getByRole("button", { name: "Bob" }).click();
   const plus = a.page.getByRole("button", { name: "Ajouter un point" });
   for (let i = 0; i < 4; i++) await plus.click();
-  await expect(a.page.getByRole("dialog").getByRole("status")).toHaveText("4");
+  await expect(a.page.getByRole("dialog").getByRole("status").first()).toHaveText("4");
   await a.page.keyboard.press("Escape");
 
   // Bob change de téléphone avec son code de reprise ; l'ancien ne vaut plus rien.

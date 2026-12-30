@@ -16,11 +16,11 @@ export default function Mur() {
   const [plein, setPlein] = useState(false);
   const i = p.phases.indexOf(p.phase);
   const rejouer = () => agir({ type: "aller", id: "accueil" });
-  const touche = "min-h-14 px-5 font-semibold bg-nuit text-papier transition-transform duration-150 active:scale-95";
+  const touche = "min-h-14 px-5 font-semibold bg-nuit text-papier touche";
   return (
     <MotionConfig reducedMotion="user">
       <PartieCtx.Provider value={p}>
-        <main className="flex min-h-dvh flex-col gap-4 bg-nuit-claire p-4 xl:h-dvh xl:flex-row xl:overflow-hidden">
+        <main className="flex min-h-dvh flex-col gap-4 bg-nuit-haute p-4 xl:h-dvh xl:flex-row xl:overflow-hidden">
           <div className="flex min-w-0 flex-col justify-center gap-5 xl:w-[48%] xl:shrink-0">
             <Reduit largeur={1920} hauteur={1080} className="w-full"><Television /></Reduit>
             <div className="space-y-3">

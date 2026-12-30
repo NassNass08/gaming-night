@@ -2,7 +2,7 @@
 
 import { CachetPose } from "@/components/cire";
 import { TimbreValeur } from "@/components/Timbre";
-import { Attente, Centre, Chrono, Consigne, corps, Ecran, Liste, Sceller, Tuiles } from "@/components/ui";
+import { Attente, Centre, Consigne, corps, Ecran, GrandChrono, Liste, Picto, Pli, Tuiles } from "@/components/ui";
 import { boutonsInverses, cagnotte, classement, duelEnCours, historique, lire, paireEcoutee, paires, useMoi, usePartie, type Partie } from "@/lib/partie";
 import type { Main } from "@/lib/regles";
 import { DuelSynchrone } from "./Revelation";
@@ -17,9 +17,9 @@ function maPaire(p: Partie, finale: boolean, moi: number) {
 
 function Historique({ mains }: { mains: Main[] }) {
   return (
-    <ul className="flex flex-wrap justify-center gap-[0.4em]" aria-label="Ses choix passés">
+    <ul className="flex flex-wrap gap-[0.4em]" aria-label="Ses choix passés">
       {mains.map((m, i) => (
-        <li key={i} className={`titre px-[0.5em] py-[0.35em] text-[1.2em] ${m === "vol" ? "bg-vermillon-fonce text-papier" : "bg-papier text-nuit"}`}>{m === "vol" ? "Vol" : "Partage"}</li>
+        <li key={i} className="flex items-center gap-[0.4em] rounded-lettre bg-papier px-[0.5em] py-[0.35em] font-semibold text-encre"><Picto main={m} className="h-[1.1em] w-[1.1em]" />{m === "vol" ? "Vol" : "Partage"}</li>
       ))}
     </ul>
   );
@@ -42,14 +42,13 @@ export function Rencontre({ finale = false }: Props) {
     const choisie = p.reponses[`${cle}:${moi}`];
     return (
       <Ecran titre={nomDuJeu(p, finale)}>
-        <Consigne taille="2.2em" className="py-[0.4em]">Choisis la paire à espionner.</Consigne>
+        <Consigne className="py-[0.8em]">Choisis la paire à espionner.</Consigne>
         <div className="min-h-0 flex-1">
-        <Liste pas="3.9em" label="Paires">
+        <Liste pas="4.5em" label="Paires">
           {toutes.map(([a, b], i) => (
-            <li key={i} className="h-[3.9em]">
-              <button type="button" aria-pressed={choisie === String(i)} onClick={() => p.repondre(cle, moi, String(i))} className={`h-[3.5em] w-full px-[0.7em] text-left font-medium transition-transform duration-150 active:scale-[0.98] ${choisie === String(i) ? "bg-papier text-nuit" : "bg-nuit-claire"}`}>
-                <span className="block truncate">{p.joueurs[a]}</span>
-                <span className="block truncate">{p.joueurs[b]}</span>
+            <li key={i} className="h-[4.5em]">
+              <button type="button" aria-pressed={choisie === String(i)} onClick={() => p.repondre(cle, moi, String(i))} className={`touche h-[4em] w-full rounded-lettre border-2 px-[0.7em] text-left font-semibold leading-[1.1] ${choisie === String(i) ? "border-papier bg-papier text-encre" : "border-trait-nuit"}`}>
+                {p.joueurs[a]} et {p.joueurs[b]}
               </button>
             </li>
           ))}
@@ -64,12 +63,12 @@ export function Rencontre({ finale = false }: Props) {
   return (
     <Ecran titre={nomDuJeu(p, finale)}>
       <Centre>
-        <h1 className="text-center">
-          <span className="titre block text-[1.8em] text-brume">{finale ? "Dernier duel. Retrouve" : "Retrouve"}</span>
-          <span className="titre block font-black" style={{ fontSize: corps(nom, 5.4) }}>{nom}</span>
+        <h1>
+          <span className="block pb-[0.3em] text-brume">{finale ? "Dernier duel. Retrouve" : "Retrouve"}</span>
+          <span className={`${corps(nom)} block`}>{nom}</span>
         </h1>
-        {finale && <p className="titre text-[1.4em]">{place === 1 ? "En tête du classement" : `${place}e du classement`}</p>}
-        <div className="mt-[0.6em] w-full space-y-[0.6em] text-center">
+        {finale && <p>{place === 1 ? "En tête du classement" : `${place}e du classement`}</p>}
+        <div className="w-full space-y-[0.6em]">
           {passe.length > 0 && <p className="text-brume">Ses choix de la soirée</p>}
           {passe.length > 0 ? <Historique mains={passe} /> : <p>Aucun passé connu. Méfiance.</p>}
           {absent(p, adversaire) && <p className="font-semibold">Pas là&nbsp;? L&apos;app partagera à sa place.</p>}
@@ -87,13 +86,13 @@ export function Negociation({ finale = false }: Props) {
   return (
     <Ecran titre={nomDuJeu(p, finale)} sansChrono>
       <Centre className="!justify-evenly">
-        <Consigne taille={adversaire === null ? corps(espionnes.join(" et "), 2.6) : corps(p.joueurs[adversaire], 2.8)}>
+        <Consigne>
           {adversaire === null ? `Écoute ${espionnes.join(" et ")}.` : absent(p, adversaire) ? `${p.joueurs[adversaire]} a disparu. L'app partagera.` : `Promets à ${p.joueurs[adversaire]} de partager.`}
         </Consigne>
-        <Chrono className="text-[7.4em]" />
+        <GrandChrono />
         <div className="flex items-center gap-[1em]">
-          <span className="w-[5.4em] -rotate-6 [&>svg]:h-auto [&>svg]:w-full"><TimbreValeur valeur={cagnotte(p, finale)} or={finale} /></span>
-          <p className="titre max-w-[6em] text-[1.6em]">La cagnotte à se disputer</p>
+          <span className="w-[4em] -rotate-6 [&>svg]:h-auto [&>svg]:w-full"><TimbreValeur valeur={cagnotte(p, finale)} or={finale} /></span>
+          <p className="max-w-[8em] font-semibold">La cagnotte à se disputer</p>
         </div>
       </Centre>
     </Ecran>
@@ -109,8 +108,8 @@ export function Choix({ finale = false }: Props) {
     return (
       <Ecran titre={nomDuJeu(p, finale)}>
         <Centre>
-          <CachetPose taille={150} className="clac" />
-          <Consigne aide="Ne te retourne pas.">C&apos;est cacheté.</Consigne>
+          <CachetPose taille={96} className="clac" />
+          <Consigne aide="Trop tard pour les remords.">C&apos;est scellé.</Consigne>
           <Attente phase={cle} />
         </Centre>
       </Ecran>
@@ -118,19 +117,19 @@ export function Choix({ finale = false }: Props) {
   if (adversaire === null)
     return (
       <Ecran titre={nomDuJeu(p, finale)}>
-        <Centre><Consigne>Ils vont faire quoi&nbsp;?</Consigne></Centre>
-        <div className="space-y-[0.5em]">
+        <Centre><Consigne aide="Garde le doigt appuyé sur ta mise.">Ils vont faire quoi&nbsp;?</Consigne></Centre>
+        <div className="space-y-[16px]">
           {([["partage", "Miser sur le partage"], ["un-vol", "Miser sur un vol"], ["deux-vols", "Miser sur deux vols"]] as const).map(([v, mot]) => (
-            <Sceller key={v} onScelle={() => p.repondre(cle, moi, v)}>{mot}</Sceller>
+            <Pli key={v} onScelle={() => p.repondre(cle, moi, v)}>{mot}</Pli>
           ))}
         </div>
       </Ecran>
     );
-  const tuiles = [{ valeur: "partage", mot: "Partage" }, { valeur: "vol", mot: "Vol" }];
+  const tuiles = [{ valeur: "partage", mot: "Partage", main: "partage" as Main }, { valeur: "vol", mot: "Vol", main: "vol" as Main }];
   if (boutonsInverses(p, finale, moi)) tuiles.reverse();
   return (
-    <Ecran titre={nomDuJeu(p, finale)} action={<Tuiles hauteur="11.5em" choix={tuiles} onChoix={(v) => p.repondre(cle, moi, v)} />}>
-      <Centre><Consigne taille="3.4em" aide="Garde le doigt appuyé.">Dos à dos.<br />Tu fais quoi&nbsp;?</Consigne></Centre>
+    <Ecran titre={nomDuJeu(p, finale)} action={<Tuiles hauteur="11em" choix={tuiles} onChoix={(v) => p.repondre(cle, moi, v)} />}>
+      <Centre><Consigne aide="Garde le doigt appuyé sur ta lettre.">Dos à dos.<br />Tu fais quoi&nbsp;?</Consigne></Centre>
     </Ecran>
   );
 }

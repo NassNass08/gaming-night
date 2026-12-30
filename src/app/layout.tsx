@@ -9,6 +9,8 @@ const texte = Instrument_Sans({ variable: "--police-texte", subsets: ["latin", "
 export const metadata: Metadata = {
   title: "La Poste de Minuit",
   description: "Un bureau de poste clandestin qui n'ouvre qu'une nuit par an.",
+  // La traduction automatique du navigateur casserait les écrans d'un ami dont le téléphone n'est pas en français.
+  other: { google: "notranslate" },
 };
 
 export const viewport: Viewport = {
@@ -20,7 +22,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr" className={`${titre.variable} ${texte.variable}`}>
+    <html lang="fr" translate="no" className={`${titre.variable} ${texte.variable}`}>
       <body>{children}</body>
     </html>
   );

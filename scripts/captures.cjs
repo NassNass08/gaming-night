@@ -18,7 +18,7 @@ function controler(jeu) {
   if (document.documentElement.scrollWidth > innerWidth || c.right > innerWidth + 1 || c.left < -1) defauts.push("plus large que l'écran");
   if (document.documentElement.scrollHeight > innerHeight + 1) defauts.push("la page défile");
   for (const e of cadre.querySelectorAll("*")) {
-    if (e.closest("svg") || e.closest("[aria-hidden=true]:not(.feuille)")) continue;
+    if (e.closest("svg, .sr-only") || e.closest("[aria-hidden=true]:not(.feuille)")) continue;
     const b = e.getBoundingClientRect();
     if (!b.width) continue;
     const texte = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());

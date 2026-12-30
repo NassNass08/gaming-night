@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { Obliteration } from "@/components/Timbre";
-import { Bouton, Centre, Consigne, corps, Ecran, Liste, PAS_RANG, Rang, Sceller } from "@/components/ui";
+import { Bouton, Centre, Consigne, Ecran, Gain, Liste, PAS_RANG, Rang, Sceller } from "@/components/ui";
 import { cagnotte, classement, coeursPurs, main, paires, pointsFinaux, tientLeGuichet, useMoi, usePartie, type Partie } from "@/lib/partie";
 import type { Classe } from "@/lib/regles";
 
@@ -25,14 +25,11 @@ export function Bonus() {
         {liste.length ? (
           <ul className="w-full space-y-[0.6em]">
             {liste.map((b, i) => (
-              <li key={b.nom} className="monte dentele flex items-center justify-between px-[0.4em] text-nuit" style={{ "--retard": `${600 + i * 500}ms` } as CSSProperties}>
-                <span className="font-semibold">{b.nom}</span>
-                <span className="chiffres text-[2.4em]">+{b.points}</span>
-              </li>
+              <Gain key={b.nom} nom={b.nom} points={b.points} retard={600 + i * 500} />
             ))}
           </ul>
         ) : (
-          <p className="text-center text-[1.15em]">{p.vrai ? "Pas de Cœur pur pour toi. Tu as volé, et ça se sait." : "Rien au fond de ta poche. Tu as tout joué."}</p>
+          <p className="text-brume">{p.vrai ? "Pas de Cœur pur pour toi. Tu as volé, et ça se sait." : "Rien au fond de ta poche. Tu as tout joué."}</p>
         )}
       </Centre>
     </Ecran>
@@ -50,10 +47,7 @@ export function Bilan() {
         <Consigne aide={place && (place === 1 ? "Tu es en tête de la soirée." : `Tu es ${place}e de la soirée.`)}>{gains.length ? "Voilà ton butin." : "Zéro point. Joli geste."}</Consigne>
         <ul className="w-full space-y-[0.6em]">
           {gains.map((b, i) => (
-            <li key={b.nom} className="monte dentele flex items-center justify-between px-[0.4em] text-nuit" style={{ "--retard": `${400 + i * 400}ms` } as CSSProperties}>
-              <span className="font-semibold">{b.nom}</span>
-              <span className="chiffres text-[2.4em]">+{b.points}</span>
-            </li>
+            <Gain key={b.nom} nom={b.nom} points={b.points} retard={400 + i * 400} />
           ))}
         </ul>
       </Centre>
@@ -95,9 +89,9 @@ export function Moments() {
   return (
     <Ecran titre={`Souvenir ${i + 1} sur ${nombre}`} sansChrono>
       <Centre key={i}>
-        <Obliteration taille={110} className="oblitere -rotate-6 text-brume" />
-        <h1 className="titre clac text-center text-[2.4em] text-brume">{m.titre}</h1>
-        <p className="titre monte text-center" style={{ fontSize: m.texte.length > 60 ? "2.2em" : "2.8em", "--retard": "600ms" } as CSSProperties}>{m.texte}</p>
+        <Obliteration taille={110} className="oblitere -rotate-6 text-trait-nuit" />
+        <h1 className="clac text-brume">{m.titre}</h1>
+        <p className="consigne monte" style={{ "--retard": "600ms" } as CSSProperties}>{m.texte}</p>
       </Centre>
     </Ecran>
   );
@@ -106,22 +100,22 @@ export function Moments() {
 /** Trois marches ; une place partagée met plusieurs noms sur la même. */
 export function Marches({ rangs, debut }: { rangs: Classe[]; debut: number }) {
   const marches = [2, 1, 3].map((place) => ({ place, joueurs: rangs.filter((r) => r.place === place) }));
-  const hauteur: Record<number, string> = { 1: "h-[7em]", 2: "h-[5.6em]", 3: "h-[4.7em]" };
+  const hauteur: Record<number, string> = { 1: "h-[6em]", 2: "h-[4.8em]", 3: "h-[4em]" };
   const ordre: Record<number, number> = { 3: 0, 2: 1, 1: 2 };
   const presentes = marches.filter((m) => m.joueurs.length);
   return (
-    <ol className="flex items-end gap-[0.3em]">
+    <ol className="flex items-end gap-[8px]">
       {presentes.map(({ place, joueurs }) => (
         <li key={place} className="monte flex min-w-0 flex-1 flex-col text-center" style={{ "--retard": `${debut + ordre[place] * 450}ms` } as CSSProperties}>
           <div className="pb-[0.4em]">
             {joueurs.slice(0, 4).map((j) => (
-              <p key={j.index} className="titre font-bold" style={{ fontSize: j.nom.length > 14 ? "1.05em" : joueurs.length > 2 ? "1.3em" : corps(j.nom, 1.7) }}>{j.nom}</p>
+              <p key={j.index} className="titre text-[1.1em]">{j.nom}</p>
             ))}
-            {joueurs.length > 4 && <p className="titre text-[1.05em]">et {joueurs.length - 4} autres</p>}
+            {joueurs.length > 4 && <p className="leading-[1.15]">et {joueurs.length - 4} {joueurs.length > 5 ? "autres" : "autre"}</p>}
           </div>
-          <div className={`${hauteur[place]} flex flex-col items-center justify-center gap-[0.2em] ${place === 1 ? "bg-or text-nuit" : "bg-papier text-nuit"}`}>
-            <span className="chiffres text-[3em] font-black">{place}</span>
-            <span className="titre text-[1.1em]">{joueurs[0].points} points</span>
+          <div className={`${hauteur[place]} flex flex-col items-center justify-center gap-[0.2em] rounded-t-lettre ${place === 1 ? "bg-or text-encre" : "bg-papier text-encre"}`}>
+            <span className="chiffres text-[2em]">{place}</span>
+            <span className="font-semibold">{joueurs[0].points} points</span>
           </div>
         </li>
       ))}
@@ -145,7 +139,7 @@ export function PodiumFinal({ rejouer }: { rejouer: () => void }) {
   const relancer = !tientLeGuichet(p, moi) ? undefined : p.vrai ? <Sceller onScelle={rejouer}>Rejouer la soirée</Sceller> : <Bouton onClick={rejouer}>Rejouer la soirée</Bouton>;
   return (
     <Ecran action={relancer}>
-      <h1 className="titre pb-[0.4em] text-center text-[2.2em]">{mien.place === 1 ? "Tu gagnes la nuit !" : `Tu finis ${mien.place}e.`}</h1>
+      <h1 className="consigne pb-[0.4em]">{mien.place === 1 ? "Tu gagnes la nuit !" : `Tu finis ${mien.place}e.`}</h1>
       <Marches rangs={rangs} debut={podium} />
       <div className="mt-[0.5em] min-h-0 flex-1">
       <Liste pas={PAS_RANG} label="Suite du classement" vers={Math.max(0, suite.findIndex((r) => r.index === moi))}>

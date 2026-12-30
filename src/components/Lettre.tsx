@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CachetPose } from "./cire";
+import { Empreinte } from "./cire";
 
 /**
  * Un secret. Doigt posé sur l'enveloppe, la feuille sort au-dessus du doigt ; elle se replie au relâchement.
@@ -29,8 +29,8 @@ export function Lettre({ children, repos, className = "" }: { children: ReactNod
   return (
     <div className={`lettre flex min-h-0 flex-col ${className}`} data-ouverte={ouverte}>
       <div className="relative min-h-0 flex-1">
-        <div className="pastille absolute inset-0 grid grid-cols-1 place-items-center text-center">{repos}</div>
-        <div className="feuille absolute inset-x-[0.6em] -bottom-[0.6em] top-0 flex flex-col justify-center overflow-hidden bg-papier px-[0.8em] pb-[1em] pt-[0.7em] text-nuit" aria-hidden={!ouverte} aria-live="polite">
+        <div className="pastille absolute inset-0 flex flex-col justify-center">{repos}</div>
+        <div className="feuille absolute inset-x-[0.6em] -bottom-[0.6em] top-0 flex flex-col justify-center overflow-hidden rounded-t-lettre bg-papier px-[0.8em] pb-[1em] pt-[0.7em] text-encre" aria-hidden={!ouverte} aria-live="polite">
           {children}
         </div>
       </div>
@@ -39,7 +39,7 @@ export function Lettre({ children, repos, className = "" }: { children: ReactNod
         aria-label="Lire la lettre"
         aria-description="Garde appuyé pour lire, relâche pour replier"
         aria-expanded={ouverte}
-        className="relative h-[6em] w-full shrink-0 text-nuit"
+        className="relative h-[6em] w-full shrink-0 text-encre"
         style={{ touchAction: "none" }}
         onContextMenu={(e) => e.preventDefault()}
         onPointerDown={(e) => {
@@ -65,14 +65,14 @@ export function Lettre({ children, repos, className = "" }: { children: ReactNod
         onClick={(e) => e.detail === 0 && setOuverte((o) => !o)}
       >
         <svg viewBox="0 0 343 120" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden>
-          <path d="M0 0H343V120H0Z" fill="#f2f4ec" />
-          <path d="M0 120 130 52M343 120 213 52" stroke="#9fb0da" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-          <path d="M0 1H343" stroke="#9fb0da" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-          <path className="rabat" d="M0 0 171.5 74 343 0Z" fill="#f2f4ec" stroke="#9fb0da" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+          <path d="M0 0H343V120H0Z" fill="var(--color-papier)" />
+          <path d="M0 120 130 52M343 120 213 52" stroke="var(--color-brume)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+          <path d="M0 1H343" stroke="var(--color-brume)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+          <path className="rabat" d="M0 0 171.5 74 343 0Z" fill="var(--color-papier-ombre)" stroke="var(--color-brume)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
         </svg>
         <span className="avion absolute inset-x-0 bottom-0 h-[0.4em]" />
         <span className="pastille absolute left-1/2 top-1/2 h-[4em] w-[4em] -translate-x-1/2 -translate-y-1/2 [&>svg]:h-full [&>svg]:w-full">
-          <CachetPose />
+          <Empreinte />
         </span>
       </button>
     </div>

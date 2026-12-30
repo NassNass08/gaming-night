@@ -35,7 +35,7 @@ Nass a déjà un autre projet personnel sur ses comptes Supabase et Vercel. **Il
 
 ## Univers
 Un bureau de poste clandestin qui n'ouvre qu'une nuit par an. Ce qui est secret est une lettre cachetée, ce qui est décidé reçoit un cachet, chaque jeu a son timbre.
-- Couleurs : nuit `#0E1B3D` (fond), papier `#F2F4EC` (lettres), vermillon `#E8432E` (cire, jamais de petit texte), vermillon foncé `#B8301D` (texte rouge sur papier, ou fond sous un texte clair), or `#FFC23C` (rare : minuit, victoire), brume `#9FB0DA` (texte secondaire sur nuit).
+- Couleurs : nuit `#0E1B3D` (fond), papier `#F2F4EC` (lettres), cire `#E8432E` (jamais de petit texte), cire sombre `#B8301D` (texte rouge sur papier, ou fond sous un texte clair), or `#FFC23C` (rare : minuit, victoire), brume `#9FB0DA` (texte secondaire sur nuit).
 - Big Shoulders Display pour titres, chiffres et chronos ; Instrument Sans pour le reste.
 - Bords dentelés, oblitérations, cachets de cire, liserés par avion. Tout en SVG et CSS, original.
 - Interdits : cartes blanches arrondies, dégradé violet, verre dépoli, emoji à la place d'icônes.
@@ -43,7 +43,7 @@ Un bureau de poste clandestin qui n'ouvre qu'une nuit par an. Ce qui est secret 
 ## Le geste signature : le cachet
 - Une décision importante se prend doigt appuyé : la cire se répand 700 ms, puis le sceau claque (son, vibration). Relâcher avant annule.
 - Un secret se lit doigt posé sur la lettre ; elle se replie au relâchement.
-- Toujours une alternative au clavier (maintenir Espace ou Entrée). Composants : `Cachet`, `Lettre`.
+- Toujours une alternative au clavier (maintenir Espace ou Entrée, ou un appui bref puis confirmer). Composants : `Cachet`, `Lettre` ; `Sceller` (sceau de 96 px, une seule décision), `Tuiles` et `Pli` (plusieurs choix).
 
 ## Règles d'écran
 - Une seule question par écran : « je fais quoi, là ? ». Consigne de 8 mots maximum.

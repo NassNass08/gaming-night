@@ -1,25 +1,26 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { CachetPose } from "@/components/cire";
+import { CachetPose, Empreinte } from "@/components/cire";
 import { Lettre } from "@/components/Lettre";
 import { Obliteration, Timbre } from "@/components/Timbre";
 import { Attente, Bouton, Centre, Champ, Consigne, Ecran, Liste, minutes, PAS_RANG, Rang, Sceller, Tuiles } from "@/components/ui";
 import { AMBIANCE, decrire, enveloppeDuSoir, MISSION, nommer } from "@/lib/contenu";
 import { classement, DESTINATAIRE, lire, useMoi, usePartie } from "@/lib/partie";
 import { sonEnveloppe } from "@/lib/son";
+import { Presents } from "./Guichet";
 
 export function Accueil({ children }: { children?: ReactNode }) {
   const p = usePartie();
   return (
-    <section className="relative flex h-full flex-col justify-between overflow-hidden px-[0.8em] pb-[max(0.8em,env(safe-area-inset-bottom))] pt-[1.6em]">
-      <h1 className="titre whitespace-nowrap text-[4.3em] font-black leading-[0.86]">La Poste<br />de Minuit</h1>
+    <section className="relative flex h-full flex-col justify-between overflow-hidden px-[24px] pb-[calc(24px+env(safe-area-inset-bottom))] pt-[72px]">
+      <h1 className="affiche whitespace-nowrap">La Poste<br />de Minuit</h1>
       <div className="relative flex-1" aria-hidden>
         <span className={`tombe absolute left-[6%] top-1/2 ${children ? "w-[4.6em]" : "w-[6.8em]"} -translate-y-1/2 -rotate-6 [&>svg]:h-auto [&>svg]:w-full`}><Timbre motif="minuit" taille={160} /></span>
-        <span className="oblitere absolute left-[46%] top-1/2 -translate-y-1/2 rotate-[-8deg] text-brume" style={{ animationDelay: "420ms" }}><Obliteration taille={children ? 96 : 118} /></span>
+        <span className="oblitere absolute left-[46%] top-1/2 -translate-y-1/2 rotate-[-8deg] text-trait-nuit" style={{ animationDelay: "420ms" }}><Obliteration taille={children ? 96 : 118} /></span>
       </div>
       <div>
-        <p className="mb-[0.9em] text-pretty text-[1.1em]">Un guichet clandestin. Une seule nuit par an. Ce soir, tu as du courrier.</p>
+        <p className="mb-[24px] text-pretty">Un guichet clandestin. Une seule nuit par an. Ce soir, tu as du courrier.</p>
         {children ?? <Bouton onClick={p.suivant}>Pousser la porte</Bouton>}
       </div>
     </section>
@@ -48,10 +49,10 @@ export function Prenom() {
   return (
     <form onSubmit={signer} noValidate className="h-full">
       <Ecran titre="Le registre" action={<Bouton type="submit">Signer le registre</Bouton>}>
-        <Centre className="!items-stretch">
-          <label htmlFor={`prenom-${moi}`} className="titre text-center text-[3em]">Tu t&apos;appelles comment&nbsp;?</label>
+        <Centre >
+          <label htmlFor={`prenom-${moi}`} className="consigne">Tu t&apos;appelles comment&nbsp;?</label>
           <Champ id={`prenom-${moi}`} aide={`aide-${moi}`} valeur={nom} onChange={(v) => { setNom(v); setErreur(""); }} erreur={Boolean(erreur)} />
-          <p id={`aide-${moi}`} role="status" className={`min-h-[1.3em] text-center ${erreur ? "font-semibold text-papier" : "text-brume"}`}>{messages[erreur] ?? "C'est le nom que tes amis verront."}</p>
+          <p id={`aide-${moi}`} role="status" className={`min-h-[1.3em] ${erreur ? "font-semibold text-papier" : "text-brume"}`}>{messages[erreur] ?? "C'est le nom que tes amis verront."}</p>
         </Centre>
       </Ecran>
     </form>
@@ -68,18 +69,12 @@ export function Salon() {
   const ordre = [moi, ...p.joueurs.map((_, j) => j).filter((j) => j !== moi)].slice(0, nb);
   const complet = nb === p.joueurs.length;
   return (
-    <Ecran titre="Le salon" action={moi === 0 ? <Bouton onClick={p.suivant}>Ouvrir la soirée</Bouton> : <p className="grid min-h-[64px] place-items-center text-center text-brume">{p.joueurs[0]} ouvre bientôt la soirée.</p>}>
+    <Ecran titre="Le salon" action={moi === 0 ? <Bouton onClick={p.suivant}>Ouvrir la soirée</Bouton> : <p className="flex min-h-[56px] items-center text-brume">{p.joueurs[0]} ouvre bientôt la soirée.</p>}>
       <div className="flex items-end justify-between gap-[0.6em] py-[0.4em]">
-        <h1 className="titre text-[2.2em]">{complet ? "Tout le monde est là." : "Ça arrive…"}</h1>
-        <span className="chiffres text-[3.6em]" aria-label={`${nb} joueurs`}>{nb}</span>
+        <h1 className="consigne">{complet ? "Tout le monde est là." : "Ça arrive…"}</h1>
+        <span className="chiffres text-[2em]" aria-label={`${nb} joueurs`}>{nb}</span>
       </div>
-      <ul className="flex min-h-0 flex-1 flex-wrap content-start gap-[0.4em] overflow-y-auto overscroll-contain pb-[0.4em]">
-        {ordre.map((j) => (
-          <li key={j} className={`monte max-w-full truncate px-[0.6em] py-[0.35em] font-medium ${j === moi ? "bg-papier text-nuit" : "bg-nuit-claire"}`}>
-            {p.joueurs[j]}
-          </li>
-        ))}
-      </ul>
+      <Presents ordre={ordre} />
     </Ecran>
   );
 }
@@ -92,7 +87,7 @@ export function TempsLibre() {
   const pleine = moi % 3 === 0;
   return (
     <Ecran titre="Temps libre">
-      <h1 className="titre text-[2.2em]">Profite.<br />Le courrier arrive.</h1>
+      <h1 className="consigne">Profite.<br />Le courrier arrive.</h1>
       <Lettre
         className="mt-[0.6em] flex-1"
         repos={
@@ -104,19 +99,19 @@ export function TempsLibre() {
         {pleine ? (
           <div className="space-y-[0.7em]">
             <div>
-              <p className="flex items-baseline justify-between"><b className="titre text-[1.4em]">Ta mission</b><span className="chiffres text-[1.7em]">{minutes(Math.max(0, 14 * 60 + 20 - p.t))}</span></p>
+              <p className="flex items-baseline justify-between"><b className="font-semibold">Ta mission</b><span className="tabular-nums">{minutes(Math.max(0, 14 * 60 + 20 - p.t))}</span></p>
               <p className="mt-[0.2em]">{nommer(MISSION.texte, p.joueurs[(moi + 1) % p.joueurs.length], "")} <b>+3</b></p>
             </div>
-            <div className="border-t-2 border-brume pt-[0.6em]">
-              <b className="titre text-[1.4em]">Ton pouvoir</b>
+            <div className="border-t-2 border-papier-ombre pt-[0.6em]">
+              <b className="font-semibold">Ton pouvoir</b>
               <p className="mt-[0.2em]">Assurance&nbsp;: si on te vole, tu touches la moitié.</p>
             </div>
           </div>
         ) : (
-          <p className="text-center text-[1.1em]">Ta poche est vide. Pour l&apos;instant.</p>
+          <p>Ta poche est vide. Pour l&apos;instant.</p>
         )}
       </Lettre>
-      <p className="pt-[0.5em] text-center text-brume">Garde le doigt pour ouvrir ta poche.</p>
+      <p className="pt-[0.5em] text-brume">Garde le doigt pour ouvrir ta poche.</p>
     </Ecran>
   );
 }
@@ -141,13 +136,13 @@ export function EnveloppeArrivee() {
   );
 }
 
-export function GrandeEnveloppe({ taille = "14em" }: { taille?: string }) {
+/** Sans cire sur le téléphone : la cire est déjà sur le sceau à presser. */
+export function GrandeEnveloppe({ taille = "14em", cachet }: { taille?: string; cachet?: ReactNode }) {
   return (
-    <div className="tombe relative aspect-[8/5] -rotate-3 bg-papier" style={{ width: taille }} aria-hidden>
+    <div className="tombe relative aspect-[8/5] -rotate-3 rounded-lettre bg-papier" style={{ width: taille }} aria-hidden>
       <span className="avion absolute inset-x-0 top-0 h-[0.5em]" />
-      <span className="avion absolute inset-x-0 bottom-0 h-[0.5em]" />
-      <svg viewBox="0 0 80 50" className="absolute inset-0 h-full w-full"><path d="M0 3 40 30 80 3" fill="none" stroke="#9fb0da" strokeWidth="0.8" /></svg>
-      <span className="absolute left-1/2 top-[58%] w-[32%] -translate-x-1/2 -translate-y-1/2 [&>svg]:h-auto [&>svg]:w-full"><CachetPose /></span>
+      <svg viewBox="0 0 80 50" className="absolute inset-0 h-full w-full"><path d="M0 3 40 30 80 3" fill="none" stroke="var(--color-brume)" strokeWidth="0.8" /></svg>
+      <span className="absolute left-1/2 top-[58%] w-[32%] -translate-x-1/2 -translate-y-1/2 [&>svg]:h-auto [&>svg]:w-full">{cachet ?? <Empreinte />}</span>
     </div>
   );
 }
@@ -163,29 +158,29 @@ export function EnveloppeOuverte() {
     return (
       <Ecran>
         <Centre>
-          <CachetPose taille={132} className="clac" />
-          <Consigne aide="Garde ton air innocent.">C&apos;est cacheté.</Consigne>
+          <CachetPose taille={96} className="clac" />
+          <Consigne aide="Garde ton air innocent.">C&apos;est scellé.</Consigne>
           <Attente phase="env-lettre" verbe="ont fini" />
         </Centre>
       </Ecran>
     );
   return (
-    <Ecran action={<Tuiles hauteur="6.6em" choix={[{ valeur: "A", mot: "A" }, { valeur: "B", mot: "B" }]} onChoix={(v) => p.repondre("env-lettre", moi, v)} />}>
-      <Lettre className="flex-1" repos={<Consigne aide="Garde le doigt sur la lettre.">Lis, puis cachette A ou B.</Consigne>}>
+    <Ecran action={<Tuiles hauteur="5.4em" choix={[{ valeur: "A", mot: "A" }, { valeur: "B", mot: "B" }]} onChoix={(v) => p.repondre("env-lettre", moi, v)} />}>
+      <Lettre className="flex-1" repos={<Consigne aide="Garde le doigt sur la lettre pour la lire.">Lis, puis scelle A ou B.</Consigne>}>
         {vraie ? (
-          <div className="space-y-[0.5em] leading-[1.2]">
+          <div className="space-y-[0.35em] leading-[1.15]">
             <p className="font-semibold">{nommer(lettre.texte, x, y)}</p>
             {(["A", "B"] as const).map((c) => (
-              <p key={c} className="flex gap-[0.6em] border-t-2 border-brume pt-[0.4em]">
-                <b className="titre text-[1.7em]">{c}</b>
+              <p key={c} className="flex gap-[0.6em] border-t-2 border-papier-ombre pt-[0.25em]">
+                <b className="titre text-[2em]">{c}</b>
                 <span><b className="block font-semibold">{nommer(lettre[c].texte, x, y)}</b>{decrire(lettre[c], x, y)}</span>
               </p>
             ))}
           </div>
         ) : (
-          <div className="space-y-[0.8em] text-center">
-            <p className="text-[1.1em]">{AMBIANCE[moi % AMBIANCE.length]}</p>
-            <p className="font-semibold">Cachette A ou B au hasard&nbsp;: rien ne change.</p>
+          <div className="space-y-[0.8em]">
+            <p>{AMBIANCE[moi % AMBIANCE.length]}</p>
+            <p className="font-semibold">Scelle A ou B au hasard&nbsp;: rien ne change.</p>
           </div>
         )}
       </Lettre>
@@ -205,8 +200,8 @@ export function EnveloppeAnnonce() {
   return (
     <Ecran>
       <Centre>
-        <Obliteration taille={110} className="oblitere -rotate-6 text-brume" />
-        <Consigne taille="3.4em" aide={detail}>{titre}</Consigne>
+        <Obliteration taille={110} className="oblitere -rotate-6 text-trait-nuit" />
+        <Consigne aide={detail}>{titre}</Consigne>
       </Centre>
     </Ecran>
   );

@@ -1,7 +1,7 @@
 // Captures de la vraie partie, sur une base locale : npm start, puis node scripts/captures-jeu.cjs
 const { chromium } = require("playwright");
 const { mkdirSync } = require("node:fs");
-const BASE = process.env.BASE ?? "http://localhost:3100";
+const BASE = process.env.BASE ?? "http://localhost:3000";
 const NOMS = ["Marie-Charlotte de la Rochefoucauld", "Jo", "Léa B.", "Léa M.", "Karim", "Inès", "Hugo", "Sarah", "Tom", "Yanis", "Chloé", "Malik", "Zoé", "Paul", "Jade"];
 const dodo = (ms) => new Promise((r) => setTimeout(r, ms));
 

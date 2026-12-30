@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { sonCire, sonSceau } from "@/lib/son";
 import { Cire } from "./cire";
 
@@ -13,7 +13,8 @@ type Etat = "repos" | "appui" | "scelle";
 
 /**
  * Le geste signature. Doigt appuyé, la cire se répand 700 ms puis le sceau claque.
- * Relâcher, glisser hors du bouton ou perdre la fenêtre annule. Clavier : maintenir Espace ou Entrée.
+ * Relâcher, glisser hors du bouton ou perdre la fenêtre annule.
+ * Clavier : maintenir Espace ou Entrée, ou appuyer une fois puis confirmer. Lecteur d'écran : activer, puis confirmer.
  */
 export function Cachet({
   children,
@@ -32,6 +33,8 @@ export function Cachet({
   "aria-label"?: string;
 }) {
   const [etat, setEtat] = useState<Etat>("repos");
+  /** Un premier appui bref au clavier demande confirmation. */
+  const [arme, setArme] = useState(false);
   const [point, setPoint] = useState({ x: 50, y: 50 });
   const minuteur = useRef<ReturnType<typeof setTimeout>>(undefined);
   const suite = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -103,6 +106,8 @@ export function Cachet({
     };
   }, []);
 
+  const confirmer = () => (arme ? claquer() : setArme(true));
+
   function surPointeur(e: PointerEvent<HTMLButtonElement>) {
     if (doigt.current !== null || e.button !== 0) return;
     doigt.current = e.pointerId;
@@ -120,6 +125,7 @@ export function Cachet({
   const estTouche = (e: KeyboardEvent) => e.key === " " || e.key === "Enter";
 
   return (
+    <>
     <button
       type="button"
       className={`cachet ${className}`}
@@ -141,16 +147,24 @@ export function Cachet({
       onKeyUp={(e) => {
         if (!estTouche(e)) return;
         e.preventDefault();
+        const bref = depuis.current > 0 && performance.now() - depuis.current < DUREE;
         relacher();
+        if (bref) confirmer();
       }}
-      onBlur={relacher}
-      // Lecteur d'écran : il envoie un clic sans pointeur ni touche, on scelle directement.
-      onClick={(e) => e.detail === 0 && !disabled && claquer()}
+      onBlur={() => {
+        relacher();
+        setArme(false);
+      }}
+      // Lecteur d'écran : il envoie un clic sans pointeur ni touche.
+      onClick={(e) => e.detail === 0 && !disabled && confirmer()}
     >
       {children}
-      <span className="cire" style={{ left: `${point.x}%`, top: `${point.y}%` }}>
+      {arme && etat === "repos" && <span aria-hidden className="absolute inset-x-0 top-1/2 z-10 -translate-y-1/2 bg-cire-sombre py-[0.3em] text-center font-semibold text-papier">Encore Entrée pour sceller</span>}
+      <span className="cire" style={{ "--x": `${point.x}%`, "--y": `${point.y}%`, left: "var(--x)", top: "var(--y)" } as CSSProperties}>
         <Cire />
       </span>
     </button>
+    <span role="status" className="sr-only">{arme && etat === "repos" ? "Appuie encore une fois pour sceller." : etat === "scelle" ? "C'est scellé." : ""}</span>
+    </>
   );
 }

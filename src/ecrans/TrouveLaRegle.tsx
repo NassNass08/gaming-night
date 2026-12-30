@@ -1,9 +1,9 @@
 "use client";
 
 import { Cachet } from "@/components/Cachet";
-import { CachetPose } from "@/components/cire";
 import { Lettre } from "@/components/Lettre";
-import { Bouton, Centre, Chrono, Consigne, corps, Ecran, Liste, Sceller, Tuiles } from "@/components/ui";
+import { Timbre } from "@/components/Timbre";
+import { Second, Centre, Consigne, corps, Ecran, GrandChrono, Liste, Pli, Sceller, Tuiles } from "@/components/ui";
 import { idees, regleDuSoir } from "@/lib/contenu";
 import { avecRole, roles, useMoi, usePartie, type Partie } from "@/lib/partie";
 import { SECONDES_PAR_SUSPECT } from "@/lib/phases";
@@ -33,8 +33,8 @@ function RegleSecrete({ repos, reponseAttendue = false }: { repos: React.ReactNo
   const r = regleEnCours(usePartie());
   return (
     <Lettre className="min-h-0 flex-1" repos={repos}>
-      <p className="titre leading-[1]" style={{ fontSize: r.consigne.length > 60 ? "1.35em" : "1.7em" }}>{r.consigne}</p>
-      <div className="mt-[0.6em] border-t-2 border-brume pt-[0.5em] leading-[1.2]">
+      <p className={r.consigne.length > 60 ? "titre text-[1.4em] leading-[1.05]" : "consigne"}>{r.consigne}</p>
+      <div className="mt-[0.6em] border-t-2 border-papier-ombre pt-[0.5em] leading-[1.2]">
         {reponseAttendue ? (
           <p><b className="font-semibold">Accepte&nbsp;:</b> {r.accepter}.</p>
         ) : (
@@ -51,8 +51,8 @@ function RegleSecrete({ repos, reponseAttendue = false }: { repos: React.ReactNo
 function Noms({ joueurs }: { joueurs: number[] }) {
   const p = usePartie();
   return (
-    <ul className="w-full space-y-[0.35em] text-center">
-      {joueurs.map((j) => <li key={j} className="titre" style={{ fontSize: corps(p.joueurs[j], 2) }}>{p.joueurs[j]}</li>)}
+    <ul className="w-full space-y-[0.35em]">
+      {joueurs.map((j) => <li key={j} className="consigne">{p.joueurs[j]}</li>)}
     </ul>
   );
 }
@@ -60,11 +60,11 @@ function Noms({ joueurs }: { joueurs: number[] }) {
 function Essais() {
   const { rates } = usePartie();
   return (
-    <p className="flex items-center justify-center gap-[0.4em]" aria-label={`${3 - rates} essais restants`}>
+    <p className="flex items-center gap-[0.5em]" aria-label={`${3 - rates} essais restants`}>
       {[0, 1, 2].map((i) => (
-        <span key={i} className={`grid h-[2.6em] w-[2.6em] place-items-center [&>svg]:h-full [&>svg]:w-full ${i < rates ? "opacity-25" : ""}`}><CachetPose /></span>
+        <span key={i} className={`w-[2em] [&>svg]:h-auto [&>svg]:w-full ${i < rates ? "opacity-25" : ""}`}><Timbre motif="regle" /></span>
       ))}
-      <span className="titre ml-[0.3em] text-[1.4em]">{3 - rates} essai{rates < 2 ? "s" : ""}</span>
+      <span className="ml-[0.3em] font-semibold">{3 - rates} essai{rates < 2 ? "s" : ""}</span>
     </p>
   );
 }
@@ -75,9 +75,9 @@ export function Depart() {
     return (
       <Ecran>
         <Centre>
-          <Consigne taille="3.6em">Tu arbitres.</Consigne>
-          <ul className="w-full space-y-[0.6em] text-[1.15em]">
-            {["Tu connais la règle.", "Tu signales les fautes.", "Tu valides les essais."].map((l) => <li key={l} className="border-b border-nuit-claire pb-[0.6em]">{l}</li>)}
+          <Consigne corps="affiche">Tu arbitres.</Consigne>
+          <ul className="w-full space-y-[0.6em]">
+            {["Tu connais la règle.", "Tu signales les fautes.", "Tu valides les essais."].map((l) => <li key={l} className="border-b border-trait-nuit pb-[0.6em]">{l}</li>)}
           </ul>
         </Centre>
       </Ecran>
@@ -85,7 +85,7 @@ export function Depart() {
   return (
     <Ecran>
       <Centre>
-        <Consigne taille="3.6em">{role === "enqueteur" ? "Sortez de la pièce." : "Attends qu'ils soient sortis."}</Consigne>
+        <Consigne>{role === "enqueteur" ? "Sortez de la pièce." : "Attends qu'ils soient sortis."}</Consigne>
         <Noms joueurs={avecRole(p, "enqueteur")} />
       </Centre>
     </Ecran>
@@ -98,8 +98,8 @@ export function Secret() {
     return (
       <Ecran sansChrono>
         <Centre>
-          <Consigne taille="3.2em" aide="Et n'écoutez pas à la porte.">Ne revenez pas encore.</Consigne>
-          <Chrono className="text-[8em]" />
+          <Consigne aide="Et n'écoutez pas à la porte.">Ne revenez pas encore.</Consigne>
+          <GrandChrono />
         </Centre>
       </Ecran>
     );
@@ -112,7 +112,7 @@ export function Secret() {
   const { voix, seuil, changee } = voixAutreRegle(p);
   const dit = Boolean(p.reponses[`tr-secret:${moi}`]);
   return (
-    <Ecran action={<Bouton disabled={dit || changee} onClick={() => p.repondre("tr-secret", moi, "autre")}>{changee ? "Règle changée" : dit ? `${voix} voix sur ${seuil}` : `Demander une autre règle (${voix}/${seuil})`}</Bouton>}>
+    <Ecran action={<Second disabled={dit || changee} onClick={() => p.repondre("tr-secret", moi, "autre")}>{changee ? "Règle changée" : dit ? `${voix} voix sur ${seuil}` : `Demander une autre règle (${voix}/${seuil})`}</Second>}>
       <RegleSecrete repos={<Consigne aide="Garde le doigt sur la lettre.">Apprends la règle par cœur.</Consigne>} />
     </Ecran>
   );
@@ -123,8 +123,6 @@ function Tenter() {
   return <Sceller onScelle={p.tenter}>Tenter une réponse</Sceller>;
 }
 
-const Decompte = ({ s }: { s: number }) => <span className={`chiffres text-[4em] ${s <= 3 ? "bat text-vermillon" : ""}`} role="timer">{s}</span>;
-
 export function Tour() {
   const { p, moi, role } = useRole();
   const { joueur, reste, tour } = suspectEnCours(p);
@@ -133,32 +131,32 @@ export function Tour() {
     return (
       <Ecran sansChrono action={<Tenter />}>
         <Centre className="!gap-[0.6em]">
-          <h1 className="text-center">
-            <span className="titre block text-[1.6em] text-brume">Interroge</span>
-            <span className="titre block font-black" style={{ fontSize: corps(nom, 4.4) }}>{nom}</span>
+          <h1>
+            <span className="block pb-[0.3em] text-brume">Interroge</span>
+            <span className={`${corps(nom)} block`}>{nom}</span>
           </h1>
-          <Decompte s={reste} />
+          <GrandChrono s={reste} taille={2.4} />
           <ul className="w-full space-y-[0.4em]" aria-label="Idées de questions">
-            {idees(tour).map((q) => <li key={q} className="border-l-4 border-brume pl-[0.6em]">{q}</li>)}
+            {idees(tour).map((q) => <li key={q} className="border-l-2 border-trait-nuit pl-[0.6em]">{q}</li>)}
           </ul>
         </Centre>
       </Ecran>
     );
   const question = (
     <div className="w-full">
-      <h1 className="text-center">
-        {joueur === moi ? <span className="titre block text-[3.4em] font-black">C&apos;est à toi.</span> : (
+      <h1>
+        {joueur === moi ? <span className="affiche block">C&apos;est à toi.</span> : (
           <>
-            <span className="titre block text-[1.4em] text-brume">Au tour de</span>
-            <span className="titre block" style={{ fontSize: corps(nom, 3) }}>{nom}</span>
+            <span className="block pb-[0.3em] text-brume">Au tour de</span>
+            <span className={`${corps(nom)} block`}>{nom}</span>
           </>
         )}
       </h1>
-      <p className="mt-[0.2em] text-center"><Decompte s={reste} /></p>
+      <GrandChrono s={reste} taille={2.4} />
     </div>
   );
   return (
-    <Ecran sansChrono action={role === "arbitre" ? <Sceller onScelle={() => p.signaler(joueur)}>Signaler une faute{p.fautes[joueur] ? ` (${p.fautes[joueur]})` : ""}</Sceller> : undefined}>
+    <Ecran sansChrono action={role === "arbitre" ? <Pli key={`${joueur}-${p.fautes[joueur] ?? 0}`} onScelle={() => p.signaler(joueur)}>Signaler une faute{p.fautes[joueur] ? ` (${p.fautes[joueur]})` : ""}</Pli> : undefined}>
       <RegleSecrete key={role} repos={question} />
     </Ecran>
   );
@@ -172,30 +170,30 @@ export function Interrogatoire() {
       <Ecran sansChrono action={<Tenter />}>
         <Centre>
           <Consigne>Interrogez qui vous voulez.</Consigne>
-          <Chrono className="text-[7.4em]" />
+          <GrandChrono taille={3.4} />
           <Essais />
-          {indice && <p className="titre bg-papier px-[0.6em] py-[0.4em] text-[1.3em] text-nuit">Indice&nbsp;: {indice}</p>}
+          {indice && <p className="rounded-lettre bg-papier px-[0.8em] py-[0.5em] font-semibold text-encre">Indice&nbsp;: {indice}</p>}
         </Centre>
       </Ecran>
     );
   if (role === "suspect")
     return (
       <Ecran>
-        <RegleSecrete repos={<div className="space-y-[1em]"><Consigne taille="3em">Applique la règle, sans te trahir.</Consigne><Essais /></div>} />
+        <RegleSecrete repos={<div className="space-y-[1em]"><Consigne>Applique la règle, sans te trahir.</Consigne><Essais /></div>} />
       </Ecran>
     );
   return (
     <Ecran>
-      <Consigne taille="2em" className="py-[0.3em]">Qui a oublié la règle&nbsp;?</Consigne>
+      <Consigne className="py-[0.3em]">Qui a oublié la règle&nbsp;?</Consigne>
       <RegleSecrete repos={
       <Liste pas="62px" label="Suspects">
         {avecRole(p, "suspect").map((j) => (
           <li key={j} className="h-[62px]">
             {/* La clé rend un cachet neuf après chaque faute. */}
             <Cachet key={p.fautes[j] ?? 0} dansListe className="w-full" onScelle={() => p.signaler(j)} aria-label={`Signaler ${p.joueurs[j]}`}>
-              <span className="flex h-[56px] items-center gap-[0.6em] bg-papier px-[0.7em] text-left">
-                <span className="min-w-0 flex-1 truncate font-medium">{p.joueurs[j]}</span>
-                {p.fautes[j] ? <span className="titre shrink-0 text-[1.1em] text-vermillon-fonce">{p.fautes[j]} faute{p.fautes[j] > 1 ? "s" : ""}</span> : null}
+              <span className="flex h-[56px] items-center gap-[0.6em] rounded-lettre bg-papier px-[0.7em] text-left">
+                <span className="min-w-0 flex-1 font-semibold leading-[1.1]">{p.joueurs[j]}</span>
+                {p.fautes[j] ? <span className="shrink-0 text-encre-douce">{p.fautes[j]} faute{p.fautes[j] > 1 ? "s" : ""}</span> : null}
               </span>
             </Cachet>
           </li>
@@ -209,14 +207,14 @@ export function Essai() {
   const { p, role } = useRole();
   if (role === "arbitre")
     return (
-      <Ecran action={<Tuiles hauteur="6.6em" choix={[{ valeur: "non", mot: "Non" }, { valeur: "oui", mot: "C'est ça" }]} onChoix={(v) => p.juger(v === "oui")} />}>
+      <Ecran action={<Tuiles hauteur="5.4em" choix={[{ valeur: "non", mot: "Non" }, { valeur: "oui", mot: "C'est ça" }]} onChoix={(v) => p.juger(v === "oui")} />}>
         <RegleSecrete key={p.rates} reponseAttendue repos={<Consigne aide="La réponse est dans la lettre.">Ils ont trouvé&nbsp;?</Consigne>} />
       </Ecran>
     );
   return (
     <Ecran>
       <Centre>
-        <Consigne taille="3.6em" aide={role === "enqueteur" ? "L'arbitre tranche." : "Même si c'est ça. Surtout si c'est ça."}>{role === "enqueteur" ? "Dites votre réponse à voix haute." : "Reste impassible."}</Consigne>
+        <Consigne aide={role === "enqueteur" ? "L'arbitre tranche." : "Même si c'est ça. Surtout si c'est ça."}>{role === "enqueteur" ? "Dites votre réponse à voix haute." : "Reste impassible."}</Consigne>
         <Essais />
       </Centre>
     </Ecran>
@@ -231,13 +229,13 @@ export function ReglePublique() {
   return (
     <Ecran>
       <Centre>
-        <h1 className="titre clac text-[2.2em] text-brume">{p.trouvee ? "Règle trouvée." : "Personne n'a trouvé."}</h1>
-        <div className="dentele monte w-full px-[0.5em] py-[0.6em]" style={{ "--retard": "500ms" } as React.CSSProperties}>
-          <p className="titre text-center text-nuit" style={{ fontSize: r.consigne.length > 60 ? "1.9em" : "2.6em" }}>{r.consigne}</p>
+        <h1 className="clac text-brume">{p.trouvee ? "Règle trouvée." : "Personne n'a trouvé."}</h1>
+        <div className="monte w-full rounded-lettre bg-papier p-[1em]" style={{ "--retard": "500ms" } as React.CSSProperties}>
+          <p className="consigne text-encre">{r.consigne}</p>
         </div>
         <p className="monte flex items-center gap-[0.5em]" style={{ "--retard": "1400ms" } as React.CSSProperties}>
-          <span className="chiffres text-[5.6em]">{pts > 0 ? `+${pts}` : "0"}</span>
-          <span className="titre text-[1.6em]">{pts > 0 ? "pour toi" : "cette fois"}</span>
+          <span className="chiffres text-[2em]">{pts > 0 ? `+${pts}` : "0"}</span>
+          <span className="">{pts > 0 ? "pour toi" : "cette fois"}</span>
         </p>
       </Centre>
     </Ecran>

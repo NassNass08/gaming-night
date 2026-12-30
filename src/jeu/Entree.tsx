@@ -1,8 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { Bouton, Centre, Champ, Ecran } from "@/components/ui";
-import { Second } from "@/ecrans/Guichet";
+import { Bouton, Centre, Champ, Ecran, Second } from "@/components/ui";
 import { Accueil } from "@/ecrans/Soiree";
 import { PartieCtx, type Partie } from "@/lib/partie";
 import { nettoyer } from "@/lib/noms";
@@ -63,10 +62,10 @@ export function Entree({ code: codeLien, entrer }: { code?: string; entrer: (r: 
     return (
       <PartieCtx.Provider value={DEHORS}>
         <Accueil>
-          <div className="space-y-[0.5em]">
+          <div className="space-y-[12px]">
             <Bouton onClick={() => aller(codeLien ? "rejoindre" : "code")}>{codeLien ? "Pousser la porte" : "Rejoindre une soirée"}</Bouton>
             {!codeLien && <Second onClick={() => aller("creer")}>Ouvrir ta soirée</Second>}
-            <button type="button" onClick={() => aller(codeLien ? "reprendre" : "reprendre-code")} className="min-h-[56px] w-full text-brume underline underline-offset-4">Reprendre ta place</button>
+            <button type="button" onClick={() => aller(codeLien ? "reprendre" : "reprendre-code")} className="touche min-h-[56px] w-full text-brume underline underline-offset-4">Reprendre ta place</button>
           </div>
         </Accueil>
       </PartieCtx.Provider>
@@ -78,15 +77,15 @@ export function Entree({ code: codeLien, entrer }: { code?: string; entrer: (r: 
     <PartieCtx.Provider value={DEHORS}>
       <form onSubmit={valider} noValidate className="h-full">
         <Ecran titre={q.titre} action={
-          <div className="space-y-[0.5em]">
+          <div className="space-y-[12px]">
             <Bouton type="submit" disabled={envoi}>{envoi ? "Prévenir le guichet…" : q.bouton}</Bouton>
             <Second onClick={() => aller("porte")}>Revenir en arrière</Second>
           </div>
         }>
-          <Centre className="!items-stretch">
-            <label htmlFor="champ" className="titre text-center text-[2.7em]">{q.question.replace(" ?", "\u00a0?")}</label>
+          <Centre>
+            <label htmlFor="champ" className="consigne">{q.question.replace(" ?", "\u00a0?")}</label>
             <Champ key={etape} id="champ" aide="aide" valeur={champ} onChange={(v) => { setChamp(v); setErreur(""); }} erreur={Boolean(erreur)} code={enCode} />
-            <p id="aide" role="status" className={`min-h-[2.6em] text-balance text-center ${erreur ? "font-semibold text-papier" : "text-brume"}`}>{erreur || q.aide}</p>
+            <p id="aide" role="status" className={`min-h-[2.6em] ${erreur ? "font-semibold text-papier" : "text-brume"}`}>{erreur || q.aide}</p>
           </Centre>
         </Ecran>
       </form>

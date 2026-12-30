@@ -11,7 +11,7 @@ export default function Parcours() {
   return (
     <MotionConfig reducedMotion="user">
       <PartieCtx.Provider value={m.partie}>
-        <main className="grid h-dvh grid-cols-1 justify-items-center place-items-center bg-nuit sm:bg-nuit-claire">
+        <main className="grid h-dvh grid-cols-1 justify-items-center place-items-center bg-nuit sm:bg-nuit-haute">
           <div className="flex h-full w-full min-w-0 flex-col pt-[env(safe-area-inset-top)] sm:h-[min(100dvh,932px)] sm:w-[430px]">
             <Barre m={m} />
             {m.etat.id.startsWith("tr-") && <Roles m={m} />}

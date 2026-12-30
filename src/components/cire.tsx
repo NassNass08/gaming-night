@@ -43,13 +43,13 @@ export function Embleme({ couleur, epaisseur = 3 }: { couleur: string; epaisseur
 function Relief() {
   return (
     <>
-      <circle r="47" fill="#b8301d" />
-      <circle r="45.5" cy="2" fill="#e8432e" />
-      <circle r="44" fill="none" stroke="#b8301d" strokeWidth="2.5" />
-      <g transform="translate(0 1.6)">
-        <Embleme couleur="#f79a86" />
+      <circle r="47" fill="var(--color-cire-sombre)" />
+      <circle r="45.5" cy="2" fill="var(--color-cire)" />
+      <circle r="44" fill="none" stroke="var(--color-cire-sombre)" strokeWidth="2.5" />
+      <g transform="translate(0 1.6)" opacity=".35">
+        <Embleme couleur="var(--color-papier)" />
       </g>
-      <Embleme couleur="#9c2413" />
+      <Embleme couleur="var(--color-cire-sombre)" />
     </>
   );
 }
@@ -65,10 +65,10 @@ export function Cire() {
   ));
   return (
     <svg viewBox="-84 -84 168 168" width="100%" height="100%" overflow="visible" aria-hidden>
-      <circle className="onde" r="70" fill="none" stroke="#e8432e" strokeWidth="5" />
+      <circle className="onde" r="70" fill="none" stroke="var(--color-cire)" strokeWidth="5" />
       <g className="masse">
-        <g fill="#8f2212" transform="translate(0 5)">{gouttes}</g>
-        <g fill="#e8432e">{gouttes}</g>
+        <g fill="var(--color-cire-sombre)" transform="translate(0 5)">{gouttes}</g>
+        <g fill="var(--color-cire)">{gouttes}</g>
         <g className="sceau">
           <Relief />
         </g>
@@ -82,9 +82,17 @@ export function CachetPose({ taille = 84, moitie, className = "" }: { taille?: n
   const coupe = moitie === "gauche" ? "polygon(0 0, 54% 0, 46% 30%, 55% 52%, 45% 74%, 51% 100%, 0 100%)" : "polygon(54% 0, 100% 0, 100% 100%, 51% 100%, 45% 74%, 55% 52%, 46% 30%)";
   return (
     <svg viewBox="-70 -70 140 140" width={taille} height={taille} className={className} style={moitie && { clipPath: coupe }} aria-hidden>
-      <path d={tache(62, 1, 0.07)} fill="#8f2212" transform="translate(0 4)" />
-      <path d={tache(62, 1, 0.07)} fill="#e8432e" />
+      <path d={tache(62, 1, 0.07)} fill="var(--color-cire-sombre)" transform="translate(0 4)" />
+      <path d={tache(62, 1, 0.07)} fill="var(--color-cire)" />
       <Relief />
     </svg>
   );
 }
+
+/** Le motif pressé à sec dans le papier : une lettre fermée, sans cire. La cire est réservée aux décisions. */
+export const Empreinte = ({ className = "" }: { className?: string }) => (
+  <svg viewBox="-50 -50 100 100" className={className} aria-hidden>
+    <circle r="47" fill="var(--color-papier-ombre)" />
+    <g transform="scale(.9)"><Embleme couleur="var(--color-encre-douce)" /></g>
+  </svg>
+);

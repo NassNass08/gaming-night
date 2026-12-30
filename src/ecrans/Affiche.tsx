@@ -11,7 +11,7 @@ export const useAdresse = () => useSyncExternalStore(rien, () => window.location
 export function Qr({ code, className = "" }: { code: string; className?: string }) {
   const hote = useAdresse();
   if (!hote) return null;
-  const svg = renderSVG(`${window.location.protocol}//${hote}/s/${code}`, { border: 1, blackColor: "#0e1b3d", whiteColor: "#f2f4ec" });
+  const svg = renderSVG(`${window.location.protocol}//${hote}/s/${code}`, { border: 1, blackColor: "var(--color-nuit)", whiteColor: "var(--color-papier)" });
   return <div role="img" aria-label="QR code pour entrer" className={`dentele [&_svg]:block [&_svg]:h-auto [&_svg]:w-full ${className}`} dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
@@ -21,17 +21,17 @@ export function Affiche() {
   const { code } = p.vrai!.vue;
   const hote = useAdresse();
   return (
-    <section className="grid h-full grid-cols-[1.25fr_1fr] items-center gap-[2em] px-[2.4em] py-[1.4em]">
-      <div className="flex min-h-0 flex-col gap-[1em]">
-        <h1 className="titre whitespace-nowrap text-[4.4em] font-black leading-[0.86]">La Poste<br />de Minuit</h1>
-        <ul className="flex flex-wrap content-start gap-[0.4em]">
-          {p.joueurs.map((n) => <li key={n} className="monte max-w-full truncate bg-papier px-[0.6em] py-[0.35em] text-[1.05em] font-medium text-nuit">{n}</li>)}
+    <section className="grid h-full grid-cols-[1.25fr_1fr] items-center gap-[2em] px-[96px] py-[54px]">
+      <div className="flex min-h-0 min-w-0 flex-col gap-[1em]">
+        <h1 className="titre whitespace-nowrap text-[4em]">La Poste<br />de Minuit</h1>
+<ul className="columns-2 gap-[1.2em]">
+          {p.joueurs.map((n) => <li key={n} className="monte truncate py-[0.12em] text-[1.2em] font-semibold">{n}</li>)}
         </ul>
       </div>
       <div className="flex flex-col items-center gap-[0.5em] text-center">
         <Qr code={code} className="w-[11.5em]" />
-        <p className="titre text-[1.2em] text-brume">ou {hote}, code</p>
-        <p className="chiffres text-[5.4em] font-black tracking-[0.08em]">{code}</p>
+        <p className="text-brume">ou {hote}, code</p>
+        <p className="chiffres text-[4.8em] tracking-[0.08em]">{code}</p>
       </div>
     </section>
   );
