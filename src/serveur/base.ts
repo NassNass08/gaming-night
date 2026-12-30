@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { Pool, type PoolClient } from "pg";
-import { agir, avancer, echeance, etatInitial, MAX_JOUEURS, Refus, type Action, type Etat, type Joueur, type Ligne, type Soiree } from "@/lib/moteur";
+import { agir, avancer, completer, echeance, etatInitial, MAX_JOUEURS, Refus, type Action, type Etat, type Joueur, type Ligne, type Soiree } from "@/lib/moteur";
 import { memePrenom } from "@/lib/noms";
 import { vuePour, type Vue } from "@/lib/vue";
 
@@ -53,7 +53,7 @@ const LIRE = `
 
 async function charger(c: Pool | PoolClient, id: string): Promise<Chargee> {
   const { rows: [r] } = await c.query(LIRE, [id]);
-  return { id, maintenant: Math.floor(r.maintenant), s: { code: r.code, version: r.version, etat: r.etat as Etat, joueurs: (r.joueurs ?? []) as Joueur[], points: r.points as Ligne[] } };
+  return { id, maintenant: Math.floor(r.maintenant), s: { code: r.code, version: r.version, etat: completer(r.etat as Etat), joueurs: (r.joueurs ?? []) as Joueur[], points: r.points as Ligne[] } };
 }
 
 async function transaction<T>(f: (c: PoolClient) => Promise<T>): Promise<T> {

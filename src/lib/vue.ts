@@ -1,5 +1,7 @@
 // Ce que le serveur accepte de dire à un téléphone (ou à la TV). Tout ce qui n'est pas ici reste secret.
-import { actifs, affiches, coeursPurs, echeance, FINALE, instant, mainsRevelees, mancheEnCours, participants, peutFinale, peutJouer, resultat, total, type Etape, type Soiree } from "./moteur";
+import { AMBIANCE, decrire, enveloppe, ENVELOPPES, nommer, TEMOIN, type Option } from "./contenu";
+import { ciblesDe, LECTURE, nomDe, VOTE_AVANT } from "./enveloppes";
+import { actifs, affiches, coeursPurs, echeancePublique, FINALE, heureLibre, LETTRE, SOUS_PLI, sousPli, instant, mainsRevelees, mancheEnCours, participants, peutFinale, peutJouer, resultat, total, type AB, type Annonce, type Courrier, type Etape, type Soiree } from "./moteur";
 import type { Main } from "./regles";
 import { hasard } from "./tirage";
 
@@ -37,7 +39,81 @@ export type Vue = {
   coeurs: number[];
   mesGains: { nom: string; points: number }[];
   vol: null | { voleur: number; vole: number; points: number };
+  /** La vague en cours. Rien ici ne dit qu'il existe de vraies lettres, sauf à leur destinataire. */
+  vague: null | {
+    n: number;
+    debut: number;
+    fin: number;
+    table: number[];
+    repondu: number[];
+    /** Fin de ma lecture. null : je n'ai pas ouvert. */
+    lecture: number | null;
+    monChoix: AB | null;
+    /** Ma lettre, une fois ouverte. `choix` absent : elle est vide. */
+    lettre: null | { texte: string; choix?: Record<AB, { texte: string; effet: string }> };
+  };
+  annonce: null | { textes: Annonce[]; debut: number; fin: number };
+  /** Un jeu, ou minuit, attend la fin du courrier. */
+  attente: boolean;
+  /** Dans ma poche : ma mission et mes points que personne ne voit. */
+  poche: { mission: null | { texte: string; points: number; fin: number | null; reste: number | null; refusee: boolean }; points: number };
+  /** Quelqu'un, qu'on ne nomme pas, dit m'avoir fait faire quelque chose. */
+  temoin: null | { mission: string; question: string };
+  record: number;
+  /** Réservé au guichet. */
+  courrier: null | { mode: Courrier["mode"]; reste: number };
+  minuit: {
+    /** Heure du serveur. Les téléphones comptent seuls à partir de là, même sans réseau. */
+    heure: number | null;
+    vote: null | { debut: number; fin: number; repondu: number[]; monVote: AB | null };
+    /** Ce que la table a voté, une fois le vote fermé. */
+    resultat: AB | null;
+    /** À partir de cette heure, le guichet peut faire passer minuit avant le jeu. */
+    avertir: number | null;
+    gele: number | null;
+  };
 };
+
+/** Une lettre qui pourrait être vide : tirée du siège et de la vague, sans jamais répéter une phrase avant 30 vagues. */
+const ambiance = (graine: string, siege: number, n: number) => AMBIANCE[(Math.floor(hasard(`${graine}:ambiance:${siege}`)() * AMBIANCE.length) + n * 7) % AMBIANCE.length];
+
+function courrierPour(s: Soiree, siege: number | null, place: (j: number) => number) {
+  const e = s.etat;
+  const c = e.courrier;
+  const v = c.vague;
+  let vague: Vue["vague"] = null;
+  if (v) {
+    const ouverte = siege === null ? undefined : v.ouvertes[siege];
+    const pli = v.plis.find((p) => p.siege === siege);
+    const dire = (o: Option) => ({ texte: nommer(o.texte, nomDe(s, pli!.x), nomDe(s, pli!.y)), effet: decrire(o, nomDe(s, pli!.x), nomDe(s, pli!.y)) });
+    vague = {
+      n: v.n,
+      debut: v.debut,
+      fin: v.fin,
+      table: v.table.map(place).filter((i) => i >= 0),
+      repondu: v.table.filter((j) => v.choix[j]).map(place).filter((i) => i >= 0),
+      lecture: ouverte === undefined ? null : ouverte + LECTURE,
+      monChoix: siege === null ? null : (v.choix[siege] ?? null),
+      lettre: ouverte === undefined ? null : pli
+        ? { texte: nommer(enveloppe(pli.id).texte, nomDe(s, pli.x), nomDe(s, pli.y)), choix: { A: dire(enveloppe(pli.id).A), B: dire(enveloppe(pli.id).B) } }
+        : { texte: ambiance(e.graine, siege!, v.n) },
+    };
+  }
+  const m = c.missions.find((k) => k.siege === siege);
+  const temoin = c.missions.find((k) => siege !== null && k.reste !== null && ciblesDe(k).includes(siege));
+  return {
+    vague,
+    annonce: e.annonce,
+    attente: e.apres !== null,
+    poche: {
+      mission: m ? { texte: nommer(enveloppe(m.id).texte, nomDe(s, m.x), nomDe(s, m.y)), points: enveloppe(m.id).A.mission!.reussite[0].points, fin: m.reste === null ? heureLibre(e, m.fin) : null, reste: m.reste, refusee: m.refusee } : null,
+      points: siege === null ? 0 : sousPli(s, siege),
+    },
+    temoin: temoin ? { mission: temoin.id, question: TEMOIN[temoin.id] } : null,
+    record: ["moments", "podium"].includes(e.etape) ? c.record : 0,
+    courrier: siege === e.hote ? { mode: c.mode, reste: ENVELOPPES.length - c.vus.length } : null,
+  };
+}
 
 export function vuePour(s: Soiree, siege: number | null): Vue {
   const e = s.etat;
@@ -70,7 +146,7 @@ export function vuePour(s: Soiree, siege: number | null): Vue {
     }
 
   const parMotif = new Map<string, number>();
-  for (const l of s.points.filter((x) => x.siege === siege && x.motif !== "Correction")) {
+  for (const l of s.points.filter((x) => x.siege === siege && ![SOUS_PLI, LETTRE, "Correction", "Minuit"].includes(x.motif))) {
     const nom = l.motif.startsWith("Partage ou Vol") ? "Partage ou Vol" : l.motif.replace(/, pari$/, "");
     parMotif.set(nom, (parMotif.get(nom) ?? 0) + l.points);
   }
@@ -82,7 +158,7 @@ export function vuePour(s: Soiree, siege: number | null): Vue {
     instant: instant(e),
     debut: e.debut,
     fin: e.fin,
-    relire: echeance(e),
+    relire: echeancePublique(e),
     ouvert: e.ouvert,
     pause: e.pause,
     moi: siege === null ? null : place(siege),
@@ -105,5 +181,18 @@ export function vuePour(s: Soiree, siege: number | null): Vue {
     coeurs: e.coeurTombe ? coeursPurs(s).map(place) : [],
     mesGains: [...parMotif].map(([nom, points]) => ({ nom, points })),
     vol,
+    ...courrierPour(s, siege, place),
+    minuit: {
+      heure: e.minuit.heure,
+      vote: e.minuit.etat === "vote" ? {
+        debut: e.minuit.debut,
+        fin: e.minuit.fin,
+        repondu: actifs(s).filter((j) => e.minuit.voix[j]).map(place),
+        monVote: siege === null ? null : (e.minuit.voix[siege] ?? null),
+      } : null,
+      resultat: e.minuit.etat === "vote" ? null : e.vote,
+      avertir: siege === e.hote && e.minuit.etat === "attend" && e.minuit.heure !== null ? e.minuit.heure - VOTE_AVANT : null,
+      gele: e.minuit.gele,
+    },
   };
 }

@@ -1,0 +1,156 @@
+// Ce que contient une soirée, et les questions qu'on lui pose. Aucune horloge : l'heure est toujours un argument (ms).
+import type { Main } from "./regles";
+import type { Paires } from "./tirage";
+
+export type Etape = "salon" | "libre" | "rencontre" | "nego" | "choix" | "revel" | "bilan" | "bonus" | "moments" | "podium";
+export type Jeu = "pov" | "finale";
+export type AB = "A" | "B";
+
+export type Manche = Paires & {
+  /** 1 à 4, puis 5 pour la Grande Finale. */
+  numero: number;
+  cagnotte: number;
+  /** Paire écoutée par le parieur. */
+  ecoute: number;
+  /** Par siège : partage ou vol, ou le pari du parieur. */
+  choix: Record<number, string>;
+  /** Sièges qui n'ont pas choisi à temps. */
+  oublis: number[];
+  /** Ordre de révélation, en indices de paires. */
+  ordre: number[];
+  /** Paires déjà révélées à tous. Le reste ne sort jamais du serveur. */
+  revelees: number;
+};
+
+/** Une lettre distribuée. `x` et `y` : les sièges cités dans son texte. */
+export type Pli = { id: string; siege: number; x: number | null; y: number | null };
+export type Vague = {
+  n: number;
+  debut: number;
+  /** Après cette heure, une enveloppe fermée ne s'ouvre plus. */
+  fin: number;
+  /** Les vraies lettres. Leurs destinataires ne sortent jamais du serveur. */
+  plis: Pli[];
+  /** Tous ceux qui reçoivent une enveloppe, vraie ou vide. */
+  table: number[];
+  /** Par siège : l'heure d'ouverture. */
+  ouvertes: Record<number, number>;
+  choix: Record<number, AB>;
+};
+/** `fin` se lit sur l'horloge du temps libre. `reste` : le chrono est arrêté, la cible doit confirmer. */
+export type Mission = Pli & { fin: number; reste: number | null; refusee: boolean };
+export type Courrier = {
+  mode: "normal" | "rare" | "pause";
+  /** Nombre de vagues déjà parties. */
+  n: number;
+  /** Prochaine vague, sur l'horloge du temps libre. */
+  prochaine: number | null;
+  /** Textes déjà distribués : jamais deux fois le même, même en rejouant. */
+  vus: string[];
+  /** Sièges déjà servis dans le tour en cours. */
+  servis: number[];
+  /** Sièges qui ont déjà reçu une lettre dans la soirée : un retardataire passe devant. */
+  connus: number[];
+  /** Sièges qui ont déjà perdu des points par une enveloppe. */
+  perdants: number[];
+  /** Lettres jamais ouvertes : elles attendent le retour de leur destinataire. */
+  rangees: (Pli & { le: number })[];
+  vague: Vague | null;
+  missions: Mission[];
+  /** Lettres dont l'effet tombe à minuit. */
+  differes: (Pli & { choix: AB })[];
+  /** Le plus gros gain d'une lettre, sans nom. */
+  record: number;
+};
+export type Annonce = { titre: string; detail: string };
+export type Minuit = {
+  /** null : minuit est passé. */
+  heure: number | null;
+  simule: boolean;
+  etat: "attend" | "vote" | "tranche" | "decompte" | "passe";
+  debut: number;
+  fin: number;
+  voix: Record<number, AB>;
+  /** Heure à laquelle la soirée s'est arrêtée pour laisser passer minuit. */
+  gele: number | null;
+};
+
+export type Etat = {
+  partie: number;
+  graine: string;
+  hote: number;
+  etape: Etape;
+  /** Début et fin affichés. `ouvert` : faux pendant les 2 s qui précèdent une révélation. */
+  debut: number;
+  fin: number | null;
+  ouvert: boolean;
+  /** Heure de mise en pause. */
+  pause: number | null;
+  manches: Manche[];
+  coeurTombe: boolean;
+  /** Vote de minuit : B, la Grande Finale vaut 10. */
+  vote: AB | null;
+  /** L'horloge du temps libre : elle s'arrête pendant un jeu. */
+  libre: { cumul: number; depuis: number | null };
+  courrier: Courrier;
+  annonce: { textes: Annonce[]; debut: number; fin: number } | null;
+  /** Ce qui attend la fin du courrier en cours. */
+  apres: Jeu | "minuit" | null;
+  minuit: Minuit;
+};
+
+export type Joueur = { siege: number; nom: string; retire: boolean; vu: number };
+export type Ligne = { siege: number; points: number; motif: string };
+export type Soiree = { code: string; version: number; etat: Etat; joueurs: Joueur[]; points: Ligne[] };
+
+export class Refus extends Error {}
+export const exiger = (ok: unknown, message: string) => {
+  if (!ok) throw new Refus(message);
+};
+
+/** Un choix scellé à la dernière seconde a encore le temps d'arriver. */
+export const GRACE = 1500;
+export const FINALE = 5;
+/** Le 31 décembre 2026 à minuit, heure de Paris. */
+export const MINUIT = Date.UTC(2026, 11, 31, 23);
+
+const courrierNeuf = (vus: string[]): Courrier => ({ mode: "normal", n: 0, prochaine: null, vus, servis: [], connus: [], perdants: [], rangees: [], vague: null, missions: [], differes: [], record: 0 });
+/** Tout ce qui repart de zéro quand on rejoue. Les textes déjà lus restent exclus. */
+export const partieNeuve = (vus: string[] = []) => ({ manches: [], coeurTombe: false, vote: null, libre: { cumul: 0, depuis: null }, courrier: courrierNeuf(vus), annonce: null, apres: null }) satisfies Partial<Etat>;
+export const minuitNeuf = (heure: number | null = MINUIT, simule = false): Minuit => ({ heure, simule, etat: heure === null ? "passe" : "attend", debut: 0, fin: 0, voix: {}, gele: null });
+export const etatInitial = (graine: string): Etat => ({ partie: 1, graine, hote: 1, etape: "salon", debut: 0, fin: null, ouvert: true, pause: null, ...partieNeuve(), minuit: minuitNeuf() });
+
+export const actifs = (s: Soiree) => s.joueurs.filter((j) => !j.retire).map((j) => j.siege);
+export const mancheEnCours = (s: Soiree): Manche | undefined => s.etat.manches.at(-1);
+export const participants = (m: Manche) => [...m.paires.flat(), ...(m.parieur === null ? [] : [m.parieur])];
+
+/**
+ * Un gain sous pli n'est connu que de son destinataire : s'il montait au classement, tout le monde saurait qui a reçu la lettre.
+ * Il s'ajoute au total de tous au podium.
+ */
+export const SOUS_PLI = "Lettre sous pli";
+export const LETTRE = "Lettre";
+const denouement = (e: Etat) => e.etape === "bonus" || e.etape === "moments" || e.etape === "podium";
+/** Le total affiché à tous. Jamais sous 0. */
+export const total = (s: Soiree, siege: number) => s.points.reduce((t, l) => (l.siege === siege && (l.motif !== SOUS_PLI || denouement(s.etat)) ? Math.max(0, t + l.points) : t), 0);
+export const sousPli = (s: Soiree, siege: number) => s.points.reduce((t, l) => (l.siege === siege && l.motif === SOUS_PLI ? t + l.points : t), 0);
+/** Ajoute des points sans jamais faire passer un total sous 0. */
+export function compter(s: Soiree, siege: number, points: number, motif: string) {
+  const juste = Math.max(-total(s, siege), points);
+  if (juste) s.points.push({ siege, points: juste, motif });
+}
+
+/** Tous ceux qui comptent encore : les présents, et les partis qui ont joué. */
+export const affiches = (s: Soiree) => s.joueurs.filter((j) => !j.retire || s.points.some((l) => l.siege === j.siege && l.motif !== SOUS_PLI) || s.etat.manches.some((m) => participants(m).includes(j.siege)));
+
+export function mainsRevelees(s: Soiree, siege: number): Main[] {
+  return s.etat.manches.flatMap((m) => m.ordre.slice(0, m.revelees).flatMap((i) => (m.paires[i].includes(siege) ? [m.choix[siege] as Main] : [])));
+}
+
+/* ---------- L'horloge du temps libre ---------- */
+export const tempsLibre = (e: Etat, t: number) => e.libre.cumul + (e.libre.depuis === null ? 0 : Math.max(0, t - e.libre.depuis));
+/** L'heure vraie d'un instant de temps libre. null : l'horloge est arrêtée. */
+export const heureLibre = (e: Etat, x: number) => (e.libre.depuis === null ? null : e.libre.depuis + x - e.libre.cumul);
+export function arreterHorloge(e: Etat, t: number) {
+  e.libre = { cumul: tempsLibre(e, t), depuis: null };
+}

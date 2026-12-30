@@ -18,6 +18,8 @@ export const json = (corps: unknown, status = 200) => Response.json(corps, { sta
 
 const siege = z.number().int().min(1).max(999);
 const manche = z.number().int().min(1).max(5);
+const vague = z.number().int().min(1).max(9999);
+const ab = z.enum(["A", "B"]);
 const code = z.string().trim().toUpperCase().regex(/^[A-Z]{4}$/, "Le code fait 4 lettres.");
 const nom = z.string().max(80).transform(nettoyer).pipe(z.string().min(1, "Écris ton prénom pour entrer.").max(36, "Ce nom est trop long."));
 
@@ -28,7 +30,12 @@ export const Reprendre = z.object({ code, reprise: z.string().trim().toUpperCase
 export const ActionRecue = z.object({
   id: z.uuid(),
   action: z.discriminatedUnion("type", [
-    z.object({ type: z.enum(["ouvrir", "pause", "reprendre", "clore", "rejouer", "guichet"]) }),
+    z.object({ type: z.enum(["ouvrir", "pause", "reprendre", "clore", "rejouer", "guichet", "enveloppe", "minuit", "simuler", "mission"]) }),
+    z.object({ type: z.literal("courrier"), mode: z.enum(["normal", "rare", "pause"]) }),
+    z.object({ type: z.literal("decacheter"), vague }),
+    z.object({ type: z.literal("sceller"), vague, valeur: ab }),
+    z.object({ type: z.literal("temoin"), mission: z.string().max(8), oui: z.boolean() }),
+    z.object({ type: z.literal("voter"), valeur: ab }),
     z.object({ type: z.literal("lancer"), jeu: z.enum(["pov", "finale"]) }),
     z.object({ type: z.literal("passer"), instant: z.string().max(60) }),
     z.object({ type: z.literal("retirer"), siege }),
