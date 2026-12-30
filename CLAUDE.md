@@ -10,8 +10,8 @@ Règles des jeux : `docs/JEUX.md` (section 3, Les Tricheurs, **hors périmètre*
 
 ## Isolation des comptes (non négociable)
 Nass a déjà un autre projet personnel sur ses comptes Supabase et Vercel. **Il ne doit jamais être modifié.**
-- Ce jeu utilise un nouveau projet Supabase et un nouveau projet Vercel, tous deux nommés `poste-de-minuit`.
-- Avant toute migration, commande SQL, modification de variable ou déploiement : afficher le nom et l'identifiant du projet visé, et s'arrêter si ce n'est pas celui-là.
+- Ce jeu utilise un nouveau projet Vercel nommé `gaming-night` (nom gardé par Nass) et un nouveau projet Supabase nommé `poste-de-minuit`.
+- Avant toute migration, commande SQL, modification de variable ou déploiement : afficher le nom et l'identifiant du projet visé, et s'arrêter si ce n'est pas l'un de ces deux-là.
 - Ne réutiliser aucune clé, aucun fichier `.env`, aucune liaison (`.vercel`, `supabase/.temp`) d'un autre dossier.
 
 ## Univers
