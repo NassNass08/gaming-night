@@ -23,7 +23,8 @@ function controler(jeu) {
     if (!b.width) continue;
     const texte = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
     const s = getComputedStyle(e);
-    if (texte && !e.closest("[class*=overflow-y-auto]") && (b.left < c.left - 1 || b.right > c.right + 1 || b.bottom > c.bottom + 1 || b.top < c.top - 1)) dit(e, "sort du cadre :");
+    if (texte && (b.left < c.left - 1 || b.right > c.right + 1)) dit(e, "trop large :");
+    if (texte && !e.closest("[class*=overflow-y-auto]") && (b.bottom > c.bottom + 1 || b.top < c.top - 1)) dit(e, "sort du cadre :");
     if (texte && jeu && parseFloat(s.fontSize) < 19.9) dit(e, `texte de ${s.fontSize} :`);
     if (e.tagName === "BUTTON" && b.height < 55.5) dit(e, `cible de ${Math.round(b.height)} px :`);
     if (s.overflowY === "hidden" && e.scrollHeight > e.clientHeight + 1 && !e.classList.contains("truncate") && !e.querySelector(".pluie")) dit(e, `contenu coupé de ${e.scrollHeight - e.clientHeight} px :`);
@@ -55,7 +56,7 @@ async function parcours(navigateur, l, h, pire) {
     const roles = id.startsWith("tr-") ? ["Enquêteur", "Suspect", "Arbitre"] : [null];
     for (const r of roles) {
       if (r) await page.click(`text="${r}"`);
-      await page.waitForTimeout(id.endsWith("-revel") && !r ? 3600 : id === "pod-podium" ? 4200 : id === "tr-revel" ? 2000 : id === "pod-bonus" ? 1600 : 700);
+      await page.waitForTimeout(id.endsWith("-revel") && !r ? 3600 : id === "salon" ? 13000 : id === "pod-podium" ? 4200 : id === "tr-revel" ? 2000 : id === "pod-bonus" ? 1600 : 700);
       await voir(id, r ? `-${r}` : "");
       const lettre = page.getByLabel("Lire la lettre");
       if (await lettre.count()) {
@@ -77,6 +78,16 @@ async function parcours(navigateur, l, h, pire) {
         await voir(id, "-attente");
       }
     }
+  }
+  for (const id of ["libre", "env-arrivee", "tr-tour", "pv-nego"]) {
+    await page.selectOption("select", id);
+    await page.waitForTimeout(400);
+    await page.click('[aria-label="Lire les règles"]');
+    await page.waitForTimeout(500);
+    await voir(id, "-regles");
+    await page.locator("article").evaluate((a) => a.scrollTo(0, a.scrollHeight));
+    await voir(id, "-regles-bas");
+    await page.click("text=Revenir au jeu");
   }
   await page.close();
   return defauts;

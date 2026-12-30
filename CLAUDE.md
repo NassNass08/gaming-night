@@ -33,4 +33,6 @@ Un bureau de poste clandestin qui n'ouvre qu'une nuit par an. Ce qui est secret 
 - Aucun rôle ne se devine en regardant un téléphone de loin.
 - L'attente n'est jamais vide : montrer qui a répondu, jamais quoi.
 - Révélations de 2 à 4 s, le reste en moins de 250 ms. Animer seulement `transform` et `opacity`. Respecter `prefers-reduced-motion`.
+- Le bouton « ? » ouvre le règlement de tous les jeux depuis n'importe quel écran (`src/lib/reglement.ts`, à garder fidèle à `docs/JEUX.md`).
+- Une liste ne coupe jamais une ligne : utiliser `Liste`.
 - Tutoiement, ton complice, boutons qui commencent par un verbe.

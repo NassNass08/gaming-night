@@ -1,0 +1,63 @@
+import type { Motif } from "@/components/Timbre";
+
+export type Chapitre = { motif: Motif; nom: string; accroche: string; etapes: string[]; points: [quoi: string, combien: string][]; bon: string[]; conseil: string };
+
+/** Les règles de docs/JEUX.md, racontées. Tout chiffre modifié là-bas se modifie ici. */
+export const REGLEMENT: Chapitre[] = [
+  {
+    motif: "poste",
+    nom: "La soirée",
+    accroche: "Une nuit, un guichet, et tes amis prêts à te vendre pour deux points.",
+    etapes: [
+      "Entre deux jeux, des enveloppes tombent. Ne range pas ton téléphone trop loin.",
+      "L'hôte lance un jeu quand il veut. Tout le monde joue, personne n'est éliminé.",
+      "Juste avant minuit, la table vote : 5 points pour tous, ou une finale plus chère.",
+      "Grande Finale : le 1er affronte le 2e, le 3e le 4e, et ainsi de suite. Puis podium.",
+    ],
+    points: [["Pouvoir gardé en poche au podium", "+1"], ["Ton total, même après un désastre", "0 minimum"]],
+    bon: ["Pour décider, garde le doigt appuyé jusqu'au sceau. Tu relâches avant ? Rien n'est fait.", "Pour lire un secret, garde le doigt sur la lettre. Elle se replie quand tu lâches."],
+    conseil: "Souris à tout le monde. Tu ne sais pas encore qui tu vas trahir.",
+  },
+  {
+    motif: "enveloppes",
+    nom: "Les Enveloppes",
+    accroche: "Ça sonne, et toute la pièce plonge sur son téléphone. Presque toutes les lettres sont vides.",
+    etapes: [
+      "Ouvre ton enveloppe. Tu as 3 minutes.",
+      "Lis-la, le doigt posé dessus et l'air de rien.",
+      "Cachette A ou B en 45 secondes. Lettre vide ? Cachette au hasard, ça brouille les pistes.",
+      "La poste annonce ce qui s'est passé, mais pas qui, sauf si la lettre prévenait.",
+    ],
+    points: [["Mission réussie", "3 ou 4"], ["Dilemmes", "selon ta conscience"]],
+    bon: ["Pas ouverte à temps ? Elle reviendra plus tard, sans rancune.", "Ouverte mais sans réponse ? Ce sera B.", "Une mission dure 20 minutes. Le chrono s'arrête pendant les jeux.", "Un pouvoir t'attend dans ta poche jusqu'au bon jeu."],
+    conseil: "Soupire toujours de déception. Surtout quand tu viens de gagner.",
+  },
+  {
+    motif: "regle",
+    nom: "Trouve la règle",
+    accroche: "Une équipe sort. Quand elle revient, tout le monde est bizarre. À elle de trouver pourquoi.",
+    etapes: [
+      "Les enquêteurs sortent 45 secondes. Les suspects apprennent une règle secrète.",
+      "Chaque suspect est interrogé 12 secondes et répond en suivant la règle.",
+      "Interrogatoire libre : 2 minutes, toutes les questions sont permises.",
+      "Les enquêteurs ont 3 essais. Après deux ratés, un indice tombe.",
+    ],
+    points: [["Enquêteurs, au 1er, 2e ou 3e essai", "+5, +4, +3"], ["Enquêteurs, par faute signalée (2 au plus)", "+1"], ["Suspects, si la règle tient bon", "+2"], ["Suspect sans aucune faute", "+1"], ["Arbitre, pour son calme", "+2"]],
+    bon: ["Il y a 4 manches : tout le monde enquête une fois.", "L'arbitre connaît la règle, signale les fautes et valide les essais."],
+    conseil: "Suspect, aie l'air normal. C'est de loin le plus difficile.",
+  },
+  {
+    motif: "partage",
+    nom: "Partage ou Vol",
+    accroche: "Promets de partager, les yeux dans les yeux. Ensuite, fais ce que tu veux.",
+    etapes: [
+      "Retrouve ton adversaire. Son passé de voleur s'affiche, le tien aussi.",
+      "Négociez 60 secondes. Mentir est autorisé, bien mentir est recommandé.",
+      "Dos à dos, cachette Partage ou Vol en 15 secondes.",
+      "Les cachets cèdent devant tout le monde. Assume.",
+    ],
+    points: [["Vous partagez", "la moitié chacun"], ["Un seul vole", "il prend tout"], ["Vous volez tous les deux", "0"], ["Parieur qui devine juste", "la moitié"], ["Cœur pur : jamais volé du jeu", "+4"]],
+    bon: ["La cagnotte grimpe : 2, 2, 4, 4, puis 6 en finale, ou 10 si la table l'a voté.", "Pas de choix à temps ? Tu partages.", "Nombre impair ? Quelqu'un espionne une paire et parie sur elle."],
+    conseil: "Si quelqu'un te dit « fais-moi confiance », tu as déjà ta réponse.",
+  },
+];

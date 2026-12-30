@@ -3,7 +3,7 @@
 import { Cachet } from "@/components/Cachet";
 import { CachetPose } from "@/components/cire";
 import { Lettre } from "@/components/Lettre";
-import { Bouton, Centre, Chrono, Consigne, corps, Ecran, Sceller, Tuiles } from "@/components/ui";
+import { Bouton, Centre, Chrono, Consigne, corps, Ecran, Liste, Sceller, Tuiles } from "@/components/ui";
 import { idees, regleDuSoir } from "@/lib/contenu";
 import { avecRole, roles, useMoi, usePartie, type Partie } from "@/lib/partie";
 import { SECONDES_PAR_SUSPECT } from "@/lib/phases";
@@ -188,9 +188,9 @@ export function Interrogatoire() {
     <Ecran>
       <Consigne taille="2em" className="py-[0.3em]">Qui a oublié la règle&nbsp;?</Consigne>
       <RegleSecrete repos={
-      <ul className="h-full w-full space-y-[0.3em] overflow-y-auto overscroll-contain" aria-label="Suspects">
+      <Liste pas="62px" label="Suspects">
         {avecRole(p, "suspect").map((j) => (
-          <li key={j}>
+          <li key={j} className="h-[62px]">
             {/* La clé rend un cachet neuf après chaque faute. */}
             <Cachet key={p.fautes[j] ?? 0} dansListe className="w-full" onScelle={() => p.signaler(j)} aria-label={`Signaler ${p.joueurs[j]}`}>
               <span className="flex h-[56px] items-center gap-[0.6em] bg-papier px-[0.7em] text-left">
@@ -200,7 +200,7 @@ export function Interrogatoire() {
             </Cachet>
           </li>
         ))}
-      </ul>} />
+      </Liste>} />
     </Ecran>
   );
 }

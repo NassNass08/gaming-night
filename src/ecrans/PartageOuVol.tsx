@@ -2,7 +2,7 @@
 
 import { CachetPose } from "@/components/cire";
 import { TimbreValeur } from "@/components/Timbre";
-import { Attente, Centre, Chrono, Consigne, corps, Ecran, Sceller, Tuiles } from "@/components/ui";
+import { Attente, Centre, Chrono, Consigne, corps, Ecran, Liste, Sceller, Tuiles } from "@/components/ui";
 import { cagnotte, classement, historique, lire, main, paireEnCours, paires, useMoi, usePartie, type Partie } from "@/lib/partie";
 import { ordreRevelation, resultatPari, type Main } from "@/lib/regles";
 import { Revelation } from "./Revelation";
@@ -40,16 +40,18 @@ export function Rencontre({ finale = false }: Props) {
     return (
       <Ecran titre={nomDuJeu(finale)}>
         <Consigne taille="2.2em" className="py-[0.4em]">Choisis la paire à espionner.</Consigne>
-        <ul className="min-h-0 flex-1 space-y-[0.4em] overflow-y-auto overscroll-contain">
+        <div className="min-h-0 flex-1">
+        <Liste pas="3.9em" label="Paires">
           {toutes.map(([a, b], i) => (
-            <li key={i}>
-              <button type="button" aria-pressed={choisie === String(i)} onClick={() => p.repondre(cle, moi, String(i))} className={`min-h-[56px] w-full px-[0.7em] py-[0.4em] text-left font-medium transition-transform duration-150 active:scale-[0.98] ${choisie === String(i) ? "bg-papier text-nuit" : "bg-nuit-claire"}`}>
+            <li key={i} className="h-[3.9em]">
+              <button type="button" aria-pressed={choisie === String(i)} onClick={() => p.repondre(cle, moi, String(i))} className={`h-[3.5em] w-full px-[0.7em] text-left font-medium transition-transform duration-150 active:scale-[0.98] ${choisie === String(i) ? "bg-papier text-nuit" : "bg-nuit-claire"}`}>
                 <span className="block truncate">{p.joueurs[a]}</span>
                 <span className="block truncate">{p.joueurs[b]}</span>
               </button>
             </li>
           ))}
-        </ul>
+        </Liste>
+        </div>
       </Ecran>
     );
   }

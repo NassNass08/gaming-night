@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ontRepondu, reste, usePartie } from "@/lib/partie";
 import type { PhaseId } from "@/lib/phases";
 import { Cachet } from "./Cachet";
@@ -27,7 +27,8 @@ export function Ecran({ children, action, titre, sansChrono = false }: { childre
   const { phase } = usePartie();
   return (
     <section className="flex h-full min-h-0 flex-col px-[0.8em] pb-[max(0.8em,env(safe-area-inset-bottom))]">
-      <header className="flex h-[3em] shrink-0 items-center gap-[0.5em]">
+      {/* À droite, la place du bouton Règles, posé par Telephone. */}
+      <header className="flex h-[64px] shrink-0 items-center gap-[0.5em] pr-[60px]">
         <span className="w-[1.6em] shrink-0 [&>svg]:h-auto [&>svg]:w-full"><Timbre motif={phase.motif} /></span>
         <span className="titre min-w-0 flex-1 text-[1.1em] font-bold text-brume">{titre ?? phase.chapitre}</span>
         {!sansChrono && <Chrono className="text-[2.1em]" />}
@@ -128,6 +129,50 @@ export function Attente({ phase, verbe = "ont répondu" }: { phase: PhaseId; ver
     </div>
   );
 }
+
+/**
+ * Liste défilante qui ne coupe jamais une ligne : sa hauteur est un multiple de `pas`, et le défilement s'aligne dessus.
+ * `vers` : la ligne à montrer d'emblée (la mienne).
+ */
+export function Liste({ pas, children, label, vers = 0 }: { pas: string; children: ReactNode; label: string; vers?: number }) {
+  const ref = useRef<HTMLOListElement>(null);
+  const [caches, setCaches] = useState(0);
+  function compter() {
+    const l = ref.current;
+    const ligne = l?.firstElementChild?.clientHeight;
+    if (l && ligne) setCaches(Math.round((l.scrollHeight - l.scrollTop - l.clientHeight) / ligne));
+  }
+  useEffect(() => {
+    const l = ref.current;
+    if (!l) return;
+    const o = new ResizeObserver(() => {
+      const ligne = l.children[vers] as HTMLElement | undefined;
+      if (ligne && ligne.offsetTop + ligne.clientHeight > l.clientHeight) l.scrollTop = ligne.offsetTop - (l.clientHeight - ligne.clientHeight) / 2;
+      compter();
+    });
+    o.observe(l);
+    return () => o.disconnect();
+  }, [vers]);
+  return (
+    <div className="flex h-full min-h-0 w-full flex-col text-left">
+      <div className="min-h-0 flex-1">
+        <ol ref={ref} aria-label={label} onScroll={compter} className="relative max-h-full snap-y snap-mandatory overflow-y-auto overscroll-contain [&>li]:snap-start [scrollbar-width:none]" style={{ height: `round(down, 100%, ${pas})` }}>
+          {children}
+        </ol>
+      </div>
+      <p className="flex h-[1.7em] shrink-0 items-center justify-center gap-[0.4em] text-brume" aria-hidden>
+        {caches > 0 && (
+          <>
+            {caches === 1 ? "Encore 1, fais glisser" : `Encore ${caches}, fais glisser`}
+            <svg viewBox="0 0 24 24" className="h-[0.9em] w-[0.9em]" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 9l7 7 7-7" /></svg>
+          </>
+        )}
+      </p>
+    </div>
+  );
+}
+
+export const PAS_RANG = "2.3em";
 
 /** Rangée du classement : place, nom, points. */
 export function Rang({ place, nom, points, moi = false, retard }: { place: number; nom: string; points: number; moi?: boolean; retard?: number }) {

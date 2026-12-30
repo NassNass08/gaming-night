@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { Obliteration } from "@/components/Timbre";
-import { Bouton, Centre, Consigne, corps, Ecran, Rang } from "@/components/ui";
+import { Bouton, Centre, Consigne, corps, Ecran, Liste, PAS_RANG, Rang } from "@/components/ui";
 import { cagnotte, coeursPurs, main, paires, pointsFinaux, useMoi, usePartie, type Partie } from "@/lib/partie";
 import type { Classe } from "@/lib/regles";
 
@@ -108,11 +108,13 @@ export function PodiumFinal({ rejouer }: { rejouer: () => void }) {
     <Ecran action={moi === 0 ? <Bouton onClick={rejouer}>Rejouer la soirée</Bouton> : undefined}>
       <h1 className="titre pb-[0.4em] text-center text-[2.2em]">{mien.place === 1 ? "Tu gagnes la nuit !" : `Tu finis ${mien.place}e.`}</h1>
       <Marches rangs={rangs} debut={podium} />
-      <ol className="mt-[0.5em] min-h-0 flex-1 overflow-y-auto overscroll-contain" aria-label="Suite du classement">
+      <div className="mt-[0.5em] min-h-0 flex-1">
+      <Liste pas={PAS_RANG} label="Suite du classement" vers={Math.max(0, suite.findIndex((r) => r.index === moi))}>
         {suite.map((r, i) => (
           <Rang key={r.index} place={r.place} nom={r.nom} points={r.points} moi={r.index === moi} retard={retard(i)} />
         ))}
-      </ol>
+      </Liste>
+      </div>
     </Ecran>
   );
 }

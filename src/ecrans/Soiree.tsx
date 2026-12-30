@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { CachetPose } from "@/components/cire";
 import { Lettre } from "@/components/Lettre";
 import { Obliteration, Timbre } from "@/components/Timbre";
-import { Attente, Bouton, Centre, Consigne, Ecran, minutes, Rang, Sceller, Tuiles } from "@/components/ui";
+import { Attente, Bouton, Centre, Consigne, Ecran, Liste, minutes, PAS_RANG, Rang, Sceller, Tuiles } from "@/components/ui";
 import { AMBIANCE, decrire, enveloppeDuSoir, MISSION, nommer } from "@/lib/contenu";
 import { classement, DESTINATAIRE, lire, useMoi, usePartie } from "@/lib/partie";
 import { sonEnveloppe } from "@/lib/son";
@@ -102,19 +102,17 @@ export function TempsLibre() {
   const p = usePartie();
   const moi = useMoi();
   const rangs = classement(p);
-  const mien = rangs.find((c) => c.index === moi)!;
   // Une mission et un pouvoir pour un joueur sur trois ; chez les autres, la même poche est vide.
   const pleine = moi % 3 === 0;
   return (
     <Ecran titre="Temps libre">
-      <h1 className="titre text-[2.2em]">Profite. Le courrier arrive.</h1>
+      <h1 className="titre text-[2.2em]">Profite.<br />Le courrier arrive.</h1>
       <Lettre
         className="mt-[0.6em] flex-1"
         repos={
-          <ol className="h-full w-full overflow-y-auto overscroll-contain text-left" aria-label="Classement">
-            <Rang place={mien.place} nom={mien.nom} points={mien.points} moi />
-            {rangs.filter((c) => c.index !== moi).map((c) => <Rang key={c.index} place={c.place} nom={c.nom} points={c.points} />)}
-          </ol>
+          <Liste pas={PAS_RANG} label="Classement" vers={rangs.findIndex((c) => c.index === moi)}>
+            {rangs.map((c) => <Rang key={c.index} place={c.place} nom={c.nom} points={c.points} moi={c.index === moi} />)}
+          </Liste>
         }
       >
         {pleine ? (

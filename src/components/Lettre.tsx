@@ -29,7 +29,7 @@ export function Lettre({ children, repos, className = "" }: { children: ReactNod
   return (
     <div className={`lettre flex min-h-0 flex-col ${className}`} data-ouverte={ouverte}>
       <div className="relative min-h-0 flex-1">
-        <div className="pastille absolute inset-0 grid place-items-center text-center">{repos}</div>
+        <div className="pastille absolute inset-0 grid grid-cols-1 place-items-center text-center">{repos}</div>
         <div className="feuille absolute inset-x-[0.6em] -bottom-[0.6em] top-0 flex flex-col justify-center overflow-hidden bg-papier px-[0.8em] pb-[1em] pt-[0.7em] text-nuit" aria-hidden={!ouverte} aria-live="polite">
           {children}
         </div>
