@@ -70,7 +70,7 @@ export function Presents({ ordre }: { ordre: number[] }) {
       {ordre.map((j) => (
         <li key={j} className="flex min-w-0 flex-col items-center gap-[6px] text-center text-[15px] font-semibold leading-[1.1]">
           <Pastille j={j} taille={4} className="arrive" />
-          <span className="line-clamp-2 max-w-full px-[2px] [overflow-wrap:anywhere]">{joueurs[j]}{j === moi && <span className="sr-only"> (toi)</span>}</span>
+          <span className="line-clamp-2 max-w-full px-[2px] [overflow-wrap:anywhere]"><span>{joueurs[j]}</span>{j === moi && <span className="sr-only"> (toi)</span>}</span>
         </li>
       ))}
     </ul>
