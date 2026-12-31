@@ -1,11 +1,14 @@
 // Ce que le serveur accepte de dire à un téléphone (ou à la TV). Tout ce qui n'est pas ici reste secret.
-import { AMBIANCE, decrire, enveloppe, ENVELOPPES, nommer, TEMOIN, type Option } from "./contenu";
-import { ciblesDe, LECTURE, nomDe, VOTE_AVANT } from "./enveloppes";
+import { AMBIANCE, decrire, decrirePacte, enveloppe, nommer, questionDe, type Lieu, type Option } from "./contenu";
+import { enumerer, essaisDe, LECTURE, lettresRestantes, nomDe, VOTE_AVANT } from "./enveloppes";
 import { actifs, affiches, coeursPurs, echeancePublique, FINALE, heureLibre, sousPli, instant, mainsRevelees, mancheEnCours, participants, dernierePartie, enCours, lignesDe, manchesFinies, peutFinale, resultat, total, type AB, type Annonce, type Courrier, type Etape, type Jeu, type Reglages, type Soiree } from "./moteur";
 import type { Main } from "./regles";
 import { hasard } from "./tirage";
 import type { ReglagesLoup } from "./loup";
 import { vueLoup, type VueLoup } from "./village";
+
+/** Ce que lit un destinataire. `choix` absent : A ou B ne change rien. `note` : ce que le texte ne dit pas. */
+export type LettreLue = { titre?: string; texte: string; note?: string; choix?: Record<AB, { texte: string; effet: string }> };
 
 export type Vue = {
   v: number;
@@ -62,24 +65,38 @@ export type Vue = {
     n: number;
     debut: number;
     fin: number;
+    /** Nombre de vraies lettres : c'est annoncé à tous. */
+    nombre: number;
     table: number[];
     repondu: number[];
     /** Fin de ma lecture. null : je n'ai pas ouvert. */
     lecture: number | null;
     monChoix: AB | null;
-    /** Ma lettre, une fois ouverte. `choix` absent : elle est vide. */
-    lettre: null | { texte: string; choix?: Record<AB, { texte: string; effet: string }> };
+    /** Mon pacte attend encore ma décision : elle se prend dans mon courrier. */
+    suspens: boolean;
+    /** Ma lettre, une fois ouverte. */
+    lettre: null | LettreLue;
   };
   annonce: null | { textes: Annonce[]; debut: number; fin: number };
   /** Un jeu, ou minuit, attend la fin du courrier. */
   attente: boolean;
-  /** Dans ma poche : ma mission et mes points que personne ne voit. */
-  poche: { mission: null | { texte: string; points: number; fin: number | null; reste: number | null; refusee: boolean }; points: number };
-  /** Quelqu'un, qu'on ne nomme pas, dit m'avoir fait faire quelque chose. */
-  temoin: null | { mission: string; question: string };
+  /** Mon courrier : tout ce que personne d'autre ne voit. */
+  poche: {
+    /** Un pacte où je n'ai pas encore décidé. */
+    pacte: null | (LettreLue & { id: string; fin: number | null });
+    /** `attend` : quelqu'un doit confirmer. `temoin` : son nom, si ce n'est pas la personne visée. */
+    mission: null | { genre: "mission" | "equipe" | "duel"; titre: string; texte: string; note: string; points: number; fin: number | null; attend: boolean; temoin: string | null };
+    /** Les dernières nouvelles, la plus récente d'abord. */
+    billets: Annonce[];
+    points: number;
+  };
+  /** Mes accusations de la soirée. */
+  demasquer: { essais: number; faites: { siege: number; issue: "juste" | "faux" | "rendu" }[] };
+  /** On me demande de confirmer quelque chose. */
+  temoin: null | { mission: string; question: string; aide: string };
   record: number;
   /** Réservé au guichet. */
-  courrier: null | { mode: Courrier["mode"]; reste: number };
+  courrier: null | { mode: Courrier["mode"]; reste: number; lieuxFermes: Lieu[] };
   minuit: {
     /** Heure du serveur. Les téléphones comptent seuls à partir de là, même sans réseau. */
     heure: number | null;
@@ -95,6 +112,22 @@ export type Vue = {
 /** Une lettre qui pourrait être vide : tirée du siège et de la vague, sans jamais répéter une phrase avant 30 vagues. */
 const ambiance = (graine: string, siege: number, n: number) => AMBIANCE[(Math.floor(hasard(`${graine}:ambiance:${siege}`)() * AMBIANCE.length) + n * 7) % AMBIANCE.length];
 
+/** Le texte d'une lettre pour l'un de ses destinataires. `sieges` : tous ceux qui l'ont reçue. */
+function lireLettre(s: Soiree, id: string, siege: number, sieges: number[], x: number | null, y: number | null, camp?: AB, saboteur = false): LettreLue {
+  const l = enveloppe(id);
+  const [nx, ny] = [nomDe(s, x), nomDe(s, y)];
+  const noms = (t: string) => nommer(t, nx, ny).replaceAll("{premier}", nx).replaceAll("{moi}", nomDe(s, siege)).replaceAll("{equipe}", enumerer(sieges.filter((j) => j !== siege).map((j) => nomDe(s, j))));
+  if (l.duel) return { titre: `Un duel\u00a0: ${l.titre!.toLowerCase()}`, texte: noms(l[camp!].texte), note: `${l.duel.minutes} minutes. Quelqu'un a reçu l'ordre contraire. +${l.duel.gain} au vainqueur.` };
+  if (l.equipe) return { titre: l.titre, texte: noms(l.texte), note: `${l.equipe.minutes} minutes. ${saboteur ? `C'est toi qui les sabotes\u00a0: +${l.equipe.saboteur!.siEchec} si l'équipe rate.` : `+${l.equipe.reussite} chacun si un témoin confirme.`}` };
+  const dire = (c: AB, o: Option) => ({ texte: noms(o.texte), effet: l.groupe ? decrirePacte(l, c) : decrire(o, nx, ny) });
+  return {
+    ...(l.titre ? { titre: l.titre } : {}),
+    texte: noms(l.texte),
+    ...(l.groupe ? { note: `Tu hésites\u00a0? Ne scelle rien\u00a0: tu as 5 minutes pour négocier.${Object.values(l.groupe.bareme).some((v) => v.reveler) ? " Des noms peuvent être révélés." : ""}` } : l.auGrandJour ? { note: "Au grand jour\u00a0: personne ne peut te démasquer." } : {}),
+    choix: { A: dire("A", l.A), B: dire("B", l.B) },
+  };
+}
+
 function courrierPour(s: Soiree, siege: number | null, place: (j: number) => number) {
   const e = s.etat;
   const c = e.courrier;
@@ -103,33 +136,54 @@ function courrierPour(s: Soiree, siege: number | null, place: (j: number) => num
   if (v) {
     const ouverte = siege === null ? undefined : v.ouvertes[siege];
     const pli = v.plis.find((p) => p.siege === siege);
-    const dire = (o: Option) => ({ texte: nommer(o.texte, nomDe(s, pli!.x), nomDe(s, pli!.y)), effet: decrire(o, nomDe(s, pli!.x), nomDe(s, pli!.y)) });
     vague = {
       n: v.n,
       debut: v.debut,
       fin: v.fin,
+      nombre: v.plis.length,
       table: v.table.map(place).filter((i) => i >= 0),
       repondu: v.table.filter((j) => v.choix[j]).map(place).filter((i) => i >= 0),
       lecture: ouverte === undefined ? null : ouverte + LECTURE,
       monChoix: siege === null ? null : (v.choix[siege] ?? null),
+      suspens: siege !== null && v.suspens.includes(siege),
       lettre: ouverte === undefined ? null : pli
-        ? { texte: nommer(enveloppe(pli.id).texte, nomDe(s, pli.x), nomDe(s, pli.y)), choix: { A: dire(enveloppe(pli.id).A), B: dire(enveloppe(pli.id).B) } }
+        ? lireLettre(s, pli.id, pli.siege, v.plis.filter((p) => p.id === pli.id).map((p) => p.siege), pli.x, pli.y, pli.camp, pli.saboteur)
         : { texte: ambiance(e.graine, siege!, v.n) },
     };
   }
-  const m = c.missions.find((k) => k.siege === siege);
-  const temoin = c.missions.find((k) => siege !== null && k.reste !== null && ciblesDe(k).includes(siege));
+  const p = siege === null ? undefined : c.pactes.find((k) => k.sieges.includes(siege) && !k.choix[siege]);
+  const m = siege === null ? undefined : c.missions.find((k) => k.sieges.includes(siege));
+  const lue = m && lireLettre(s, m.id, siege!, m.sieges, m.x, m.y, m.sieges[0] === siege ? "A" : "B", m.saboteur === siege);
+  const l = m && enveloppe(m.id);
+  const q = siege === null ? undefined : c.missions.find((k) => k.juge === siege);
   return {
     vague,
     annonce: e.annonce,
     attente: e.apres !== null,
     poche: {
-      mission: m ? { texte: nommer(enveloppe(m.id).texte, nomDe(s, m.x), nomDe(s, m.y)), points: enveloppe(m.id).A.mission!.reussite[0].points, fin: m.reste === null ? heureLibre(e, m.fin) : null, reste: m.reste, refusee: m.refusee } : null,
+      pacte: p ? { id: p.id, fin: heureLibre(e, p.fin), ...lireLettre(s, p.id, siege!, p.sieges, p.x, null) } : null,
+      mission: m ? {
+        genre: m.genre,
+        titre: lue!.titre ?? "Ta mission",
+        texte: lue!.texte,
+        note: m.genre === "mission" ? "" : lue!.note!,
+        points: m.genre === "mission" ? l!.A.mission!.reussite[0].points : 0,
+        fin: m.juge === null ? heureLibre(e, m.fin) : null,
+        // Les duellistes savent que la question est posée ; ils n'ont rien à déclarer.
+        attend: m.juge !== null,
+        temoin: m.juge !== null && m.juge !== m.x ? nomDe(s, m.juge) : null,
+      } : null,
+      billets: siege === null ? [] : c.billets.filter((b) => b.siege === siege).map(({ titre, detail }) => ({ titre, detail })).reverse(),
       points: siege === null ? 0 : sousPli(s, siege),
     },
-    temoin: temoin ? { mission: temoin.id, question: TEMOIN[temoin.id] } : null,
+    demasquer: siege === null ? { essais: 0, faites: [] } : { essais: essaisDe(e, siege), faites: c.accusations.filter((a) => a.par === siege).map(({ sur, issue }) => ({ siege: sur, issue })) },
+    temoin: q ? {
+      mission: q.id,
+      question: questionDe(q.id, { D: q.genre === "mission" && q.juge !== q.x ? nomDe(s, q.sieges[0]) : "", X: nomDe(s, q.x), Y: nomDe(s, q.y) }),
+      aide: q.genre === "duel" ? "Deux personnes se le disputent. Réponds franchement." : q.juge === q.x ? "Quelqu'un avait parié là-dessus. Réponds franchement." : "Tu es témoin. Réponds franchement.",
+    } : null,
     record: ["moments", "podium"].includes(e.etape) ? c.record : 0,
-    courrier: siege === e.hote ? { mode: c.mode, reste: ENVELOPPES.length - c.vus.length } : null,
+    courrier: siege === e.hote ? { mode: c.mode, reste: lettresRestantes(c.vus), lieuxFermes: c.lieuxFermes } : null,
   };
 }
 

@@ -3,7 +3,7 @@
 # La Poste de Minuit
 
 Application web de jeux pour un réveillon : 10 à 15 amis dans la même pièce, chacun sur son téléphone, TV facultative. Elle doit être belle, fluide et fiable.
-Règles des jeux : `docs/JEUX.md` (section 3, Les Tricheurs, **hors périmètre**). Loup-Garou : `docs/LOUP-GAROU.md` fait foi. Contenu : `docs/contenu.json`. Particularités de Next.js : `AGENTS.md`.
+Règles des jeux : `docs/JEUX.md` (section 3, Les Tricheurs, **hors périmètre**). Loup-Garou : `docs/LOUP-GAROU.md` fait foi. Enveloppes : `docs/enveloppes-v2/ENVELOPPES.md` fait foi pour les règles, `contenu.json` du même dossier pour les chiffres et tous les textes (règles de Trouve la règle comprises). Particularités de Next.js : `AGENTS.md`.
 Visuel : `DESIGN.md` fait foi. Étapes et prompts : `docs/PROMPTS.md`.
 
 ## Méthode
@@ -29,7 +29,7 @@ Nass a déjà un autre projet personnel sur ses comptes Supabase et Vercel. **Il
 ## Le vrai jeu
 - Le serveur décide de tout : `src/lib/moteur.ts` (déroulé, fonctions pures), `src/lib/tirage.ts` (hasard à graine), `src/serveur/base.ts` (transaction avec verrou, version), `src/app/api`.
 - `src/lib/vue.ts` est la seule porte de sortie : un choix n'y passe jamais avant sa révélation. Tout ajout doit garder le test de fuite vert.
-- Les Enveloppes : `src/lib/enveloppes.ts` (rythme, vagues, effets, missions). Un gain secret est une ligne « Lettre sous pli » : il n'entre au classement public qu'au podium, sinon le classement trahirait le destinataire.
+- Les Enveloppes : `src/lib/enveloppes.ts` (rythme, vagues, effets, missions, pactes, équipes, duels, accusations). Annonces et questions aux témoins : `src/lib/contenu.ts`. Un gain secret est une ligne « Lettre sous pli » : il n'entre au classement public qu'au podium, sinon le classement trahirait le destinataire.
 - Minuit : `MINUIT` dans `src/lib/soiree.ts`, déroulé dans `moteur.ts` ; compte à rebours et vœux se calculent sur chaque téléphone (`sceneDe` dans `src/jeu/useJeu.ts`). Répétition : cinq appuis sur le titre « Gérer la soirée » ou « Gérer la partie ».
 - Vocabulaire : la « soirée » contient les joueurs et le classement ; une « partie » est un jeu lancé dedans. Dans le code, `etat.partie` (et la colonne `partie`) est le numéro de la soirée, `etat.parties` la liste des parties, `etat.compteur` l'identifiant de la dernière, joint à chaque action.
 - Commandes de l'hôte : `agir` dans `moteur.ts`, menus dans `src/ecrans/Guichet.tsx`. On n'efface rien : une partie annulée garde son statut et ses manches (`ecartees`), les points se corrigent par une ligne inverse (`contrePasser`). Toute commande laisse une phrase pour tous (`aviser`).

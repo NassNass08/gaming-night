@@ -1,7 +1,8 @@
 // Le déroulé de la soirée, en fonctions pures : aucune base, aucune horloge. L'heure est toujours un argument (ms).
-import { clorePlusTot, decacheter, DECOMPTE, envoyer, expirer, fermer, finDeMission, finDeVague, minuitProche, oublier, payerDifferes, programmer, reclamer, relancer, reprendreHorloge, sceller, temoigner, VOTE_AVANT, DUREE_ANNONCE } from "./enveloppes";
+import { accuser, clorePlusTot, decacheter, DECOMPTE, denouerPactes, envoyer, expirer, fermer, finDeMission, finDePacte, finDeVague, minuitProche, oublier, payerDifferes, programmer, reclamer, relancer, reprendreHorloge, sceller, temoigner, trancher, VOTE_AVANT, DUREE_ANNONCE } from "./enveloppes";
+import type { Lieu } from "./contenu";
 import { classer, gains, ordreRevelation, resultatPari, type Main } from "./regles";
-import { actifs, arreterHorloge, compter, dernierePartie, etatInitial, exiger, FINALE, GRACE, heureLibre, lignesDe, mainsRevelees, mancheEnCours, mancheFinie, manchesDe, manchesFinies, MINUIT, minuitNeuf, participants, partieNeuve, REGLAGES, SOUS_PLI, sousPli, total, type AB, type Annonce, type Etape, type Etat, type Jeu, type Ligne, type Manche, type PartieLancee, type Reglages, type Soiree } from "./soiree";
+import { actifs, arreterHorloge, compter, courrierNeuf, dernierePartie, etatInitial, exiger, FINALE, GRACE, heureLibre, lignesDe, mainsRevelees, mancheEnCours, mancheFinie, manchesDe, manchesFinies, MINUIT, minuitNeuf, participants, partieNeuve, REGLAGES, SOUS_PLI, sousPli, total, type AB, type Annonce, type Etape, type Etat, type Jeu, type Ligne, type Manche, type PartieLancee, type Reglages, type Soiree } from "./soiree";
 import { memePrenom } from "./noms";
 import { hasard, tirerFinale, tirerPaires } from "./tirage";
 import type { ReglagesLoup } from "./loup";
@@ -23,6 +24,11 @@ export const VOEUX = 12_000;
 /** Une soirée enregistrée par une version précédente reçoit ce qui lui manque. */
 export function completer(e: Etat): Etat {
   const complet = { ...etatInitial(e.graine), ...e };
+  // Le courrier de la première version : on garde ce qui reste vrai, le reste repart.
+  if (e.courrier && !e.courrier.recus) {
+    const { mode, n, prochaine, vus, differes, record } = e.courrier;
+    complet.courrier = { ...courrierNeuf(vus), mode, n, prochaine, differes, record };
+  }
   if (!e.parties && e.manches?.length) {
     const jeu: Jeu = e.manches.at(-1)!.numero === FINALE ? "finale" : "pov";
     complet.parties = [{ id: 1, jeu, reglages: REGLAGES, statut: ["libre", "bilan", "bonus", "moments", "podium"].includes(e.etape) ? "finie" : "en-cours", premiere: jeu === "finale" ? e.manches.length - 1 : 0, du: 0, au: null, ecartees: [] }];
@@ -50,7 +56,7 @@ function finDuJeu(e: Etat): number | null {
   return e.fin === null ? null : e.fin + (e.etape === "choix" ? GRACE : 0);
 }
 
-type Evenement = { t: number; quoi: "minuit" | "decompte" | "vote" | "depouiller" | "annonce" | "relance" | "fermer" | "mission" | "vague" | "jeu" };
+type Evenement = { t: number; quoi: "minuit" | "decompte" | "vote" | "depouiller" | "annonce" | "relance" | "fermer" | "pacte" | "mission" | "vague" | "jeu" };
 
 /** Le prochain rendez-vous de la soirée. À la même heure, le premier de la liste passe d'abord. */
 function rendezVous(e: Etat): Evenement | null {
@@ -66,11 +72,13 @@ function rendezVous(e: Etat): Evenement | null {
     const c = e.courrier;
     if (e.annonce) noter("annonce", e.annonce.fin);
     else if (c.vague) { const f = finDeVague(e); noter(f.quoi, f.t); }
-    else if (c.prochaine !== null && c.mode !== "pause") {
-      const t = heureLibre(e, c.prochaine);
+    else {
+      noter("pacte", finDePacte(e));
+      const t = c.prochaine === null || c.mode === "pause" ? null : heureLibre(e, c.prochaine);
       if (t !== null && !minuitProche(e, t)) noter("vague", t);
     }
-    noter("mission", finDeMission(e));
+    // Pendant une vague, personne ne verrait la question d'un duel.
+    if (!c.vague) noter("mission", finDeMission(e));
   } else noter("jeu", finDuJeu(e));
   return liste.reduce<Evenement | null>((a, b) => (a && a.t <= b.t ? a : b), null);
 }
@@ -78,10 +86,10 @@ function rendezVous(e: Etat): Evenement | null {
 /** Heure à laquelle la partie doit avancer toute seule. */
 export const echeance = (e: Etat): number | null => rendezVous(e)?.t ?? null;
 
-/** Ce qu'un téléphone a le droit de savoir : l'heure de la prochaine enveloppe et la fin d'une mission restent secrètes. */
+/** Ce qu'un téléphone a le droit de savoir : l'heure de la prochaine enveloppe et la fin d'une mission ou d'un pacte restent secrètes. */
 export function echeancePublique(e: Etat): number | null {
   const r = rendezVous(e);
-  return !r || r.quoi === "vague" || r.quoi === "mission" || r.quoi === "relance" ? null : r.t;
+  return !r || ["vague", "mission", "pacte", "relance"].includes(r.quoi) ? null : r.t;
 }
 
 function entrer(e: Etat, etape: Etape, debut: number, ouvert = true) {
@@ -94,6 +102,14 @@ function entrer(e: Etat, etape: Etape, debut: number, ouvert = true) {
 /* ---------- Le courrier et minuit ---------- */
 function annoncer(e: Etat, textes: Annonce[], t: number) {
   if (textes.length) e.annonce = { textes, debut: t, fin: t + textes.length * DUREE_ANNONCE };
+}
+
+/** Une lettre se dénoue en temps libre : on l'annonce, ou on attend que la vague ou l'annonce en cours se termine. */
+function dire(e: Etat, textes: Annonce[], t: number) {
+  if (!textes.length) return;
+  if (e.courrier.vague) e.courrier.aDire.push(...textes);
+  else if (e.annonce) e.annonce = { ...e.annonce, textes: [...e.annonce.textes, ...textes], fin: e.annonce.fin + textes.length * DUREE_ANNONCE };
+  else annoncer(e, textes, t);
 }
 
 /** Le courrier est fini : on lance ce qui attendait. */
@@ -157,6 +173,7 @@ function passerMinuit(s: Soiree, t: number) {
     annoncer(e, [
       e.vote === "A" ? { titre: "+5 points pour tous.", detail: "La table en avait décidé ainsi." } : { titre: "La finale vaut 10.", detail: "La table en avait décidé ainsi." },
       ...(dus ? [{ titre: "Les lettres de minuit sont payées.", detail: "Regarde dans ta poche." }] : []),
+      ...e.courrier.aDire.splice(0),
     ], t);
 }
 
@@ -173,6 +190,9 @@ function traiter(s: Soiree, r: Evenement, t: number, retard: boolean) {
       return;
     case "decompte":
       geler(e, t);
+      // Ce qu'on était en train d'annoncer sera dit après les vœux.
+      if (e.annonce) e.courrier.aDire.push(...e.annonce.textes.slice(Math.floor((t - e.annonce.debut) / DUREE_ANNONCE)));
+      e.annonce = null;
       e.minuit.etat = "decompte";
       return;
     case "minuit": return passerMinuit(s, t);
@@ -185,7 +205,8 @@ function traiter(s: Soiree, r: Evenement, t: number, retard: boolean) {
     case "fermer":
       annoncer(e, fermer(s, t), t);
       return enchainer(s, t);
-    case "mission": return expirer(e, t);
+    case "pacte": return dire(e, denouerPactes(s, t), t);
+    case "mission": return dire(e, expirer(s, t), t);
     case "vague": return void envoyer(s, t);
   }
 }
@@ -270,7 +291,7 @@ function sortir(s: Soiree, siege: number, t: number) {
   if (j.retire) return;
   quitterVillage(s, siege, t);
   j.retire = true;
-  oublier(s);
+  oublier(s, t);
   if (s.etat.courrier.vague) clorePlusTot(s, t);
   aviser(s.etat, `${j.nom} quitte la soirée. Son score est gardé.`, t);
 }
@@ -406,6 +427,9 @@ export type Action =
   | { type: "decacheter"; vague: number }
   | { type: "sceller"; vague: number; valeur: AB }
   | { type: "temoin"; mission: string; oui: boolean }
+  | { type: "trancher"; pacte: string; valeur: AB }
+  | { type: "accuser"; siege: number }
+  | { type: "lieu"; lieu: Lieu; ouvert: boolean }
   | { type: "voter"; valeur: AB }
   /** `partie` : la dernière partie connue de ce téléphone. Si le serveur en est à une autre, l'action arrive trop tard. */
   | { type: "lancer"; partie: number; jeu: Jeu; reglages?: Reglages; loup?: ReglagesLoup }
@@ -444,8 +468,15 @@ export function agir(s: Soiree, siege: number, a: Action, maintenant: number) {
   switch (a.type) {
     case "decacheter": return decacheter(s, siege, a.vague, maintenant);
     case "sceller": return sceller(s, siege, a.vague, a.valeur, maintenant);
-    case "mission": return reclamer(s, siege, maintenant);
-    case "temoin": return temoigner(s, siege, a.mission, a.oui, maintenant);
+    // Pendant un jeu, tout le courrier est gelé.
+    case "mission":
+    case "temoin":
+    case "trancher":
+    case "accuser":
+      exiger(e.etape === "libre", "Le courrier attend la fin du jeu.");
+      if (a.type === "accuser") return accuser(s, siege, a.siege);
+      if (a.type === "trancher") return trancher(s, siege, a.pacte, a.valeur, maintenant);
+      return dire(e, a.type === "temoin" ? temoigner(s, siege, a.mission, a.oui) : reclamer(s, siege, maintenant), maintenant);
     case "voter": {
       const { minuit } = e;
       exiger(minuit.etat === "vote", "Le vote est fermé.");
@@ -502,11 +533,14 @@ export function agir(s: Soiree, siege: number, a: Action, maintenant: number) {
       if (e.courrier.prochaine !== null) programmer(e, maintenant);
       return;
     }
+    case "lieu":
+      e.courrier.lieuxFermes = [...e.courrier.lieuxFermes.filter((l) => l !== a.lieu), ...(a.ouvert ? [] : [a.lieu])];
+      return;
     case "enveloppe":
       exiger(e.etape === "libre" && !e.apres, "Le courrier attend la fin du jeu.");
       exiger(!e.courrier.vague && !e.annonce, "Une enveloppe est déjà en route.");
       exiger(!minuitProche(e, maintenant), "Minuit approche. Le facteur attend.");
-      exiger(envoyer(s, maintenant), "Plus aucune lettre à distribuer pour l'instant.");
+      exiger(envoyer(s, maintenant), "Personne ne peut recevoir de lettre tout de suite.");
       return;
     case "minuit":
       exiger(enJeu(e) && e.minuit.etat === "attend" && e.minuit.heure !== null && maintenant >= e.minuit.heure - VOTE_AVANT, "Ce n'est pas encore l'heure.");
@@ -677,8 +711,9 @@ export function agir(s: Soiree, siege: number, a: Action, maintenant: number) {
     case "clore": {
       exiger((e.etape === "libre" || e.etape === "bilan") && !e.apres, "Termine ou annule d'abord la partie.");
       exiger(!e.courrier.vague && !e.annonce, "Attends la fin du courrier.");
-      // Les lettres promises pour minuit sont payées si la soirée finit avant.
+      // Les lettres promises pour minuit sont payées si la soirée finit avant. Les pactes en cours se dénouent.
       payerDifferes(s);
+      denouerPactes(s, maintenant, true);
       e.retour = null;
       e.fermeture = s.points.length;
       aviser(e, "L'hôte ferme la soirée.", maintenant);

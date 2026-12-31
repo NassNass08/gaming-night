@@ -357,7 +357,7 @@ describe("avec le courrier et minuit", () => {
   test("après une annulation, l'enveloppe et la mission reprennent où elles en étaient", () => {
     const s = soiree();
     agir(s, 1, { type: "courrier", mode: "normal" }, T0);
-    s.etat.courrier.missions = [{ id: "E13", siege: 4, x: 5, y: null, fin: 20 * 60_000, reste: null, refusee: false }];
+    s.etat.courrier.missions = [{ id: "E13", genre: "mission", sieges: [4], saboteur: null, x: 5, y: null, fin: 20 * 60_000, juge: null, limite: null }];
     const { prochaine } = s.etat.courrier;
     agir(s, 1, { type: "lancer", jeu: "pov" }, T0 + 60_000);
     jusqua(s, (e) => e.etape === "revel" && e.ouvert);

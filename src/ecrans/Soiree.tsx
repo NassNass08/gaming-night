@@ -9,7 +9,7 @@ import { AMBIANCE, annonceDe, decrire, enveloppeDuSoir, MISSION, nommer, type Op
 import { DUREE_ANNONCE } from "@/lib/enveloppes";
 import { classement, DESTINATAIRE, lire, tientLeGuichet, useMoi, usePartie, type Partie } from "@/lib/partie";
 import { sonEnveloppe } from "@/lib/son";
-import type { Vue } from "@/lib/vue";
+import type { LettreLue, Vue } from "@/lib/vue";
 import { Presents } from "./Guichet";
 
 export function Accueil({ children }: { children?: ReactNode }) {
@@ -81,24 +81,51 @@ export function Salon() {
   );
 }
 
-/** `reste` en secondes ; null : on attend la réponse de la cible. */
-type EnPoche = { mission: null | { texte: string; points: number; reste: number | null; refusee?: boolean }; points: number };
+type Mission = NonNullable<Vue["poche"]["mission"]>;
+/** `reste` en secondes ; null : le chrono est arrêté. */
+type EnPoche = {
+  pacte?: null | { titre?: string; reste: number | null };
+  mission: null | (Pick<Mission, "titre" | "texte" | "note" | "points" | "attend" | "temoin"> & { reste: number | null });
+  billets?: Vue["poche"]["billets"];
+  points: number;
+};
+const Ligne = ({ titre, reste }: { titre: string; reste: number | null }) => <p className="flex items-baseline justify-between gap-[0.5em]"><b className="font-semibold">{titre}</b>{reste !== null && <span className="tabular-nums">{minutes(reste)}</span>}</p>;
 
 /** Ma poche : ce que personne d'autre ne voit. */
-export function Poche({ mission, points }: EnPoche) {
-  if (!mission && !points) return <p>Ta poche est vide. Pour l&apos;instant.</p>;
+export function Poche({ pacte, mission, billets = [], points }: EnPoche) {
+  if (!pacte && !mission && !billets.length && !points) return <p>Ta poche est vide. Pour l&apos;instant.</p>;
+  // Trois choses au plus : ce qui presse d'abord.
+  const billet = pacte && mission ? undefined : billets[0];
   return (
-    <div className="space-y-[0.7em]">
+    <div className="space-y-[0.5em] leading-[1.2] [&>*+*]:border-t-2 [&>*+*]:border-papier-ombre [&>*+*]:pt-[0.4em]">
+      {pacte && <div><Ligne titre={pacte.titre ?? "Un pacte"} reste={pacte.reste} /><p>Décide dans «&nbsp;Ton courrier&nbsp;».</p></div>}
       {mission && (
         <div>
-          <p className="flex items-baseline justify-between"><b className="font-semibold">Ta mission</b>{mission.reste !== null && <span className="tabular-nums">{minutes(mission.reste)}</span>}</p>
-          <p className="mt-[0.2em] leading-[1.25]">{mission.texte} <b>+{mission.points}</b></p>
-          {(mission.reste === null || mission.refusee) && <p className="mt-[0.2em] text-encre-douce">{mission.reste === null ? "On attend la confirmation." : "Refusée une fois. Insiste."}</p>}
+          <Ligne titre={mission.titre} reste={mission.reste} />
+          <p className="mt-[0.2em]">{mission.texte} {mission.points > 0 && <b>+{mission.points}</b>}</p>
+          {mission.attend ? <p className="mt-[0.2em] text-encre-douce">{mission.temoin ? `${mission.temoin} doit confirmer sur son téléphone.` : "On attend la réponse."}</p> : mission.note && <p className="mt-[0.2em] text-encre-douce">{mission.note}</p>}
         </div>
       )}
-      {points > 0 && (
-        <p className={mission ? "border-t-2 border-papier-ombre pt-[0.5em]" : ""}><b className="font-semibold">{points} points sous pli.</b> Ils s&apos;ajoutent au podium.</p>
-      )}
+      {billet && <p><b className="font-semibold">{billet.titre}</b> {billet.detail}</p>}
+      {points > 0 && <p><b className="font-semibold">{points} points sous pli</b>, pour le podium.</p>}
+    </div>
+  );
+}
+
+/** Une vraie lettre et une lettre vide ont le même papier : seuls les mots changent. */
+export function TexteDeLettre({ lettre }: { lettre: LettreLue }) {
+  return (
+    <div className="space-y-[0.35em] leading-[1.15]">
+      {lettre.titre && <p className="titre text-[1.4em]">{lettre.titre}</p>}
+      <p className={lettre.choix || lettre.titre ? "font-semibold" : ""}>{lettre.texte}</p>
+      {lettre.choix && (["A", "B"] as const).map((c) => (
+        <p key={c} className="flex gap-[0.6em] border-t-2 border-papier-ombre pt-[0.25em]">
+          <b className="titre text-[2em]">{c}</b>
+          <span><b className="block font-semibold">{lettre.choix![c].texte}</b>{lettre.choix![c].effet}</span>
+        </p>
+      ))}
+      {lettre.note && <p className="text-encre-douce">{lettre.note}</p>}
+      {!lettre.choix && <p className="pt-[0.4em] font-semibold">Scelle A ou B au hasard&nbsp;: rien ne change.</p>}
     </div>
   );
 }
@@ -120,12 +147,16 @@ export function TempsLibre() {
           </Liste>
         }
       >
-        <Poche mission={pleine ? { texte: nommer(MISSION.texte, p.joueurs[(moi + 1) % p.joueurs.length], ""), points: 3, reste: Math.max(0, 14 * 60 + 20 - p.t) } : null} points={pleine ? 3 : 0} />
+        <Poche mission={pleine ? { titre: "Ta mission", texte: nommer(MISSION.texte, p.joueurs[(moi + 1) % p.joueurs.length], ""), note: "", attend: false, temoin: null, points: 3, reste: Math.max(0, 14 * 60 + 20 - p.t) } : null} points={pleine ? 3 : 0} />
       </Lettre>
       <p className="pt-[0.5em] text-brume">Garde le doigt pour ouvrir ta poche.</p>
     </Ecran>
   );
 }
+
+const NOMBRES = ["", "Une lettre vient", "Deux lettres viennent", "Trois lettres viennent", "Quatre lettres viennent", "Cinq lettres viennent"];
+/** Combien, jamais pour qui. */
+export const arrivee = (p: Partie) => `${NOMBRES[p.vrai?.vue.vague?.nombre ?? 1]} d'arriver.`;
 
 export function EnveloppeArrivee() {
   const p = usePartie();
@@ -140,7 +171,7 @@ export function EnveloppeArrivee() {
   return (
     <Ecran action={<Sceller onScelle={() => p.repondre("env-arrivee", moi, "ouverte")}>Ouvrir l&apos;enveloppe</Sceller>}>
       <Centre>
-        <Consigne aide="Peut-être pour toi. Peut-être pas.">Une enveloppe vient d&apos;arriver.</Consigne>
+        <Consigne aide="Peut-être pour toi. Peut-être pas.">{arrivee(p)}</Consigne>
         <GrandeEnveloppe />
       </Centre>
     </Ecran>
@@ -159,7 +190,7 @@ export function GrandeEnveloppe({ taille = "14em", cachet }: { taille?: string; 
 }
 
 /** Ma lettre, vraie ou vide. */
-function maLettre(p: Partie, moi: number): NonNullable<NonNullable<Vue["vague"]>["lettre"]> {
+function maLettre(p: Partie, moi: number): LettreLue {
   if (p.vrai) return p.vrai.vue.vague?.lettre ?? { texte: "" };
   if (moi !== DESTINATAIRE) return { texte: AMBIANCE[moi % AMBIANCE.length] };
   const l = enveloppeDuSoir(p.pire);
@@ -178,7 +209,7 @@ export function EnveloppeOuverte() {
       <Ecran>
         <Centre>
           <CachetPose taille={96} className="clac" />
-          <Consigne aide={p.vrai?.vue.attente ? "La suite commence juste après." : "Garde ton air innocent."}>C&apos;est scellé.</Consigne>
+          <Consigne aide={p.vrai?.vue.vague?.suspens ? "Il te reste à décider, dans « Ton courrier »." : p.vrai?.vue.attente ? "La suite commence juste après." : "Garde ton air innocent."}>C&apos;est scellé.</Consigne>
           <Attente phase="env-lettre" verbe="ont fini" />
         </Centre>
       </Ecran>
@@ -186,22 +217,7 @@ export function EnveloppeOuverte() {
   return (
     <Ecran action={<Tuiles hauteur="5.4em" choix={[{ valeur: "A", mot: "A" }, { valeur: "B", mot: "B" }]} onChoix={(v) => p.repondre("env-lettre", moi, v)} />}>
       <Lettre className="flex-1" repos={<Consigne aide="Garde le doigt sur la lettre pour la lire.">Lis, puis scelle A ou B.</Consigne>}>
-        {lettre.choix ? (
-          <div className="space-y-[0.35em] leading-[1.15]">
-            <p className="font-semibold">{lettre.texte}</p>
-            {(["A", "B"] as const).map((c) => (
-              <p key={c} className="flex gap-[0.6em] border-t-2 border-papier-ombre pt-[0.25em]">
-                <b className="titre text-[2em]">{c}</b>
-                <span><b className="block font-semibold">{lettre.choix![c].texte}</b>{lettre.choix![c].effet}</span>
-              </p>
-            ))}
-          </div>
-        ) : (
-          <div className="space-y-[0.8em]">
-            <p>{lettre.texte}</p>
-            <p className="font-semibold">Scelle A ou B au hasard&nbsp;: rien ne change.</p>
-          </div>
-        )}
+        <TexteDeLettre lettre={lettre} />
       </Lettre>
     </Ecran>
   );
@@ -234,11 +250,11 @@ export function Temoin() {
   const v = usePartie().vrai!;
   // L'écran qui s'efface est encore dessiné après la réponse.
   if (!v.vue.temoin) return null;
-  const { mission, question } = v.vue.temoin;
+  const { mission, question, aide } = v.vue.temoin;
   const dire = (oui: boolean) => () => v.agir({ type: "temoin", mission, oui });
   return (
     <Ecran titre="On te demande">
-      <Centre><Consigne aide="Quelqu'un avait parié là-dessus. Réponds franchement.">{question}</Consigne></Centre>
+      <Centre><Consigne aide={aide}>{question}</Consigne></Centre>
       <div className="space-y-[16px]">
         <Pli onScelle={dire(true)}>Oui, c&apos;est vrai</Pli>
         <Pli onScelle={dire(false)}>Non, pas du tout</Pli>

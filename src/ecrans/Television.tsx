@@ -13,7 +13,7 @@ import { Affiche } from "./Affiche";
 import { PodiumArrive } from "./Guichet";
 import { calendrier, Marches, momentEnCours } from "./Podium";
 import { DuelSynchrone } from "./Revelation";
-import { annonce, annonceEnCours, GrandeEnveloppe, presents } from "./Soiree";
+import { annonce, annonceEnCours, arrivee, GrandeEnveloppe, presents } from "./Soiree";
 import { familleIndice, regleEnCours, suspectEnCours } from "./TrouveLaRegle";
 
 function Cadre({ children, titre, sansChrono = false }: { children: ReactNode; titre?: string; sansChrono?: boolean }) {
@@ -127,7 +127,7 @@ function vue(p: ReturnType<typeof usePartie>): ReactNode {
     case "accueil": case "prenom": case "salon": return <Porte />;
     case "libre": return <Libre />;
     case "env-arrivee":
-      return <Cadre sansChrono><Centre><GrandeEnveloppe taille="13em" cachet={<CachetPose />} /><Titre>Une enveloppe vient d&apos;arriver.</Titre><Aide>Tout le monde regarde son téléphone.</Aide></Centre></Cadre>;
+      return <Cadre sansChrono><Centre><GrandeEnveloppe taille="13em" cachet={<CachetPose />} /><Titre>{arrivee(p)}</Titre><Aide>Tout le monde regarde son téléphone.</Aide></Centre></Cadre>;
     case "env-lettre":
       return <Cadre sansChrono={p.vrai !== undefined}><Centre><Titre>Chacun lit sa lettre.</Titre><div className="text-[1.7em]"><Attente phase={id} verbe="ont fini" /></div></Centre></Cadre>;
     case "env-annonce": {

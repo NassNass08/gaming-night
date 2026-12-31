@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { AMBIANCE, annonceDe, enveloppe, ENVELOPPES, TEMOIN, type Cible } from "./contenu";
-import { appliquer, CIBLES, CONDITIONS, distribuer, DUREE_ANNONCE, fermer, LECTURE, OUVERTURE, payerDifferes, PREVENIR, RETOUR } from "./enveloppes";
-import { actifs, agir as agirVraiment, avancer, coeursPurs, DUREES, echeance, etatInitial, GRACE, instant, LETTRE, mancheEnCours, MINUIT, Refus, SOUS_PLI, sousPli, tempsLibre, total, VOEUX, VOTE, type AB, type Action, type Pli, type Soiree } from "./moteur";
+import { AMBIANCE, annonceDe, annoncePacte, decrirePacte, enveloppe, ENVELOPPES, ligneDePacte, tailleDe, TEMOIN, type Cible, type Lettre } from "./contenu";
+import { appliquer, CIBLES, CONDITIONS, distribuer, DUREE_ANNONCE, essaisDe, fermer, LECTURE, lettresRestantes, OUVERTURE, PACTE, payerDifferes, perdable, PREVENIR, REPONSE, RETOUR } from "./enveloppes";
+import { actifs, agir as agirVraiment, avancer, coeursPurs, completer, DUREES, echeance, etatInitial, GRACE, instant, LETTRE, mancheEnCours, MINUIT, Refus, SOUS_PLI, sousPli, tempsLibre, total, VOEUX, VOTE, type AB, type Action, type Pli, type Soiree } from "./moteur";
 import { hasard } from "./tirage";
 import { vuePour } from "./vue";
 
@@ -35,20 +35,39 @@ function classee(points = [10, 9, 8, 7, 6, 5, 4, 3]) {
 }
 function poser(s: Soiree, pli: Pli, choix: AB, t = H20 + 1000) {
   s.etat.courrier.n = 1;
-  s.etat.courrier.vague = { n: 1, debut: t, fin: t + OUVERTURE, plis: [pli], table: actifs(s), ouvertes: { [pli.siege]: t }, choix: { [pli.siege]: choix } };
+  s.etat.courrier.vague = { n: 1, debut: t, fin: t + OUVERTURE, plis: [pli], table: actifs(s), ouvertes: { [pli.siege]: t }, choix: { [pli.siege]: choix }, suspens: [] };
   return fermer(s, t);
+}
+const SOLO = ENVELOPPES.filter((l) => tailleDe(l) === 1);
+const PACTES = ENVELOPPES.filter((l) => l.groupe);
+/** Une lettre liée pour ces sièges, comme si la vague venait de s'ouvrir. */
+function lier(s: Soiree, id: string, sieges: number[], x: number | null = null, y: number | null = null, t = H20 + 1000) {
+  const l = enveloppe(id);
+  const plis = sieges.map((siege, i): Pli => ({ id, siege, x, y, ...(l.duel ? { camp: i ? "B" : "A" } : {}), ...(l.equipe?.saboteur && !i ? { saboteur: true } : {}) }));
+  s.etat.courrier.n = 1;
+  s.etat.courrier.vague = { n: 1, debut: t, fin: t + OUVERTURE, plis, table: actifs(s), ouvertes: {}, choix: {}, suspens: [] };
+  s.etat.courrier.mode = "pause";
+  return t;
+}
+/** Tout le monde ouvre et scelle ; `voix` : le choix de chacun, B sinon. */
+function sceller(s: Soiree, t: number, voix: Partial<Record<number, AB>> = {}) {
+  for (const j of actifs(s)) { agir(s, j, { type: "decacheter", vague: 1 }, t); agir(s, j, { type: "sceller", vague: 1, valeur: voix[j] ?? "B" }, t + 100); }
 }
 const gagnes = (s: Soiree) => actifs(s).map((j) => s.points.filter((l) => l.siege === j && l.motif !== "Correction").reduce((a, l) => a + l.points, 0));
 
-test("chaque cible et chaque condition du contenu a sa fonction, chaque mission sa question", () => {
+test("le contenu est entier : 76 lettres, et chacune a de quoi se jouer", () => {
+  const nombre = (type: string) => ENVELOPPES.filter((l) => l.type === type).length;
+  expect([ENVELOPPES.length, nombre("mission"), nombre("dilemme"), nombre("trahison"), nombre("groupe"), nombre("equipe"), nombre("duel")]).toEqual([76, 38, 13, 5, 9, 5, 6]);
   for (const l of ENVELOPPES) {
-    if (l.condition) expect(CONDITIONS[l.condition], l.condition).toBeTypeOf("function");
+    if (l.condition && !l.groupe) expect(CONDITIONS[l.condition], l.condition).toBeTypeOf("function");
     for (const o of [l.A, l.B]) {
       for (const e of [...o.effets, ...(o.hasard?.effets ?? []), ...(o.differe?.effets ?? []), ...(o.mission?.reussite ?? [])]) expect(CIBLES[e.cible], e.cible).toBeTypeOf("function");
       if (o.mission) expect(TEMOIN[l.id], l.id).toBeTruthy();
     }
+    if (l.equipe) expect(TEMOIN[l.id], l.id).toBeTruthy();
   }
   expect(new Set(AMBIANCE).size).toBe(30);
+  expect(lettresRestantes([])).toBe(81);
 });
 
 test("les conditions", () => {
@@ -57,15 +76,18 @@ test("les conditions", () => {
   expect([ok("moi n'est pas premier", 1), ok("moi n'est pas premier", 2)]).toEqual([false, true]);
   expect([ok("moi n'est pas dernier", 8), ok("moi n'est pas dernier", 7)]).toEqual([false, true]);
   expect([5, 6, 7, 8].map((j) => ok("moi n'est pas dans les trois derniers", j))).toEqual([true, false, false, false]);
+  expect([3, 4].map((j) => ok("moi n'est pas dans les trois premiers", j))).toEqual([false, true]);
+  s.etat.courrier.pertes = [{ siege: 2, points: 1, par: [3] }];
+  expect([1, 2].map((j) => ok("moi a perdu des points par une enveloppe", j))).toEqual([false, true]);
   expect([ok("avant 23 h 30", 1, MINUIT - 31 * MIN), ok("avant 23 h 30", 1, MINUIT - 30 * MIN)]).toEqual([true, false]);
   // Tous à égalité : tout le monde est premier et dernier.
   const egaux = classee([]);
   expect(CONDITIONS["moi n'est pas premier"](egaux, 3, H20) || CONDITIONS["moi n'est pas dernier"](egaux, 3, H20)).toBe(false);
 });
 
-describe("chaque enveloppe, pour J4, avec J5 et J6 dans le texte", () => {
-  const vises: Record<Exclude<Cible, "hasard">, number[]> = { moi: [4], autres: [1, 2, 3, 5, 6, 7, 8], premier: [1], dernier: [8], trois_derniers: [6, 7, 8], tous: [1, 2, 3, 4, 5, 6, 7, 8], X: [5], Y: [6] };
-  test.each(ENVELOPPES.flatMap((l) => (["A", "B"] as const).map((c) => [l.id, c] as const)))("%s, %s", (id, c) => {
+describe("chaque lettre pour une personne, pour J4, avec J5 et J6 dans le texte", () => {
+  const vises: Record<Exclude<Cible, "hasard">, number[]> = { moi: [4], autres: [1, 2, 3, 5, 6, 7, 8], premier: [1], dernier: [8], trois_premiers: [1, 2, 3], trois_derniers: [6, 7, 8], tous: [1, 2, 3, 4, 5, 6, 7, 8], X: [5], Y: [6] };
+  test.each(SOLO.flatMap((l) => (["A", "B"] as const).map((c) => [l.id, c] as const)))("%s, %s", (id, c) => {
     const s = classee();
     const pli = { id, siege: 4, x: 5, y: 6 };
     const lettre = enveloppe(id);
@@ -75,7 +97,7 @@ describe("chaque enveloppe, pour J4, avec J5 et J6 dans le texte", () => {
     const dit = annonces[0].titre + annonces[0].detail;
     expect(dit).not.toMatch(/[{}]|undefined/);
     // Le destinataire n'est nommé que si sa lettre le prévoyait.
-    expect(dit.includes("J4")).toBe(lettre.revelerSi === c);
+    expect(dit.includes("J4")).toBe(lettre.revelerSi === c || o.annonceSuspects !== undefined);
     if (o.differe) {
       expect(gagnes(s)).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
       expect(payerDifferes(s)).toBe(true);
@@ -83,8 +105,14 @@ describe("chaque enveloppe, pour J4, avec J5 et J6 dans le texte", () => {
     if (o.mission) {
       expect(gagnes(s)).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
       expect(s.etat.courrier.missions[0].fin).toBe(tempsLibre(s.etat, H20 + 1000) + 20 * MIN);
+      expect(s.joueurs.every((j) => vuePour(s, j.siege).temoin === null)).toBe(true);
       agir(s, 4, { type: "mission" }, H20 + 2000);
-      agir(s, 5, { type: "temoin", mission: id, oui: true }, H20 + 3000);
+      const { juge } = s.etat.courrier.missions[0];
+      if (lettre.validateur === "temoin") expect(vuePour(s, juge!).temoin!.question).toMatch(/^[^{}]*J4[^{}]*$|^[^{}]*$/);
+      else expect([juge, JSON.stringify(vuePour(s, 5).temoin).includes("J4")]).toEqual([5, false]);
+      expect(juge).not.toBe(4);
+      expect(vuePour(s, juge!).temoin!.question).not.toMatch(/[{}]|undefined/);
+      agir(s, juge!, { type: "temoin", mission: id, oui: true }, H20 + 3000);
       expect(s.etat.courrier.missions).toEqual([]);
     }
     const attendu = Array(8).fill(0);
@@ -118,13 +146,36 @@ test("pile ou face tombe des deux côtés, à peu près une fois sur deux", () =
   expect(gagne).toBeLessThan(250);
 });
 
-test("on ne perd des points par une enveloppe qu'une fois, et jamais sous 0", () => {
+test("les lettres prennent au plus 2 fois et 4 points à quelqu'un, et jamais sous 0", () => {
   const s = classee([10, 1]);
-  appliquer(s, { id: "E04", siege: 3, x: 2, y: null }, enveloppe("E04").A.effets, true);
-  expect([total(s, 2), total(s, 3)]).toEqual([0, 2]);
-  s.points.push({ siege: 2, points: 5, motif: "Correction" });
-  appliquer(s, { id: "E04", siege: 3, x: 2, y: null }, enveloppe("E04").A.effets, true);
-  expect(total(s, 2)).toBe(5);
+  const voler = (x: number) => appliquer(s, { id: "E04", siege: 3, x, y: null }, enveloppe("E04").A.effets, true);
+  voler(2);
+  // Le gain du voleur ne change pas.
+  expect([total(s, 2), total(s, 3), perdable(s, 2)]).toEqual([0, 2, 3]);
+  s.points.push({ siege: 2, points: 9, motif: "Correction" });
+  voler(2);
+  expect([total(s, 2), perdable(s, 2)]).toEqual([7, 0]);
+  voler(2);
+  expect(total(s, 2)).toBe(7);
+  // La troisième mort du premier : 3 points d'un coup, puis un seul.
+  s.etat.courrier.pertes = [{ siege: 1, points: 3, par: [3] }];
+  voler(1);
+  expect(total(s, 1)).toBe(9);
+});
+
+test("« Dis-moi son nom » : le dernier voleur, pour la victime seule", () => {
+  const s = classee();
+  poser(s, { id: "E31", siege: 6, x: 4, y: null }, "A");
+  poser(s, { id: "E31", siege: 7, x: 4, y: null }, "A");
+  poser(s, { id: "E35", siege: 4, x: null, y: null }, "A");
+  expect(vuePour(s, 4).poche.billets[0].titre).toBe("J7.");
+  for (const j of [null, 1, 2, 3, 5, 6, 7, 8]) expect(JSON.stringify([vuePour(s, j).poche, vuePour(s, j).annonce])).not.toContain("J7.");
+});
+
+test("deux suspects : les deux noms, dans les deux ordres", () => {
+  const dits = new Set<string>();
+  for (let g = 0; g < 30; g++) { const s = classee(); s.etat.graine = `s${g}`; dits.add(poser(s, { id: "E32", siege: 4, x: 5, y: 6 }, "A")[0].detail); }
+  expect([...dits].sort()).toEqual(["C'est J4 ou J6.", "C'est J6 ou J4."]);
 });
 
 test("à égalité en tête, le voleur ne se vole jamais lui-même", () => {
@@ -148,34 +199,39 @@ describe("une vague", () => {
     const t = jusqua(s, (x) => vague(x) !== null) + PREVENIR;
     return { s, t, v: vague(s)! };
   }
+  /** La première vague dont les lettres ne sont pas liées. */
+  function separees() {
+    for (let g = 0; ; g++) { const o = ouverte(8, `sep${g}`); if (o.v.plis.every((p) => tailleDe(enveloppe(p.id)) === 1)) return o; }
+  }
 
-  test("elle tombe entre 5 et 8 min, avec une ou deux lettres, et prévient 5 s avant", () => {
+  test("la première tombe après 8 min, les suivantes toutes les 6 à 15 min, avec une à cinq lettres", () => {
     const tailles = new Set<number>();
     for (let g = 0; g < 60; g++) {
-      const { v, t } = ouverte(10, `r${g}`);
+      const { s, v, t } = ouverte(10, `r${g}`);
       tailles.add(v.plis.length);
-      expect(t - PREVENIR - H20).toBeGreaterThanOrEqual(5 * MIN);
-      expect(t - PREVENIR - H20).toBeLessThanOrEqual(8 * MIN);
+      expect(t - PREVENIR - H20).toBe(8 * MIN);
+      const attente = s.etat.courrier.prochaine! - 8 * MIN;
+      expect(attente).toBeGreaterThanOrEqual(6 * MIN);
+      expect(attente).toBeLessThanOrEqual(15 * MIN);
       expect(v.debut).toBe(t);
       expect(new Set(v.plis.map((p) => p.siege)).size).toBe(v.plis.length);
     }
-    expect([...tailles].sort()).toEqual([1, 2]);
+    expect([...tailles].sort()).toEqual([1, 2, 3, 4, 5]);
   });
 
-  test("moins souvent : 10 à 16 min, une seule lettre ; pause : plus rien ; reprise : ça repart", () => {
+  test("moins souvent : deux fois moins ; pause : plus rien ; reprise : ça repart", () => {
     for (let g = 0; g < 30; g++) {
       const s = soiree(10, `m${g}`);
       agir(s, 1, { type: "courrier", mode: "rare" }, H20);
       const t = jusqua(s, (x) => vague(x) !== null) - H20;
-      expect(t).toBeGreaterThanOrEqual(10 * MIN);
-      expect(t).toBeLessThanOrEqual(16 * MIN);
-      expect(vague(s)!.plis).toHaveLength(1);
+      expect(t).toBe(16 * MIN);
+      expect(s.etat.courrier.prochaine! - t).toBeGreaterThanOrEqual(12 * MIN);
     }
     const s = soiree(10);
     agir(s, 1, { type: "courrier", mode: "pause" }, H20);
     expect(echeance(s.etat)).toBe(MINUIT - 10 * MIN);
     agir(s, 1, { type: "courrier", mode: "normal" }, H20 + 60 * MIN);
-    expect(echeance(s.etat)!).toBeLessThanOrEqual(H20 + 68 * MIN);
+    expect(echeance(s.etat)!).toBeLessThanOrEqual(H20 + 75 * MIN);
     expect(() => agir(s, 2, { type: "enveloppe" }, H20)).toThrow(Refus);
   });
 
@@ -198,20 +254,25 @@ describe("une vague", () => {
   });
 
   test("jamais ouverte : rangée sans pénalité, elle revient à la même personne quand elle est là", () => {
-    const { s, t, v } = ouverte();
+    const { s, t, v } = separees();
     tic(s);
-    expect(s.etat.annonce!.textes[0].titre).toBe("Une lettre est restée fermée.");
+    // Une seule annonce, quel que soit le nombre de lettres.
+    expect(s.etat.annonce!.textes).toEqual([{ titre: v.plis.length > 1 ? expect.stringMatching(/lettres sont restées fermées\.$/) : "Une lettre est restée fermée.", detail: "Le facteur repassera." }]);
     expect(s.points).toEqual([]);
     const { rangees } = s.etat.courrier;
     expect(rangees.map((r) => r.id)).toEqual(v.plis.map((p) => p.id));
     // Pas revenu : elle attend. Revenu : elle repart en premier.
     const { siege, id } = rangees[0];
+    // Jamais deux vagues de suite pour la même personne.
+    s.joueurs.forEach((j) => (j.vu = t + 9 * MIN));
+    expect(distribuer(structuredClone(s), t + 10 * MIN, 5).map((p) => p.siege)).not.toContain(siege);
+    s.etat.courrier.derniers = [];
     s.joueurs.forEach((j) => (j.vu = t + 10 * MIN));
     s.joueurs.find((j) => j.siege === siege)!.vu = t;
     const sans = structuredClone(s);
     expect(distribuer(sans, t + 10 * MIN, 2).map((p) => p.siege)).not.toContain(siege);
     s.joueurs.find((j) => j.siege === siege)!.vu = t + 9 * MIN;
-    expect(distribuer(s, t + 10 * MIN, 2)[0]).toMatchObject({ siege, id });
+    expect(distribuer(s, t + 10 * MIN, 2).find((p) => p.siege === siege)).toMatchObject({ siege, id });
   });
 
   test("tout le monde a fini : l'annonce n'attend pas les 3 min, et le choix ne se change plus", () => {
@@ -234,7 +295,7 @@ describe("une vague", () => {
   });
 
   test("un jeu lancé pendant une lecture attend la réponse, 45 s au plus ; les enveloppes fermées sont rangées", () => {
-    const { s, t, v } = ouverte();
+    const { s, t, v } = separees();
     const [lecteur] = v.plis;
     agir(s, lecteur.siege, { type: "decacheter", vague: v.n }, t + 1000);
     agir(s, 1, { type: "lancer", jeu: "pov" }, t + 2000);
@@ -267,12 +328,32 @@ describe("les missions", () => {
     // Quelqu'un d'autre ne peut pas confirmer à sa place.
     agir(s, 6, { type: "temoin", mission: "E13", oui: true }, H20 + 5 * MIN);
     expect(sousPli(s, 4)).toBe(0);
-    // Refusée : le chrono repart où il en était.
-    agir(s, 5, { type: "temoin", mission: "E13", oui: false }, H20 + 9 * MIN);
-    expect(s.etat.courrier.missions[0]).toMatchObject({ refusee: true, reste: null, fin: 24 * MIN + 1000 });
-    agir(s, 4, { type: "mission" }, H20 + 10 * MIN);
     agir(s, 5, { type: "temoin", mission: "E13", oui: true }, H20 + 10 * MIN);
     expect(sousPli(s, 4)).toBe(3);
+  });
+  test("refusée : 0 point, et elle est perdue", () => {
+    const s = avec();
+    agir(s, 4, { type: "mission" }, H20 + 5 * MIN);
+    agir(s, 5, { type: "temoin", mission: "E13", oui: false }, H20 + 6 * MIN);
+    expect([sousPli(s, 4), s.etat.courrier.missions]).toEqual([0, []]);
+    expect(vuePour(s, 4).poche.billets[0].titre).toBe("Mission ratée.");
+  });
+  test("un témoin tiré au sort, qui passe la main s'il dort 2 min ; jamais le joueur lui-même", () => {
+    for (let g = 0; g < 30; g++) {
+      const s = classee();
+      s.etat.graine = `t${g}`;
+      s.etat.courrier.mode = "pause";
+      poser(s, { id: "E44", siege: 4, x: null, y: null }, "A");
+      expect(s.joueurs.every((j) => !vuePour(s, j.siege).temoin)).toBe(true);
+      agir(s, 4, { type: "mission" }, H20 + 5 * MIN);
+      const { juge } = s.etat.courrier.missions[0];
+      expect(juge).not.toBe(4);
+      expect(vuePour(s, 4).poche.mission!.temoin).toBe(`J${juge}`);
+      expect(tic(s)).toBe(H20 + 5 * MIN + REPONSE);
+      expect([4, juge]).not.toContain(s.etat.courrier.missions[0].juge);
+      agir(s, juge!, { type: "temoin", mission: "E44", oui: true }, H20 + 8 * MIN);
+      expect(sousPli(s, 4)).toBe(0);
+    }
   });
   test("20 min de temps libre : le chrono gèle pendant un jeu", () => {
     const s = avec();
@@ -436,27 +517,252 @@ describe("minuit", () => {
 
 test("fuite : changer le destinataire ne change rien à ce que reçoivent les autres", () => {
   let compares = 0;
-  for (let g = 0; g < 150; g++) {
+  const familles = new Set<string>();
+  for (let g = 0; g < 400; g++) {
     const s = classee([10, 9, 8, 7, 6, 5, 4, 3]);
     s.etat.graine = `f${g}`;
     agir(s, 1, { type: "enveloppe" }, H20 + 1000);
+    s.etat.courrier.mode = "pause";
     const v = vague(s)!;
     const vrai = v.plis[0];
-    const faux = actifs(s).find((j) => j !== vrai.siege && ![vrai.x, vrai.y, ...v.plis.map((p) => p.siege)].includes(j) && (!enveloppe(vrai.id).condition || CONDITIONS[enveloppe(vrai.id).condition!](s, j, H20)))!;
-    for (const j of actifs(s)) { agir(s, j, { type: "decacheter", vague: v.n }, v.debut); agir(s, j, { type: "sceller", vague: v.n, valeur: enveloppe(vrai.id).revelerSi === "A" ? "B" : "A" }, v.debut + 1); }
+    const l = enveloppe(vrai.id);
+    const faux = actifs(s).find((j) => ![vrai.x, vrai.y, ...v.plis.map((p) => p.siege)].includes(j) && (!l.condition || l.groupe || CONDITIONS[l.condition](s, j, H20)));
+    // Le hasard peut tomber sur l'un des deux : le tirage change, pas le secret.
+    if (!faux || vrai.id === "E30") continue;
+    familles.add(l.type);
+    // Les choix qui nomment quelqu'un sont prévus par la lettre : on prend l'autre.
+    const valeur = l.groupe || l.revelerSi === "A" || l.A.annonceSuspects ? "B" : "A";
+    for (const j of actifs(s)) { agir(s, j, { type: "decacheter", vague: v.n }, v.debut); agir(s, j, { type: "sceller", vague: v.n, valeur: j === vrai.siege || j === faux || l.groupe ? valeur : "B" }, v.debut + 1); }
     const s2 = structuredClone(s);
     vague(s2)!.plis[0].siege = faux;
-    const temoins = [null, ...actifs(s).filter((j) => ![vrai.siege, faux].includes(j))];
-    const comparer = () => { for (const j of temoins) { expect(vuePour(s2, j), `${vrai.id} vu par ${j}`).toEqual(vuePour(s, j)); compares++; } };
-    comparer();
-    // Le hasard peut tomber sur l'un des deux : le tirage change, pas le secret.
-    if (vrai.id === "E30") continue;
-    for (const x of [s, s2]) avancer(x, echeance(x.etat)!);
-    comparer();
-    for (const x of [s, s2]) avancer(x, echeance(x.etat)!);
-    comparer();
+    const temoins = [null, ...actifs(s).filter((j) => ![faux, ...v.plis.map((p) => p.siege)].includes(j))];
+    // Jusqu'au dénouement des pactes, des équipes et des duels.
+    for (let i = 0; i < 8; i++) {
+      for (const j of temoins) { expect(vuePour(s2, j), `${vrai.id} vu par ${j}, étape ${i}`).toEqual(vuePour(s, j)); compares++; }
+      const t = echeance(s.etat)!;
+      expect(echeance(s2.etat)).toBe(t);
+      if (t > H20 + 60 * MIN) break;
+      for (const x of [s, s2]) avancer(x, t);
+    }
   }
-  expect(compares).toBeGreaterThan(2000);
+  expect([...familles].sort()).toEqual(["dilemme", "duel", "equipe", "groupe", "mission", "trahison"]);
+  expect(compares).toBeGreaterThan(5000);
+});
+
+describe("les pactes", () => {
+  test.each(PACTES.flatMap((l) => Array.from({ length: l.groupe!.taille + 1 }, (_, n) => [l.id, n] as const)))("%s avec %i traîtres suit son barème", (id, n) => {
+    const s = classee();
+    const l = enveloppe(id);
+    const sieges = [2, 3, 4, 5, 6].slice(0, l.groupe!.taille);
+    const x = JSON.stringify(l).includes("{X}") ? 8 : l.cible ? 1 : null;
+    const t = lier(s, id, sieges, x);
+    sceller(s, t, Object.fromEntries(sieges.map((j, i) => [j, i < n ? "A" : "B"])));
+    tic(s);
+    // Tout le monde a répondu : le résultat tombe tout de suite.
+    expect(tic(s)).toBe(t + 1300);
+    const [cle, ligne] = ligneDePacte(id, n);
+    expect(cle === String(n) || (cle.endsWith("+") && n >= parseInt(cle))).toBe(true);
+    expect(sieges.map((j) => sousPli(s, j))).toEqual(sieges.map((_, i) => (i < n ? ligne.traitre : ligne.loyal)));
+    expect(x === null ? 0 : total(s, x) - (x === 1 ? 10 : 3)).toBe(ligne.cible ?? 0);
+    const dit = JSON.stringify(s.etat.annonce!.textes);
+    expect(dit).not.toMatch(/[{]\w[}]|undefined/);
+    // Seuls les noms prévus par la lettre sortent.
+    const nommes = ligne.reveler === "tous" ? sieges : ligne.reveler === "loyaux" ? sieges.slice(n) : [];
+    expect(sieges.filter((j) => dit.includes(`J${j}`))).toEqual(nommes);
+    if (ligne.reveler === "loyaux_a_X") expect(vuePour(s, x).poche.billets[0].detail).toBe("J3 et J4 en faisaient partie.");
+    expect(s.etat.courrier.pactes).toEqual([]);
+  });
+
+  test("on peut aller négocier : 5 min depuis l'arrivée, sans que les autres le voient", () => {
+    const s = classee();
+    const t = lier(s, "G01", [2, 3]);
+    for (const j of actifs(s)) agir(s, j, { type: "decacheter", vague: 1 }, t);
+    for (const j of actifs(s)) if (j > 3) agir(s, j, { type: "sceller", vague: 1, valeur: "A" }, t + 100);
+    agir(s, 2, { type: "sceller", vague: 1, valeur: "A" }, t + 100);
+    tic(s);
+    // Lecture finie : pour tous les autres, J3 a répondu.
+    expect(vuePour(s, 5).vague!.repondu).toHaveLength(8);
+    expect([vuePour(s, 3).vague!.suspens, vuePour(s, 5).vague!.suspens]).toEqual([true, false]);
+    tic(s);
+    expect(vague(s)).toBeNull();
+    expect([vuePour(s, 2).poche.pacte, vuePour(s, 5).poche.pacte]).toEqual([null, null]);
+    expect(vuePour(s, 3).poche.pacte).toMatchObject({ id: "G01", fin: t + PACTE });
+    expect(() => agir(s, 5, { type: "trancher", pacte: "G01", valeur: "A" }, t + 60_000)).toThrow(Refus);
+    tic(s);
+    const s2 = structuredClone(s);
+    agir(s, 3, { type: "trancher", pacte: "G01", valeur: "A" }, t + 90_000);
+    agir(s, 3, { type: "trancher", pacte: "G01", valeur: "B" }, t + 90_001);
+    expect(tic(s)).toBe(t + 90_000);
+    expect([sousPli(s, 2), sousPli(s, 3)]).toEqual([0, 0]);
+    // Sans réponse : loyal.
+    expect(tic(s2)).toBe(t + PACTE);
+    expect([sousPli(s2, 2), sousPli(s2, 3)]).toEqual([5, 0]);
+  });
+
+  test("un jeu gèle le pacte ; un membre qui s'en va compte comme loyal ; fermer la soirée le dénoue", () => {
+    const s = classee();
+    const t = lier(s, "G02", [2, 3, 4]);
+    jusqua(s, (x) => !vague(x) && !x.etat.annonce);
+    const t1 = t + OUVERTURE + DUREE_ANNONCE;
+    expect(s.etat.courrier.rangees).toEqual([]);
+    agir(s, 1, { type: "lancer", jeu: "pov" }, t1);
+    expect(() => agir(s, 3, { type: "trancher", pacte: "G02", valeur: "A" }, t1 + 10)).toThrow(Refus);
+    const retour = jusqua(s, (x) => x.etat.etape === "libre");
+    agir(s, 3, { type: "trancher", pacte: "G02", valeur: "A" }, retour);
+    agir(s, 1, { type: "retirer", siege: 4 }, retour);
+    expect(vuePour(s, 2).poche.pacte!.fin! - retour).toBe(t + PACTE - t1);
+    agir(s, 1, { type: "clore" }, retour + 10);
+    expect([sousPli(s, 2), sousPli(s, 3), sousPli(s, 4)]).toEqual([0, 6, 0]);
+  });
+
+  test("chaque issue a son annonce, et l'effet se lit sans dire qui trahit", () => {
+    for (const l of PACTES) {
+      for (const cle of Object.keys(l.groupe!.bareme)) expect(annoncePacte(l.id, cle, { N: "Léa B.", X: "Tom" }).titre).toMatch(/\.$/);
+      for (const c of ["A", "B"] as const) expect(decrirePacte(l, c)).not.toMatch(/undefined|traître/);
+    }
+    expect(decrirePacte(enveloppe("G06"), "A").replaceAll("\u00a0", " ")).toBe("Seul en A : +5. Deux en A : +2. Sinon : 0");
+    expect(decrirePacte(enveloppe("G01"), "B").replaceAll("\u00a0", " ")).toBe("Personne en A : +3. Sinon : 0");
+  });
+});
+
+describe("les équipes", () => {
+  const lancer = (id: string) => { const s = classee(); const n = tailleDe(enveloppe(id)); const t = lier(s, id, [2, 3, 4, 5, 6].slice(0, n), id === "Q02" ? 8 : null); sceller(s, t); tic(s); tic(s); return { s, n, t: t + 9000 }; };
+  test.each(ENVELOPPES.filter((l) => l.equipe).map((l) => l.id))("%s : réussie, ou ratée au bout de 15 min", (id) => {
+    const l = enveloppe(id);
+    for (const reussie of [true, false]) {
+      const { s, n, t } = lancer(id);
+      const sab = l.equipe!.saboteur ? 2 : null;
+      expect(s.etat.courrier.missions[0]).toMatchObject({ genre: "equipe", saboteur: sab });
+      // Le saboteur est seul à le savoir.
+      expect(actifs(s).filter((j) => /c'est toi qui les sabotes/i.test(JSON.stringify(vuePour(s, j))))).toEqual(sab ? [2] : []);
+      if (reussie) {
+        // S'il déclare trop tôt, il ne se passe rien.
+        if (sab) { agir(s, 2, { type: "mission" }, t); expect(s.etat.courrier.missions[0].juge).toBeNull(); }
+        agir(s, 3, { type: "mission" }, t);
+        const { juge } = s.etat.courrier.missions[0];
+        expect(juge === 1 || juge! > n + 1).toBe(true);
+        agir(s, juge!, { type: "temoin", mission: id, oui: true }, t + 1000);
+      } else jusqua(s, (x) => !x.etat.courrier.missions.length);
+      const recus = Array.from({ length: n }, (_, i) => sousPli(s, i + 2));
+      expect(recus).toEqual(recus.map((_, i) => (sab === i + 2 ? (reussie ? 0 : 5) : reussie ? 3 : 0)));
+      expect(JSON.stringify(s.etat.annonce!.textes)).not.toMatch(/J[2-6]|[{]\w/);
+    }
+  });
+  test("un membre s'en va : l'équipe continue, jusqu'à deux", () => {
+    const { s, t } = lancer("Q01");
+    agir(s, 1, { type: "retirer", siege: 2 }, t);
+    expect(s.etat.courrier.missions[0].sieges).toEqual([3, 4]);
+    agir(s, 1, { type: "retirer", siege: 3 }, t);
+    expect(s.etat.courrier.missions).toEqual([]);
+  });
+});
+
+describe("les duels", () => {
+  function duel(id = "D06") { const s = classee(); const t = lier(s, id, [2, 3], 5, id === "D06" ? 6 : null); sceller(s, t); tic(s); tic(s); return s; }
+  test.each(ENVELOPPES.filter((l) => l.duel).map((l) => l.id))("%s : la question tombe après 10 min, et X tranche", (id) => {
+    for (const oui of [true, false]) {
+      const s = duel(id);
+      expect(vuePour(s, 5).temoin).toBeNull();
+      expect(vuePour(s, 2).poche.mission!.texte).not.toBe(vuePour(s, 3).poche.mission!.texte);
+      // Chacun sait qu'il a un adversaire, pas lequel.
+      expect(JSON.stringify(vuePour(s, 2).poche)).not.toContain("J3");
+      expect(() => agir(s, 2, { type: "mission" }, H20 + 5 * MIN)).toThrow(Refus);
+      const t = tic(s);
+      expect(t).toBe(H20 + 2300 + 10 * MIN);
+      expect(vuePour(s, 5).temoin!.question).not.toMatch(/[{}]|undefined/);
+      agir(s, 5, { type: "temoin", mission: id, oui }, t + 1000);
+      expect([sousPli(s, 2), sousPli(s, 3)]).toEqual(oui ? [4, 0] : [0, 4]);
+    }
+  });
+  test("sans réponse en 2 min : personne", () => {
+    const s = duel();
+    const t = tic(s);
+    expect(tic(s)).toBe(t + REPONSE);
+    expect([sousPli(s, 2), sousPli(s, 3), s.etat.courrier.missions]).toEqual([0, 0, []]);
+    expect(vuePour(s, 5).temoin).toBeNull();
+  });
+});
+
+describe("démasquer", () => {
+  const T = H20 + 5 * MIN;
+  const mission = (id = "E13") => { const s = classee(); poser(s, { id, siege: 4, x: 5, y: null }, "A"); return s; };
+  test("juste : mission perdue, 2 points, essai gardé ; un seul essai par personne", () => {
+    const s = mission();
+    agir(s, 2, { type: "accuser", siege: 4 }, T);
+    expect([sousPli(s, 2), s.etat.courrier.missions, essaisDe(s.etat, 2)]).toEqual([2, [], 3]);
+    expect(vuePour(s, 2).demasquer).toEqual({ essais: 3, faites: [{ siege: 4, issue: "juste" }] });
+    expect(vuePour(s, 4).poche.billets[0].titre).toBe("J2 t'a démasqué.");
+    // Personne d'autre n'en sait rien.
+    for (const j of [null, 1, 3, 5, 6, 7, 8]) expect([vuePour(s, j).demasquer.faites, vuePour(s, j).poche.billets, vuePour(s, j).annonce]).toEqual([[], [], null]);
+    expect(() => agir(s, 2, { type: "accuser", siege: 4 }, T)).toThrow(Refus);
+    expect(() => agir(s, 4, { type: "mission" }, T)).toThrow(Refus);
+  });
+  test("faux : l'essai est perdu, l'accusé gagne 1 point ; trois essais pour la soirée", () => {
+    const s = mission();
+    for (const j of [5, 6, 7]) agir(s, 2, { type: "accuser", siege: j }, T);
+    expect([5, 6, 7].map((j) => sousPli(s, j))).toEqual([1, 1, 1]);
+    expect(essaisDe(s.etat, 2)).toBe(0);
+    expect(() => agir(s, 2, { type: "accuser", siege: 4 }, T)).toThrow(Refus);
+    expect(() => agir(s, 3, { type: "accuser", siege: 3 }, T)).toThrow(Refus);
+  });
+  test("au grand jour : essai rendu, aucun point, la mission continue", () => {
+    const s = mission("E47");
+    agir(s, 2, { type: "accuser", siege: 4 }, T);
+    expect([essaisDe(s.etat, 2), sousPli(s, 2), sousPli(s, 4), s.etat.courrier.missions.length]).toEqual([3, 0, 0, 1]);
+  });
+  test("la réussite arrivée la première l'emporte ; pas d'accusation pendant un jeu", () => {
+    const s = mission();
+    agir(s, 4, { type: "mission" }, T);
+    agir(s, 5, { type: "accuser", siege: 4 }, T);
+    expect([sousPli(s, 5), sousPli(s, 4), s.etat.courrier.missions.length]).toEqual([0, 1, 1]);
+    agir(s, 1, { type: "lancer", jeu: "pov" }, T);
+    expect(() => agir(s, 6, { type: "accuser", siege: 4 }, T + 1)).toThrow("Le courrier attend");
+  });
+  test("une équipe ou un duel ne se démasque pas", () => {
+    const s = classee();
+    sceller(s, lier(s, "D01", [2, 3], 5));
+    tic(s);
+    agir(s, 6, { type: "accuser", siege: 2 }, T);
+    expect([essaisDe(s.etat, 6), sousPli(s, 2)]).toEqual([2, 1]);
+  });
+});
+
+test("un lieu fermé par l'hôte ne sert plus", () => {
+  const tirees = new Set<string | undefined>();
+  for (let g = 0; g < 150; g++) {
+    const s = soiree(12, `lieu${g}`);
+    for (const lieu of ["etage", "cuisine", "couloir"] as const) agir(s, 1, { type: "lieu", lieu, ouvert: false }, H20);
+    agir(s, 1, { type: "lieu", lieu: "couloir", ouvert: true }, H20);
+    for (const p of distribuer(s, H20, 5)) tirees.add(enveloppe(p.id).lieu);
+  }
+  expect(tirees.has("etage") || tirees.has("cuisine")).toBe(false);
+  expect(tirees.has("canape")).toBe(true);
+});
+
+test("une soirée commencée avec la version 1 continue", () => {
+  const s = soiree(8);
+  const { n, prochaine } = s.etat.courrier;
+  const ancien = { ...s.etat, courrier: { mode: "rare", n, prochaine, vus: ["E01"], servis: [1], connus: [1], perdants: [], rangees: [], vague: null, missions: [{ id: "E13", siege: 4, x: 5, y: null, fin: 9e6, reste: null, refusee: false }], differes: [{ id: "E09", siege: 3, x: null, y: null, choix: "B" }], record: 3 } };
+  s.etat = completer(ancien as unknown as Soiree["etat"]);
+  expect(s.etat.courrier).toMatchObject({ mode: "rare", prochaine, vus: ["E01"], recus: {}, missions: [], record: 3 });
+  tic(s);
+  expect(vague(s)!.plis.length).toBeGreaterThan(0);
+});
+
+test("une trahison ressert une fois, avec d'autres prénoms ; les autres textes, jamais", () => {
+  for (let g = 0; g < 40; g++) {
+    const s = classee();
+    s.etat.graine = `tr${g}`;
+    const lettres: Pli[] = [];
+    // Seules les trahisons restent.
+    s.etat.courrier.vus = ENVELOPPES.filter((l) => l.type !== "trahison").map((l) => l.id);
+    for (let i = 0; i < 12; i++) { s.etat.courrier.n++; lettres.push(...distribuer(s, H20, 2)); }
+    for (const l of ENVELOPPES.filter((x: Lettre) => x.type === "trahison")) {
+      const noms = lettres.filter((p) => p.id === l.id).flatMap((p) => [p.siege, p.x, p.y].filter((j) => j !== null));
+      expect(lettres.filter((p) => p.id === l.id).length).toBeLessThanOrEqual(2);
+      expect(new Set(noms).size).toBe(noms.length);
+    }
+  }
 });
 
 /** Une vraie soirée, de 20 h à 1 h 30 : téléphones qui dorment, retardataire, départ, jeux n'importe quand. */
@@ -509,9 +815,19 @@ function nuit(n: number, graine: string) {
         else if (!v.choix[j] && alea() < 0.08) agir(s, j, { type: "sceller", vague: v.n, valeur: alea() < 0.5 ? "A" : "B" }, t);
       }
     }
-    if (e.minuit.gele === null && e.etape === "libre") for (const m of [...e.courrier.missions]) {
-      if (m.reste === null && alea() < 1 / 900) agir(s, m.siege, { type: "mission" }, t);
-      else if (m.reste !== null && alea() < 1 / 60) agir(s, m.x!, { type: "temoin", mission: m.id, oui: alea() < 0.7 }, t);
+    if (e.minuit.gele === null && e.etape === "libre") {
+      for (const m of [...e.courrier.missions]) {
+        if (m.juge !== null) { if (alea() < 1 / 60) agir(s, m.juge, { type: "temoin", mission: m.id, oui: alea() < 0.7 }, t); }
+        else if (m.genre !== "duel" && alea() < 1 / 900) agir(s, m.sieges[0], { type: "mission" }, t);
+      }
+      for (const p of [...e.courrier.pactes]) for (const j of p.sieges) if (actifs(s).includes(j) && alea() < 1 / 120) agir(s, j, { type: "trancher", pacte: p.id, valeur: alea() < 0.4 ? "A" : "B" }, t);
+      const [par, sur] = [1, 1].map(() => actifs(s)[Math.floor(alea() * actifs(s).length)]);
+      if (alea() < 1 / 600 && par !== sur && essaisDe(e, par) > 0 && !e.courrier.accusations.some((a) => a.par === par && a.sur === sur)) agir(s, par, { type: "accuser", siege: sur }, t);
+      // Une seule mission par personne, équipes et duels compris ; X n'est visé que par un duel.
+      const pris = e.courrier.missions.flatMap((m) => m.sieges);
+      expect(new Set(pris).size).toBe(pris.length);
+      const vises = e.courrier.missions.filter((m) => m.genre === "duel").map((m) => m.x);
+      expect(new Set(vises).size).toBe(vises.length);
     }
     if (e.minuit.etat === "vote") for (const j of actifs(s)) if (alea() < 0.1) agir(s, j, { type: "voter", valeur: alea() < 0.5 ? "A" : "B" }, t);
     // Entre 23 h 59 et la fin des vœux, rien d'autre n'avance.
@@ -525,8 +841,9 @@ describe.each([10, 13, 15])("une nuit entière à %i joueurs", (n) => {
   test("20 soirées de 20 h à 1 h 30", () => {
     for (let g = 0; g < 20; g++) {
       const { s, vagues, lettres, compte, voeux } = nuit(n, `nuit${n}-${g}`);
-      const textes = lettres.map((l) => l.split(":")[0]);
-      expect(new Set(textes).size).toBe(textes.length);
+      // Une lettre liée, une trahison deux fois : le reste ne sert qu'une fois.
+      for (const l of ENVELOPPES) expect(lettres.filter((x) => x.startsWith(`${l.id}:`)).length).toBeLessThanOrEqual(l.type === "trahison" ? 2 : tailleDe(l));
+      for (const { plis } of vagues) for (const p of plis) for (const cite of [p.x, p.y]) expect(plis.filter((q) => q.id === p.id).map((q) => q.siege)).not.toContain(cite);
       expect(voeux).toBeGreaterThan(60);
       expect(s.etat.manches.length).toBeGreaterThanOrEqual(4);
       expect(s.etat.vote).not.toBeNull();
@@ -535,32 +852,38 @@ describe.each([10, 13, 15])("une nuit entière à %i joueurs", (n) => {
       expect(Math.min(...parts)).toBeGreaterThanOrEqual(1);
       expect(Math.max(...parts) - Math.min(...parts)).toBeLessThanOrEqual(2);
       expect(compte.get(n + 1) ?? 0).toBeGreaterThanOrEqual(1);
-      for (let i = 1; i < vagues.length; i++) expect(vagues[i].t - vagues[i - 1].t).toBeGreaterThanOrEqual(5 * MIN - 1000);
-      for (const v of vagues) expect(v.plis.length).toBeLessThanOrEqual(2);
-      // Une seule perte par personne.
-      for (const j of s.joueurs) expect(s.points.filter((l) => l.siege === j.siege && l.motif === LETTRE && l.points < 0).length).toBeLessThanOrEqual(1);
+      for (let i = 1; i < vagues.length; i++) expect(vagues[i].t - vagues[i - 1].t).toBeGreaterThanOrEqual(6 * MIN - 1000);
+      for (let i = 1; i < vagues.length; i++) expect(vagues[i].plis.filter((p) => vagues[i - 1].plis.some((q) => q.siege === p.siege))).toEqual([]);
+      for (const v of vagues) expect(v.plis.length).toBeLessThanOrEqual(5);
+      // Deux pertes et 4 points au plus par personne.
+      for (const j of s.joueurs) {
+        const pertes = s.points.filter((l) => l.siege === j.siege && l.motif === LETTRE && l.points < 0);
+        expect(pertes.length).toBeLessThanOrEqual(2);
+        expect(pertes.reduce((x, l) => x - l.points, 0)).toBeLessThanOrEqual(4);
+      }
       expect(coeursPurs(s).length).toBeGreaterThanOrEqual(0);
     }
   });
 });
 
-test("après un jeu, le courrier attend au moins une minute", () => {
+test("après un jeu, le courrier attend au moins deux minutes", () => {
   const s = soiree(8);
   s.etat.courrier.prochaine = 10_000;
   agir(s, 1, { type: "lancer", jeu: "pov" }, H20 + 5000);
   const retour = jusqua(s, (x) => x.etat.etape === "libre");
-  expect(echeance(s.etat)).toBe(retour + RETOUR);
+  expect([echeance(s.etat), RETOUR]).toEqual([retour + 2 * MIN, 2 * MIN]);
 });
 
 test("paquet épuisé : plus de vague, et rejouer n'y remet aucun texte déjà lu", () => {
   const s = classee();
-  s.etat.courrier.vus = ENVELOPPES.map((l) => l.id);
-  expect(() => agir(s, 1, { type: "enveloppe" }, H20)).toThrow(Refus);
+  s.etat.courrier.vus = ENVELOPPES.flatMap((l) => (l.type === "trahison" ? [l.id, l.id] : [l.id]));
+  expect(() => agir(structuredClone(s), 1, { type: "enveloppe" }, H20)).toThrow(Refus);
+  expect(tic(s)).toBe(H20 + 8 * MIN);
   expect(s.etat.courrier.prochaine).toBeNull();
   agir(s, 1, { type: "clore" }, H20);
   jusqua(s, (x) => x.etat.etape === "podium" && x.etat.ouvert);
   agir(s, 1, { type: "rejouer" }, H20 + MIN);
-  expect(s.etat.courrier.vus).toHaveLength(30);
+  expect(s.etat.courrier.vus).toHaveLength(81);
 });
 
 test("les annonces nomment les bonnes personnes", () => {

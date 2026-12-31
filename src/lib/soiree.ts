@@ -1,4 +1,5 @@
 // Ce que contient une soirée, et les questions qu'on lui pose. Aucune horloge : l'heure est toujours un argument (ms).
+import type { Lieu } from "./contenu";
 import type { Main } from "./regles";
 import type { ReglagesLoup } from "./loup";
 import type { Paires } from "./tirage";
@@ -24,8 +25,8 @@ export type Manche = Paires & {
   revelees: number;
 };
 
-/** Une lettre distribuée. `x` et `y` : les sièges cités dans son texte. */
-export type Pli = { id: string; siege: number; x: number | null; y: number | null };
+/** Une lettre distribuée. `x` et `y` : les sièges cités dans son texte. Plusieurs plis du même texte forment une lettre liée. */
+export type Pli = { id: string; siege: number; x: number | null; y: number | null; /** Duel : l'ordre reçu. */ camp?: AB; saboteur?: true };
 export type Vague = {
   n: number;
   debut: number;
@@ -38,27 +39,52 @@ export type Vague = {
   /** Par siège : l'heure d'ouverture. */
   ouvertes: Record<number, number>;
   choix: Record<number, AB>;
+  /** Membres d'un pacte dont la lecture est finie sans décision : pour les autres, ils ont répondu comme tout le monde. */
+  suspens: number[];
 };
-/** `fin` se lit sur l'horloge du temps libre. `reste` : le chrono est arrêté, la cible doit confirmer. */
-export type Mission = Pli & { fin: number; reste: number | null; refusee: boolean };
+/** Une mission acceptée, une équipe ou un duel. `fin` et `limite` se lisent sur l'horloge du temps libre. */
+export type Mission = {
+  id: string;
+  genre: "mission" | "equipe" | "duel";
+  /** Duel : d'abord celui qui a reçu A. */
+  sieges: number[];
+  saboteur: number | null;
+  x: number | null;
+  y: number | null;
+  fin: number;
+  /** Celui qui doit confirmer. Tant qu'il réfléchit, le chrono de la mission est arrêté. */
+  juge: number | null;
+  /** Après cette heure, la question passe à quelqu'un d'autre, ou tombe. */
+  limite: number | null;
+};
+export type Pacte = { id: string; sieges: number[]; x: number | null; fin: number; choix: Record<number, AB> };
 export type Courrier = {
   mode: "normal" | "rare" | "pause";
   /** Nombre de vagues déjà parties. */
   n: number;
   /** Prochaine vague, sur l'horloge du temps libre. */
   prochaine: number | null;
-  /** Textes déjà distribués : jamais deux fois le même, même en rejouant. */
+  /** Textes déjà distribués, même en rejouant. Une trahison peut y figurer deux fois. */
   vus: string[];
-  /** Sièges déjà servis dans le tour en cours. */
-  servis: number[];
-  /** Sièges qui ont déjà reçu une lettre dans la soirée : un retardataire passe devant. */
-  connus: number[];
-  /** Sièges qui ont déjà perdu des points par une enveloppe. */
-  perdants: number[];
+  /** Par siège : nombre de lettres reçues dans la soirée. */
+  recus: Record<number, number>;
+  /** Servis par la dernière vague : pas deux fois de suite. */
+  derniers: number[];
+  /** Points perdus par une lettre, et qui les a pris. */
+  pertes: { siege: number; points: number; par: number[] }[];
+  /** Sièges déjà mêlés à chaque trahison : elle ne ressert qu'avec d'autres prénoms. */
+  trahis: Record<string, number[]>;
+  lieuxFermes: Lieu[];
   /** Lettres jamais ouvertes : elles attendent le retour de leur destinataire. */
   rangees: (Pli & { le: number })[];
   vague: Vague | null;
   missions: Mission[];
+  pactes: Pacte[];
+  accusations: { par: number; sur: number; issue: "juste" | "faux" | "rendu" }[];
+  /** Nouvelles pour un seul joueur, dans son courrier. */
+  billets: ({ siege: number } & Annonce)[];
+  /** Ce qui s'est dénoué pendant une vague : annoncé juste après. */
+  aDire: Annonce[];
   /** Lettres dont l'effet tombe à minuit. */
   differes: (Pli & { choix: AB })[];
   /** Le plus gros gain d'une lettre, sans nom. */
@@ -182,7 +208,7 @@ export const FINALE = 5;
 /** Le 31 décembre 2026 à minuit, heure de Paris. */
 export const MINUIT = Date.UTC(2026, 11, 31, 23);
 
-const courrierNeuf = (vus: string[]): Courrier => ({ mode: "normal", n: 0, prochaine: null, vus, servis: [], connus: [], perdants: [], rangees: [], vague: null, missions: [], differes: [], record: 0 });
+export const courrierNeuf = (vus: string[]): Courrier => ({ mode: "normal", n: 0, prochaine: null, vus, recus: {}, derniers: [], pertes: [], trahis: {}, lieuxFermes: [], rangees: [], vague: null, missions: [], pactes: [], accusations: [], billets: [], aDire: [], differes: [], record: 0 });
 /** Tout ce qui repart de zéro quand on rejoue. Les textes déjà lus restent exclus. */
 export const partieNeuve = (vus: string[] = []) => ({ manches: [], parties: [], retour: null, fermeture: 0, coeurTombe: false, vote: null, libre: { cumul: 0, depuis: null }, courrier: courrierNeuf(vus), annonce: null, apres: null, loup: null }) satisfies Partial<Etat>;
 export const minuitNeuf = (heure: number | null = MINUIT, simule = false): Minuit => ({ heure, simule, etat: heure === null ? "passe" : "attend", debut: 0, fin: 0, voix: {}, gele: null });
