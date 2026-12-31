@@ -31,7 +31,7 @@ function Historique({ mains }: { mains: Main[] }) {
 }
 
 /** Deux joueurs côte à côte, l'un un peu sous l'autre. */
-const Duo = ({ paire, taille }: { paire: readonly number[]; taille: number }) => <span className="flex shrink-0">{paire.map((j, i) => <Pastille key={j} j={j} taille={taille} className={i ? "-ml-[0.45em]" : ""} />)}</span>;
+export const Duo = ({ paire, taille }: { paire: readonly number[]; taille: number }) => <span className="flex shrink-0">{paire.map((j, i) => <Pastille key={j} j={j} taille={taille} className={i ? "-ml-[0.45em]" : ""} />)}</span>;
 
 const absent = (p: Partie, j: number) => p.vrai?.absents.includes(j) ?? false;
 

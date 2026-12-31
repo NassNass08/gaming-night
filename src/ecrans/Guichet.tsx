@@ -2,14 +2,14 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Lettre } from "@/components/Lettre";
-import { Bouton, Centre, Champ, Consigne, corps, Ecran, Liste, Sceller, Second, garderFocus } from "@/components/ui";
-import { tientLeGuichet, useMoi, usePartie, type Vrai } from "@/lib/partie";
+import { Bouton, Centre, Champ, Consigne, corps, Ecran, Liste, Rang, Sceller, Second, garderFocus } from "@/components/ui";
+import { classement, tientLeGuichet, useMoi, usePartie, type Vrai } from "@/lib/partie";
 import type { Action, Jeu } from "@/lib/moteur";
 import { nettoyer } from "@/lib/noms";
 import { couperSon, estMuet } from "@/lib/son";
 import type { Vue } from "@/lib/vue";
-import { Compteur } from "@/components/Reglage";
-import { ChronoCercle } from "@/components/ChronoCercle";
+import { Compteur, Segments } from "@/components/Reglage";
+import { BarresPause, ChronoCercle } from "@/components/ChronoCercle";
 import { Enveloppe } from "@/components/Enveloppe";
 import { Jeton } from "@/components/Jeton";
 import { Papier } from "@/components/Papier";
@@ -20,6 +20,7 @@ import { PreparerLoup } from "@/loup/Reglages";
 import { useVoix } from "@/loup/Telephone";
 import { Qr } from "./Affiche";
 import { PageDemasquer, PageLettres, PageLieux } from "./Courrier";
+import { Cadran } from "./Minuit";
 import { Marches } from "./Podium";
 import { EnAttendant, Poche } from "./Soiree";
 
@@ -123,7 +124,7 @@ export function Pause({ guichet }: { guichet: () => void }) {
     <div className="fond-nuit absolute inset-0 z-20">
       <Ecran sansChrono action={<PiedDeSalle hote={<div className="space-y-[12px]"><Second onClick={guichet}>{v.vue.partie.jeu ? "Gérer la partie" : "Gérer la soirée"}</Second>{voix.perdue ? <Bouton onClick={async () => { if (await voix.prendre()) void reprendre(); }}>Prendre la voix et repartir</Bouton> : <Bouton onClick={reprendre}>Reprendre la partie</Bouton>}</div>} />}>
         <Centre>
-          <ChronoCercle reste={3} duree={4} taille={8}><svg viewBox="0 0 24 24" className="h-[3em] w-[3em]" fill="currentColor" aria-hidden><rect x="5" y="4" width="5" height="16" rx="1.6" /><rect x="14" y="4" width="5" height="16" rx="1.6" /></svg></ChronoCercle>
+          <ChronoCercle reste={3} duree={4} taille={8}><BarresPause /></ChronoCercle>
           <Consigne corps="affiche" aide={voix.perdue ? "L'appareil qui parle ne répond plus." : hote ? "Les chronos t'attendent." : "Les chronos sont arrêtés."}>Pause.</Consigne>
         </Centre>
       </Ecran>
@@ -158,15 +159,15 @@ export const reglagesDe = (jeu: Jeu): Page => (jeu === "loup" ? { nom: "village"
 const combien = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
 /** Ce qui sera perdu, en une phrase, puis un bouton qui dit ce qu'il fait. `sceau` : les décisions les plus lourdes. */
-function demander(vue: Vue, q: Question): { titre: string; perdu: string; bouton: string; action: Action; sceau?: true } {
+function demander(vue: Vue, q: Question): { titre: string; perdu: string; bouton: string; action: Action; sceau?: true; siege?: number } {
   const { partie, etape, joueurs, instant } = vue;
   const points = partie.points ? `Les ${partie.points} points déjà distribués dans cette partie sont retirés.` : "Aucun point n'a encore été distribué.";
   if (typeof q === "object") {
     const siege = "retirer" in q ? q.retirer : q.confier;
     const nom = joueurs.find((j) => j.siege === siege)?.nom ?? "";
     return "retirer" in q
-      ? { titre: `Retirer ${nom} ?`, perdu: "Son téléphone sort de la soirée. Son score est gardé, et tu peux le faire revenir.", bouton: `Retirer ${nom}`, action: { type: "retirer", siege } }
-      : { titre: `Confier la soirée à ${nom} ?`, perdu: "Tu perds toutes tes commandes d'hôte. Seul le nouvel hôte pourra te les rendre.", bouton: "Confier le rôle d'hôte", action: { type: "confier", siege } };
+      ? { titre: `Retirer ${nom} ?`, perdu: "Son téléphone sort de la soirée. Son score est gardé, et tu peux le faire revenir.", bouton: `Retirer ${nom}`, action: { type: "retirer", siege }, siege }
+      : { titre: `Confier la soirée à ${nom} ?`, perdu: "Tu perds toutes tes commandes d'hôte. Seul le nouvel hôte pourra te les rendre.", bouton: "Confier le rôle d'hôte", action: { type: "confier", siege }, siege };
   }
   switch (q) {
     case "passer": return { titre: "Passer cette étape ?", perdu: { rencontre: "Le temps de se retrouver est perdu. La négociation commence tout de suite.", nego: "Le reste de la négociation est perdu. Tout le monde choisit tout de suite.", choix: "Ceux qui n'ont pas encore choisi partagent.", loup: "La fin de ce moment est perdue. Le village passe à la suite." }[etape as string] ?? "La fin de ce duel est perdue. La suite arrive tout de suite.", bouton: "Passer cette étape", action: { type: "passer", partie: partie.id, instant } };
@@ -184,15 +185,13 @@ function demander(vue: Vue, q: Question): { titre: string; perdu: string; bouton
 
 const Paire = ({ children }: { children: ReactNode }) => <div className="grid grid-cols-2 gap-[8px] [&>button]:px-[0.4em]">{children}</div>;
 /** Ce qui détruit est en haut, loin du pouce, et séparé du reste. */
-const Loin = ({ children }: { children: ReactNode }) => <div className="mb-auto border-b-2 border-trait-nuit pb-[16px]">{children}</div>;
+const Loin = ({ children }: { children: ReactNode }) => <div className="mb-auto shrink-0 border-b border-trait-nuit pb-[16px]">{children}</div>;
 
 function Reglette<T extends number>({ titre, valeurs, valeur, unite = "", choisir }: { titre: string; valeurs: readonly T[]; valeur: T; unite?: string; choisir: (v: T) => void }) {
   return (
-    <div role="group" aria-label={titre}>
-      <p className="pb-[0.4em] font-semibold">{titre}</p>
-      <div className="flex gap-[8px]">
-        {valeurs.map((x) => <button key={x} type="button" aria-pressed={x === valeur} onClick={() => choisir(x)} className={`touche chiffres min-h-[56px] flex-1 rounded-lettre border-2 text-[1.5em] ${x === valeur ? "border-papier bg-papier text-encre" : "border-trait-nuit"}`}>{x}{unite}</button>)}
-      </div>
+    <div>
+      <p className="pb-[8px] font-semibold" aria-hidden>{titre}</p>
+      <Segments nom={titre} options={valeurs.map((v) => ({ v, nom: <span className="chiffres text-[1.25em]">{v}{unite}</span> }))} valeur={valeur} choisir={choisir} />
     </div>
   );
 }
@@ -203,6 +202,8 @@ function PageReglages({ jeu, fermer }: { jeu: Jeu; fermer: () => void }) {
   return (
     <>
       <Centre>
+        {/* L'anneau suit le réglage : on voit le temps qu'on donne. */}
+        <div className="grid place-items-center [font-size:min(17px,2cqh)]"><ChronoCercle reste={r.nego} duree={90} taille={11.5} or><PileDeJetons valeur={jeu === "pov" ? r.manches + 1 : 6} taille={4.4} /></ChronoCercle></div>
         {jeu === "pov" && <Reglette titre="Nombre de manches" valeurs={[1, 2, 3, 4] as const} valeur={r.manches} choisir={(manches) => setR({ ...r, manches })} />}
         <Reglette titre="Temps de négociation" valeurs={[30, 60, 90] as const} valeur={r.nego} unite=" s" choisir={(nego) => setR({ ...r, nego })} />
       </Centre>
@@ -227,6 +228,7 @@ function PageNom({ siege, fini }: { siege: number; fini: () => void }) {
   return (
     <form onSubmit={valider} noValidate className="flex min-h-0 flex-1 flex-col">
       <Centre>
+        <Pastille j={v.vue.joueurs.findIndex((j) => j.siege === siege)} taille={5} />
         <label htmlFor="nom" className="consigne">{moi ? "Tu t'appelles comment\u00a0?" : "Quel est son prénom\u00a0?"}</label>
         <Champ id="nom" aide="aide-nom" valeur={nom} onChange={setNom} erreur={false} />
         <p id="aide-nom" className="text-brume">{nettoyer(nom) ? "Le score ne change pas." : "Écris un prénom."}</p>
@@ -251,7 +253,7 @@ function PageCode({ siege }: { siege: number }) {
   return (
     <Centre>
       <Consigne aide="Sur son nouveau téléphone : « Reprendre ta place », le code de la soirée, puis celui-ci. Il ne sert qu'une fois.">Montre ce code à {nom}.</Consigne>
-      <div className="rounded-lettre bg-papier px-[0.9em] py-[0.8em] text-encre" role="status">
+      <div className="papier rounded-carte px-[1.2em] py-[1em]" role="status">
         <p>Soirée {v.vue.code}</p>
         {code === null ? <p className="consigne py-[0.25em]">On l&apos;écrit…</p> : code ? <Code>{code}</Code> : <p className="py-[0.6em]">Pas de code. Reviens en arrière et réessaie.</p>}
       </div>
@@ -272,9 +274,10 @@ function ChoixDuJeu({ lancer, regler, minuit }: { lancer: (jeu: "pov" | "finale"
   const ligne = "touche filet flex min-h-[76px] w-full items-center gap-[16px] text-left";
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-[14px]">
+      {/* La finale et minuit ajoutent deux lignes : sur un petit écran, le haut défile, jamais les boutons. */}
+      <div className="-mx-[20px] flex min-h-0 flex-1 flex-col gap-[14px] overflow-y-auto overscroll-contain px-[20px] [scrollbar-width:none]">
       <Papier className="flex shrink-0 flex-col gap-[8px] px-[22px] pb-[18px] pt-[20px]">
-        <PileDeJetons valeur={jeux[jeu].or} taille={3.4} />
-        <h2 className="titre pt-[4px] text-[1.65em]">{jeux[jeu].nom}</h2>
+        <div className="flex items-end gap-[14px] pb-[4px]"><PileDeJetons valeur={jeux[jeu].or} taille={3} /><h2 className="titre text-[1.65em]">{jeux[jeu].nom}</h2></div>
         <p className="leading-[1.3] text-encre-douce">{jeux[jeu].texte}</p>
         <p className="font-semibold">{jeux[jeu].mesure}</p>
       </Papier>
@@ -284,7 +287,8 @@ function ChoixDuJeu({ lancer, regler, minuit }: { lancer: (jeu: "pov" | "finale"
           {menu.loup && <button type="button" aria-label="Préparer un Loup-Garou" onClick={() => regler("loup")} className={ligne}><span className="lune h-[2.6em] w-[2.6em] shrink-0 rounded-full" /><span><b className="block">Loup-Garou</b><span className="text-[15px] text-brume">Choisir les personnages</span></span></button>}
         </Verre>
       )}
-      <div className="mt-auto space-y-[12px]">
+      </div>
+      <div className="shrink-0 space-y-[12px]">
         {minuit}
         <Second onClick={() => regler(jeu)}>Régler {jeu === "pov" ? "Partage ou Vol" : "la Grande Finale"}</Second>
         <Bouton disabled={jeu === "pov" && !menu.pov} onClick={lancer(jeu)}>{LANCER[jeu]}</Bouton>
@@ -406,7 +410,7 @@ export function Guichet({ fermer, depart, regles }: { fermer: () => void; depart
         )}
         {page.nom === "reglages" && <PageReglages key={page.jeu} jeu={page.jeu} fermer={fermer} />}
         {page.nom === "scores" && (
-          <div className="flex flex-1 flex-col gap-[12px]">
+          <div className="flex min-h-0 flex-1 flex-col gap-[12px]">
             <Loin>
               <div className="space-y-[8px]">
                 <Second disabled={!calme} onClick={sur("zero")}>Remettre tout à zéro</Second>
@@ -414,6 +418,7 @@ export function Guichet({ fermer, depart, regles }: { fermer: () => void; depart
               </div>
               {!calme && <p className="pt-[12px] text-brume">Finis ou annule d&apos;abord la partie.</p>}
             </Loin>
+            <Verre className="flex min-h-0 flex-1 flex-col overflow-hidden px-[18px] py-[2px]"><Liste label="Classement">{classement(p).map((c) => <Rang key={c.index} j={c.index} place={c.place} nom={c.nom} points={c.points} />)}</Liste></Verre>
             <Second onClick={() => ouvrir({ nom: "joueurs" })}>Corriger un score</Second>
           </div>
         )}
@@ -439,7 +444,7 @@ export function Guichet({ fermer, depart, regles }: { fermer: () => void; depart
         {page.nom === "repetition" && (
           <>
             {v.vue.village && (
-              <div className="space-y-[12px] border-b-2 border-trait-nuit pb-[16px]">
+              <div className="space-y-[12px] border-b border-trait-nuit pb-[16px]">
                 <div><p className="pb-[4px] font-semibold">Joueurs simulés</p>{calme ? <Compteur nom="Joueurs simulés" valeur={v.vue.village.simules} max={15} onChange={(n) => void v.agir({ type: "simules", combien: n })} /> : <p className="text-brume">Ouvre la soirée, sans partie en cours.</p>}</div>
                 <Second onClick={() => v.agir({ type: "interrupteur", oui: v.vue.village!.ferme })}>{v.vue.village.ferme ? "Remettre le Loup-Garou au menu" : "Retirer le Loup-Garou du menu"}</Second>
               </div>
@@ -455,31 +460,33 @@ export function Guichet({ fermer, depart, regles }: { fermer: () => void; depart
           </>
         ) : (
           // Le bouton est au milieu : le pouce, en bas, ne trouve que le retour.
-          <div className="flex flex-1 flex-col gap-[24px] pt-[12%]"><Consigne aide={question.perdu}>{question.titre.replace(" ?", "\u00a0?")}</Consigne><Bouton onClick={confirmer}>{question.bouton}</Bouton></div>
+          <div className="flex flex-1 flex-col gap-[min(24px,3cqh)]">{question.siege ? <Pastille j={joueurs.findIndex((j) => j.siege === question.siege)} taille={6.4} /> : <Enveloppe taille="min(12em,24cqh)" className="my-[1cqh] -rotate-3" />}<Consigne aide={question.perdu}>{question.titre.replace(" ?", "\u00a0?")}</Consigne><Bouton onClick={confirmer}>{question.bouton}</Bouton></div>
         ))}
         {page.nom === "joueurs" && (
-          <Liste pas="3em" label="Joueurs">
+          <Verre className="flex min-h-0 flex-col overflow-hidden px-[18px] py-[2px]"><Liste label="Joueurs">
             {joueurs.map((j, i) => (
-              <li key={j.siege} className="h-[3em]">
-                <button type="button" onClick={() => ouvrir({ nom: "joueur", siege: j.siege })} className="flex h-[2.8em] touche w-full items-center gap-[0.6em] rounded-lettre border-2 border-trait-nuit px-[0.7em] text-left">
+              <li key={j.siege} className="filet">
+                <button type="button" onClick={() => ouvrir({ nom: "joueur", siege: j.siege })} className="touche flex h-[56px] w-full items-center gap-[0.7em] text-left">
+                  <Pastille j={i} taille={2.1} className={j.retire ? "opacity-50" : ""} />
                   <span className="min-w-0 flex-1 truncate font-medium">{j.nom}</span>
                   {(j.retire || v.absents.includes(i)) && <span className="shrink-0 text-brume">{j.retire ? "parti" : "absent"}</span>}
                   <span className="shrink-0 font-semibold tabular-nums">{j.points}</span>
                 </button>
               </li>
             ))}
-          </Liste>
+          </Liste></Verre>
         )}
         {page.nom === "joueur" && joueur && (
           <div className="flex min-h-0 flex-1 flex-col gap-[8px]">
-            {!joueur.retire && joueur.siege !== mon.siege && <div className="border-b-2 border-trait-nuit pb-[16px]"><Second onClick={sur({ retirer: joueur.siege })}>Retirer de la soirée</Second></div>}
+            {!joueur.retire && joueur.siege !== mon.siege && <div className="border-b border-trait-nuit pb-[16px]"><Second onClick={sur({ retirer: joueur.siege })}>Retirer de la soirée</Second></div>}
             <Centre>
+              <Pastille j={joueurs.indexOf(joueur)} taille={5.4} className="[font-size:min(17px,2cqh)]" />
               <h2 className={corps(joueur.nom)}>{joueur.nom}</h2>
               <div className="flex items-center gap-[0.8em]">
                 {([-1, 1] as const).map((d) => (
-                  <button key={d} type="button" aria-label={d < 0 ? "Retirer un point" : "Ajouter un point"} disabled={d < 0 && joueur.points === 0} onClick={() => v.agir({ type: "corriger", siege: joueur.siege, points: d })} className={`chiffres touche grid h-[72px] w-[72px] place-items-center rounded-lettre border-2 border-trait-nuit text-[2em] disabled:text-brume ${d > 0 ? "order-3" : ""}`}>{d < 0 ? "−" : "+"}</button>
+                  <button key={d} type="button" aria-label={d < 0 ? "Retirer un point" : "Ajouter un point"} disabled={d < 0 && joueur.points === 0} onClick={() => v.agir({ type: "corriger", siege: joueur.siege, points: d })} className={`chiffres touche verre-doux grid h-[64px] w-[64px] place-items-center rounded-full text-[2em] disabled:text-brume ${d > 0 ? "order-3" : ""}`}>{d < 0 ? "−" : "+"}</button>
                 ))}
-                <p className="order-2 min-w-[3em] text-center"><span className="chiffres block text-[3.2em]" role="status">{joueur.points}</span><span className="text-brume">points</span></p>
+                <p className="order-2 min-w-[3em] text-center"><span className="chiffres block text-[2.8em]" role="status">{joueur.points}</span><span className="text-brume">points</span></p>
               </div>
             </Centre>
             {joueur.retire ? <Bouton onClick={() => v.agir({ type: "ramener", siege: joueur.siege })}>Faire revenir</Bouton> : (
@@ -531,7 +538,7 @@ export function MinuitDabord({ fermer }: { fermer: () => void }) {
   useEffect(() => garderFocus(boite.current), []);
   return (
     <div ref={boite} tabIndex={-1} role="dialog" aria-label="Minuit approche" className="flex h-full flex-col px-[20px] pb-[calc(24px+env(safe-area-inset-bottom))] pt-[20px] outline-none">
-      <Centre><Consigne aide="La table vote pendant une minute. Le jeu se met en pause, puis reprend où il en était.">Minuit approche. On vote maintenant&nbsp;?</Consigne></Centre>
+      <Centre className="items-center text-center"><Cadran s={10} /><Consigne aide="La table vote pendant une minute. Le jeu se met en pause, puis reprend où il en était.">Minuit approche. On vote maintenant&nbsp;?</Consigne></Centre>
       <div className="space-y-[16px]">
         <Bouton onClick={() => { v.agir({ type: "minuit" }); fermer(); }}>Minuit d&apos;abord</Bouton>
         <Second onClick={fermer}>Finir le jeu d&apos;abord</Second>

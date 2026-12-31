@@ -13,3 +13,5 @@ export function ChronoCercle({ reste, duree, taille, or = false, children }: { r
     </div>
   );
 }
+
+export const BarresPause = () => <svg viewBox="0 0 24 24" className="h-[3em] w-[3em]" fill="currentColor" aria-hidden><rect x="5" y="4" width="5" height="16" rx="1.6" /><rect x="14" y="4" width="5" height="16" rx="1.6" /></svg>;

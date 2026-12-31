@@ -74,7 +74,7 @@ export function PageDemasquer() {
   if (cible !== null)
     return (
       <>
-        <Centre className="items-center text-center"><Pastille j={vise} taille={7.4} /><Consigne aide={`Dis-le d'abord à voix haute, puis scelle. Il te reste ${reste}.`}>{p.joueurs[vise]} a une mission&nbsp;?</Consigne></Centre>
+        <Centre className="items-center gap-[min(1.2em,2cqh)] text-center"><Pastille j={vise} taille={7.4} className="[font-size:min(17px,1.55cqh)]" /><Consigne aide={`Dis-le d'abord à voix haute, puis scelle. Il te reste ${reste}.`}>{p.joueurs[vise]} a une mission&nbsp;?</Consigne></Centre>
         <Sceller onScelle={() => void v.agir({ type: "accuser", siege: cible }).then((r) => r === null && setCible(null))}>Accuser {p.joueurs[vise]}</Sceller>
         <div className="pt-[16px]"><Second onClick={() => setCible(null)}>Choisir quelqu&apos;un d&apos;autre</Second></div>
       </>

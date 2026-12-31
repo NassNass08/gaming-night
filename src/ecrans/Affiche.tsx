@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { renderSVG } from "uqr";
+import { Pastille } from "@/components/Pastille";
 import { usePartie } from "@/lib/partie";
 
 const rien = () => () => {};
@@ -23,9 +24,9 @@ export function Affiche() {
   return (
     <section className="grid h-full grid-cols-[1.25fr_1fr] items-center gap-[2em] px-[96px] py-[54px]">
       <div className="flex min-h-0 min-w-0 flex-col gap-[1em]">
-        <h1 className="titre whitespace-nowrap text-[4em]">La Poste<br />de Minuit</h1>
-<ul className="columns-2 gap-[1.2em]">
-          {p.joueurs.map((n) => <li key={n} className="monte truncate py-[0.12em] text-[1.2em] font-semibold">{n}</li>)}
+        <h1 className="titre whitespace-nowrap text-[3.4em]">La Poste<br />de Minuit</h1>
+        <ul className="grid grid-cols-3 gap-x-[0.8em] gap-y-[0.55em]">
+          {p.joueurs.map((n, i) => <li key={n} className="monte flex min-w-0 items-center gap-[0.5em]"><Pastille j={i} taille={1.9} /><span className={`line-clamp-2 min-w-0 font-semibold leading-[1.1] ${n.length > 12 ? "text-[0.85em]" : ""}`}>{n}</span></li>)}
         </ul>
       </div>
       <div className="flex flex-col items-center gap-[0.5em] text-center">

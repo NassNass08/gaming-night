@@ -40,7 +40,7 @@ export function VoteMinuit() {
 }
 
 /** La grande et la petite aiguille se rejoignent en haut du cadran, un cran par seconde. */
-function Cadran({ s }: { s: number }) {
+export function Cadran({ s }: { s: number }) {
   const aiguille = (degres: number) => ({ transform: `rotate(${degres}deg)`, transition: "transform 200ms var(--ease-navigation)" });
   return (
     <div className="verre w-[min(76cqw,42cqh)] rounded-full p-[4%]">
