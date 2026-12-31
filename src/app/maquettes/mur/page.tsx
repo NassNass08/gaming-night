@@ -22,7 +22,7 @@ export default function Mur() {
       <PartieCtx.Provider value={p}>
         <main className="flex min-h-dvh flex-col gap-4 bg-nuit-haute p-4 xl:h-dvh xl:flex-row xl:overflow-hidden">
           <div className="flex min-w-0 flex-col justify-center gap-5 xl:w-[48%] xl:shrink-0">
-            <Reduit largeur={1920} hauteur={1080} className="w-full"><Television /></Reduit>
+            <Reduit largeur={1920} hauteur={1080} className="w-full fond-nuit"><Television /></Reduit>
             <div className="space-y-3">
               <div className="flex items-baseline justify-between gap-4">
                 <h1 className="titre text-4xl">{p.phase.chapitre === p.phase.nom ? p.phase.nom : `${p.phase.chapitre} : ${p.phase.nom}`}</h1>
@@ -41,7 +41,7 @@ export default function Mur() {
           <ul className="mur grid min-w-0 flex-1 content-center justify-center gap-x-3 gap-y-2">
             {p.joueurs.map((nom, j) => (
               <li key={`${etat.pire}-${j}`} className="min-w-0">
-                <Reduit largeur={375} hauteur={667} className="w-full outline-2 outline-brume/40"><Telephone joueur={j} rejouer={rejouer} /></Reduit>
+                <Reduit largeur={375} hauteur={667} className="w-full fond-nuit rounded-[3px]"><Telephone joueur={j} rejouer={rejouer} /></Reduit>
                 <p className="truncate pt-1 text-center text-sm">{nom}</p>
               </li>
             ))}

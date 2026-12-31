@@ -3,17 +3,18 @@
 /* Les valeurs de DESIGN.md. On les change là-bas d'abord. */
 @theme static {
   --color-*: initial;
-  --color-nuit: #0e1b3d;
-  --color-nuit-haute: #1a2b5c;
-  --color-trait-nuit: #6f82b5;
-  --color-papier: #f2f4ec;
-  --color-papier-ombre: #dde2d6;
-  --color-encre: #0e1b3d;
-  --color-encre-douce: #4a5678;
-  --color-brume: #9fb0da;
-  --color-cire: #e8432e;
-  --color-cire-sombre: #b8301d;
-  --color-or: #ffc23c;
+  --color-nuit: #0b1535;
+  --color-nuit-0: #050a1c;
+  --color-nuit-haute: #1b2a58;
+  --color-trait-nuit: rgb(180 198 250 / 0.34);
+  --color-papier: #f4f6fc;
+  --color-papier-ombre: #dee3e9;
+  --color-encre: #101a3a;
+  --color-encre-douce: #525d80;
+  --color-brume: #b4c0e4;
+  --color-cire: #d33a2e;
+  --color-cire-sombre: #b7241d;
+  --color-or: #ffc861;
   /* Le Village : le thème du Loup-Garou. */
   --color-noirceur: #070a14;
   --color-foret: #131d30;
@@ -24,10 +25,16 @@
   --color-aube: #e9a15b;
   --font-titre: var(--police-titre), sans-serif;
   --font-texte: var(--police-texte), sans-serif;
-  --radius-lettre: 2px;
+  --radius-petit: 14px;
+  --radius-moyen: 22px;
+  --radius-carte: 28px;
+  --radius-panneau: 30px;
+  /* Les écrans pas encore refaits. */
+  --radius-lettre: 22px;
   --ease-navigation: cubic-bezier(0.2, 0, 0, 1);
   --ease-pli: cubic-bezier(0.3, 0, 0.1, 1);
   --ease-claquement: cubic-bezier(0.2, 1.6, 0.4, 1);
+  --ease-ressort: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1);
 }
 
 html {
@@ -40,8 +47,9 @@ body {
   background: var(--color-nuit);
   color: var(--color-papier);
   font-family: var(--font-texte);
-  font-size: 20px;
+  font-size: 17px;
   font-weight: 500;
+  -webkit-font-smoothing: antialiased;
   line-height: 1.4;
 }
 button,
@@ -62,223 +70,262 @@ button {
 
 @utility titre {
   font-family: var(--font-titre);
-  font-variation-settings: "opsz" 72;
-  font-weight: 800;
-  line-height: 0.95;
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.022em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-/* Deux tailles par écran joueur : `affiche` ou `consigne`, plus le texte de jeu. En em : 1em = 20 px sur un téléphone. */
+/* Titres d'écran. En em : 1em = 17 px sur un téléphone, 40 px sur la TV. */
 @utility affiche {
   font-family: var(--font-titre);
-  font-variation-settings: "opsz" 72;
-  font-size: 3.2em;
-  font-weight: 800;
-  line-height: 0.95;
+  font-size: 2.6em;
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.022em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
 @utility consigne {
   font-family: var(--font-titre);
-  font-variation-settings: "opsz" 72;
-  font-size: 2em;
+  font-size: 2.12em;
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.04;
+  letter-spacing: -0.022em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-/* Réponse au doigt : 2 px, 90 ms. */
+/* Réponse au doigt : tout de suite, à l'appui. */
 @utility touche {
-  transition: transform 90ms ease-out;
+  transition: transform 120ms ease-out;
   &:active:not(:disabled) {
-    transform: translateY(2px);
+    transform: scale(0.965);
   }
 }
 @utility chiffres {
   font-family: var(--font-titre);
-  font-variation-settings: "opsz" 72;
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  line-height: 0.9;
+  letter-spacing: -0.02em;
+  line-height: 1;
 }
 
-/* Papier dentelé : bord de timbre qui suit n'importe quelle taille de boîte. */
-@utility dentele {
-  border: 12px solid transparent;
-  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cmask id='m'%3E%3Crect width='36' height='36' fill='%23fff'/%3E%3Cg fill='%23000'%3E%3Ccircle cx='6' r='3.4'/%3E%3Ccircle cx='18' r='3.4'/%3E%3Ccircle cx='30' r='3.4'/%3E%3Ccircle cx='6' cy='36' r='3.4'/%3E%3Ccircle cx='18' cy='36' r='3.4'/%3E%3Ccircle cx='30' cy='36' r='3.4'/%3E%3Ccircle cy='6' r='3.4'/%3E%3Ccircle cy='18' r='3.4'/%3E%3Ccircle cy='30' r='3.4'/%3E%3Ccircle cx='36' cy='6' r='3.4'/%3E%3Ccircle cx='36' cy='18' r='3.4'/%3E%3Ccircle cx='36' cy='30' r='3.4'/%3E%3C/g%3E%3C/mask%3E%3Crect width='36' height='36' fill='%23f2f4ec' mask='url(%23m)'/%3E%3C/svg%3E")
-    12 fill / 12px round;
-  position: relative;
-  isolation: isolate;
-  /* Couvre les jointures du border-image quand la boîte est mise à l'échelle. */
-  &::before {
-    content: "";
-    position: absolute;
-    inset: -6px;
-    z-index: -1;
-    background: var(--color-papier);
+/* ---------- Les matières ----------
+   Une seule lampe, en haut à gauche. Aucun écran ne redéfinit une ombre, un dégradé ou un rayon. */
+@utility papier {
+  color: var(--color-encre);
+  background: linear-gradient(168deg, #fff, #f1f3f1 46%, #dee3e9);
+  box-shadow: inset 0 1px 0 #fff, 0 1px 1px rgb(0 0 0 / 0.25), 0 12px 20px -8px rgb(2 6 24 / 0.5), 0 36px 56px -24px rgb(2 6 24 / 0.85);
+}
+@utility verre {
+  background: linear-gradient(180deg, rgb(158 182 255 / 0.17), rgb(132 158 240 / 0.09));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24), inset 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 18px 40px -22px rgb(0 0 0 / 0.8);
+}
+@utility verre-doux {
+  background: rgb(170 192 255 / 0.13);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 0 0 0.5px rgb(255 255 255 / 0.1);
+}
+@utility fond-nuit {
+  background: linear-gradient(180deg, var(--color-nuit), var(--color-nuit-0) 78%);
+}
+@utility bouton-cire {
+  color: #fff;
+  background: linear-gradient(180deg, #dc4338, #b7241d);
+  box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.36), inset 0 -8px 14px -8px rgb(80 0 0 / 0.55), 0 16px 30px -12px rgb(214 52 40 / 0.62), 0 3px 8px rgb(0 0 0 / 0.35);
+  &:disabled {
+    color: var(--color-brume);
+    background: rgb(170 192 255 / 0.13);
+    box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.1);
   }
 }
-/* Liseré de courrier par avion. */
-@utility avion {
-  background: repeating-linear-gradient(
-    -55deg,
-    var(--color-cire) 0 12px,
-    var(--color-papier) 12px 20px,
-    var(--color-brume) 20px 32px,
-    var(--color-papier) 32px 40px
-  );
+@utility bouton-clair {
+  color: var(--color-encre);
+  background: linear-gradient(180deg, #fff, #dce1ea);
+  box-shadow: inset 0 1.5px 0 #fff, inset 0 -8px 14px -8px rgb(40 60 120 / 0.28), 0 14px 28px -12px rgb(0 0 0 / 0.6);
+}
+@utility halo {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 196 110 / 0.4), transparent);
+  pointer-events: none;
+}
+.pastille {
+  color: #fff;
+  box-shadow: inset 0 1.5px 1px rgb(255 255 255 / 0.45), inset 0 -0.35em 0.6em -0.25em rgb(0 0 0 / 0.35), 0 0.45em 0.9em -0.45em rgb(0 0 0 / 0.75);
+}
+.jeton {
+  color: #5b3400;
+  background: radial-gradient(circle at 34% 26%, #fff0c4, #ffcb63 42%, #de9628 88%);
+  box-shadow: inset 0 0 0 0.26em rgb(255 235 180 / 0.62), inset 0 0 0 0.34em rgb(150 90 10 / 0.3), inset 0 -0.45em 0.7em rgb(140 76 0 / 0.4), 0 0.8em 1.3em -0.45em rgb(120 70 0 / 0.62);
+}
+.sceau {
+  display: block;
+  filter: drop-shadow(0 7px 7px rgb(70 8 10 / 0.42));
+  pointer-events: none;
+}
+/* Entre deux lignes d'une liste, un trait d'un demi-pixel. */
+.filet + .filet { box-shadow: 0 -0.5px 0 rgb(200 214 255 / 0.18); }
+.liste[data-bas="true"] { mask-image: linear-gradient(#000 calc(100% - 44px), transparent); }
+.liste[data-haut="true"] { mask-image: linear-gradient(transparent, #000 44px); }
+.liste[data-haut="true"][data-bas="true"] { mask-image: linear-gradient(transparent, #000 44px calc(100% - 44px), transparent); }
+.attend { transition: opacity 250ms linear; }
+.attend-non { opacity: 0.32; }
+.chrono-cercle circle { fill: none; stroke: rgb(6 12 34 / 0.5); stroke-width: 13; }
+.chrono-cercle circle + circle { stroke: var(--color-cire); stroke-linecap: round; }
+.chrono-cercle[data-or="true"] circle + circle { stroke: var(--color-or); }
+.voile { background: rgb(3 6 18 / 0.58); }
+.feuille-basse {
+  border-radius: 38px 38px 0 0;
+  background: linear-gradient(180deg, #1d2f6b, #101c46);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.26), 0 -30px 60px rgb(0 0 0 / 0.5);
+  /* Glisser vers le haut ne découvre jamais le bas de l'écran. */
+  &::after { content: ""; position: absolute; inset: 100% 0 -200px; background: #101c46; }
+}
+.poignee { width: 40px; height: 5px; border-radius: 9px; background: rgb(200 214 255 / 0.4); }
+@media (prefers-reduced-transparency: reduce) {
+  .verre, .verre-doux { background: #1b2a58; }
 }
 
-/* ---------- Le cachet ---------- */
+/* ---------- Le ciel ---------- */
+.ciel {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--color-nuit), var(--color-nuit-0) 78%);
+}
+/* Le grain est peint dans le calque qui dérive : une seule image, que le téléphone ne fait que déplacer. */
+.ciel-derive {
+  position: absolute;
+  inset: -25%;
+  will-change: transform;
+  background:
+    radial-gradient(38% 30% at 30% 26%, rgb(58 104 232 / 0.62), transparent 72%),
+    radial-gradient(34% 24% at 78% 40%, rgb(34 140 190 / 0.3), transparent 72%),
+    radial-gradient(44% 24% at 58% 88%, rgb(240 128 58 / 0.34), transparent 72%),
+    linear-gradient(180deg, var(--color-nuit) 16%, var(--color-nuit-0) 68%);
+  animation: derive 46s ease-in-out infinite alternate;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url("../matieres/grain.png");
+    opacity: 0.75;
+    mix-blend-mode: overlay;
+  }
+}
+@keyframes derive { to { transform: translate3d(5%, -4%, 0) rotate(7deg) scale(1.08); } }
+.ciel-eclat, .ciel-or { position: absolute; inset: -10%; opacity: 0; transition: opacity 900ms linear; }
+.ciel-eclat { background: radial-gradient(46% 34% at 28% 20%, rgb(58 104 232 / 0.4), transparent 72%), radial-gradient(60% 26% at 56% 92%, rgb(240 128 58 / 0.4), transparent 72%); }
+.ciel-or { background: radial-gradient(60% 40% at 50% 42%, rgb(255 190 90 / 0.6), transparent 72%), radial-gradient(50% 30% at 20% 94%, rgb(240 128 58 / 0.4), transparent 72%); }
+.ciel[data-ton="revelation"] .ciel-eclat, .ciel[data-ton="minuit"] .ciel-or { opacity: 1; }
+/* La nuit du village : plus une lueur, plus un mouvement. */
+.ciel[data-ton="lune"] { background: #04060f; }
+.ciel[data-ton="lune"] .ciel-derive { visibility: hidden; animation-play-state: paused; }
+
+/* ---------- Le geste du sceau ----------
+   L'anneau se remplit en 700 ms, le papier s'enfonce, puis la cire tombe et rebondit. */
 .cachet {
   position: relative;
   display: block;
-  color: var(--color-encre);
-  transition: transform 90ms var(--ease-navigation);
-}
-.cachet[data-etat="appui"] {
-  transform: translateY(2px);
-  z-index: 20;
-}
-.cachet[data-etat="scelle"] {
-  z-index: 20;
-  animation: cachet-choc 180ms var(--ease-claquement);
-}
-/* Le sceau seul : la cire part du point touché, sans jamais quitter le disque de 96 px. */
-.sceau-seul {
   color: var(--color-papier);
+  transition: transform 250ms var(--ease-ressort);
 }
-.sceau-seul .cire {
-  left: clamp(50% - 24px, var(--x), 50% + 24px) !important;
-  top: clamp(24px, var(--y), 72px) !important;
-}
-.sceau-seul .libelle {
-  position: relative;
-}
-.sceau-seul[data-etat="scelle"] .libelle {
-  visibility: hidden;
-}
-.sceau-seul[data-etat="scelle"] .libelle::after {
-  content: "C'est scellé";
-  visibility: visible;
+.cachet[data-etat="appui"] { transform: scale(0.965); }
+.empreinte { position: relative; display: block; flex: none; width: var(--t); height: var(--t); }
+.creux {
   position: absolute;
-  inset-inline: -2em;
-  top: 0;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #d3d9e1, #eef1f3 72%);
+  box-shadow: inset 0 5px 9px rgb(30 44 90 / 0.24), inset 0 -1px 0 #fff, 0 1px 0 #fff;
 }
-.cire {
-  position: absolute;
-  width: 168px;
-  height: 168px;
-  margin: -84px 0 0 -84px;
-  pointer-events: none;
-  overflow: visible;
-}
-.cire .goutte {
-  opacity: 0;
-  transform: translate(0, 0) scale(0.12);
-  /* Relâcher : la cire se retire vite. */
-  transition:
-    transform 200ms var(--ease-navigation),
-    opacity 200ms var(--ease-navigation);
-}
-.cachet[data-etat="appui"] .goutte,
-.cachet[data-etat="scelle"] .goutte {
-  opacity: 1;
-  transform: translate(var(--dx, 0), var(--dy, 0)) scale(1);
-  transition:
-    transform calc(700ms - var(--retard, 0ms)) linear var(--retard, 0ms),
-    opacity 60ms linear var(--retard, 0ms);
-}
-.cachet[data-etat="scelle"] .masse {
-  animation: cire-ecrase 320ms var(--ease-navigation);
-}
-.cire .sceau,
-.cire .onde {
-  opacity: 0;
-}
-.cachet[data-etat="scelle"] .sceau {
-  opacity: 1;
-  animation: sceau-claque 130ms cubic-bezier(0.5, 0, 0.9, 0.6);
-}
-.cachet[data-etat="scelle"] .onde {
-  animation: onde 420ms var(--ease-navigation) 110ms;
-}
-@keyframes cachet-choc {
-  0% { transform: translateY(2px) scale(0.97); }
-  100% { transform: none; }
-}
-@keyframes sceau-claque {
-  0% { opacity: 0; transform: scale(1.7) rotate(-8deg); }
-  100% { opacity: 1; transform: scale(1) rotate(0); }
-}
-@keyframes cire-ecrase {
-  0%, 35% { transform: scale(1); }
-  60% { transform: scale(1.13, 1.09); }
-  100% { transform: scale(1); }
-}
-@keyframes onde {
-  0% { opacity: 0.8; transform: scale(0.75); }
-  100% { opacity: 0; transform: scale(1.5); }
-}
+.anneau { position: absolute; inset: calc(var(--t) * -0.107); rotate: -90deg; overflow: visible; }
+.anneau circle { fill: none; stroke: var(--color-cire); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0; }
+.cachet[data-etat="appui"] .anneau circle { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 700ms linear; }
+.tampon { position: absolute; inset: calc(var(--t) * -0.24); opacity: 0; transform: scale(1.5); }
+.cachet[data-etat="scelle"] .tampon { opacity: 1; transform: none; transition: transform 420ms var(--ease-ressort), opacity 80ms; }
+.empreinte-posee .tampon { inset: calc(var(--t) * -0.08); opacity: 1; transform: none; transition: transform 250ms var(--ease-ressort); }
+.empreinte-posee .anneau { inset: calc(var(--t) * -0.16); }
+.cachet[data-etat="appui"] .empreinte-posee .tampon { transform: scale(0.92); }
+.cachet[data-etat="scelle"] .empreinte-posee .tampon { animation: sceau-claque 420ms var(--ease-ressort); }
+@keyframes sceau-claque { from { transform: scale(1.3); } }
+.sceau-seul .libelle { position: relative; }
+.sceau-seul[data-etat="scelle"] .libelle { visibility: hidden; }
+.sceau-seul[data-etat="scelle"] .libelle::after { content: "C'est scellé"; visibility: visible; position: absolute; inset-inline: -2em; bottom: 0; }
 
-/* ---------- La lettre ---------- */
-.lettre .feuille {
-  /* Repliée, elle reste posée, invisible, sur les boutons du dessous. */
-  pointer-events: none;
-  opacity: 0;
-  transform: translateY(46%);
-  transition:
-    transform 320ms var(--ease-pli),
-    opacity 90ms linear 120ms;
+/* Un papier qui se retourne : les deux faces occupent la même place. */
+.retourne { position: relative; transform-style: preserve-3d; transition: transform 600ms var(--ease-pli); }
+.retourne[data-dos="true"] { transform: rotateY(180deg); }
+.retourne > .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.retourne > .face-dos { transform: rotateY(180deg); }
+
+/* ---------- L'enveloppe et sa lettre ---------- */
+.enveloppe { filter: drop-shadow(0 26px 30px rgb(1 4 20 / 0.62)) drop-shadow(0 3px 4px rgb(1 4 20 / 0.4)); }
+.enveloppe-corps { border-radius: var(--radius-moyen); background: linear-gradient(160deg, #fff, #eef1f2 50%, #d3dae3); }
+/* Liseré de courrier par avion. */
+@utility avion {
+  position: absolute;
+  inset: auto 0 0;
+  height: 8px;
+  background: repeating-linear-gradient(118deg, #d33a2e 0 11px, transparent 11px 19px, #4c6fd0 19px 30px, transparent 30px 38px);
 }
-.lettre[data-ouverte="true"] .feuille {
-  opacity: 1;
-  transform: none;
-  transition:
-    transform 320ms var(--ease-pli),
-    opacity 90ms linear;
-}
-.lettre .rabat {
+.lettre { perspective: 900px; }
+.lettre .repos { transition: opacity 200ms linear; }
+.lettre[data-ouverte="true"] .repos { opacity: 0.25; }
+.pli-dos, .pli-devant { position: absolute; inset: auto 0 0; height: var(--pli); border-radius: var(--radius-moyen); }
+.pli-dos { z-index: 1; background: linear-gradient(180deg, #aeb9cc, #d6dde6); box-shadow: 0 -6px 30px rgb(1 4 20 / 0.45); }
+.pli-devant { z-index: 3; overflow: hidden; }
+.pli-rabat {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% - var(--pli));
+  height: calc(var(--pli) * 0.646);
+  z-index: 4;
   transform-origin: 50% 0;
-  transition: transform 320ms var(--ease-pli);
+  transform-style: preserve-3d;
+  transition: transform 320ms cubic-bezier(0.4, 0, 0.2, 1), z-index 0s 140ms;
 }
-.lettre[data-ouverte="true"] .rabat {
-  transform: scaleY(0);
+.lettre[data-ouverte="true"] .pli-rabat { transform: rotateX(180deg); z-index: 1; }
+.pli-sceau { position: absolute; left: 50%; top: 88%; width: var(--t); height: var(--t); translate: -50% -50%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.lettre-fente { position: absolute; z-index: 2; inset: 0 14px 12px; overflow: hidden; pointer-events: none; }
+/* Une ombre large serait coupée net par la fente. */
+.lettre .feuille {
+  position: absolute;
+  inset: auto 0 0;
+  height: min(100%, var(--haut));
+  overflow: hidden;
+  border-radius: 20px 20px 0 0;
+  /* Le texte reste au-dessus du bord de l'enveloppe. */
+  padding: 18px 20px calc(var(--pli) - 4px);
+  box-shadow: inset 0 1px 0 #fff;
+  transform: translateY(102%);
+  visibility: hidden;
+  transition: transform 260ms cubic-bezier(0.4, 0, 1, 1), visibility 0s 260ms;
 }
-.lettre .pastille {
-  transition: opacity 90ms linear;
-}
-.lettre[data-ouverte="true"] .pastille {
-  opacity: 0;
-}
+.lettre[data-ouverte="true"] .feuille { transform: none; visibility: visible; transition: transform 480ms cubic-bezier(0.3, 1.1, 0.4, 1) 120ms; }
 
 /* ---------- Révélation de Partage ou Vol, 2,8 s ----------
-   0 : les lettres se retournent. 1,4 s : la première s'ouvre. 2,3 s : la seconde, et le résultat s'oblitère. */
+   0 : les lettres basculent. 1,4 s : la première s'ouvre. 2,3 s : la seconde, et l'or roule vers le gagnant. */
 .rev-haut { --ouvre: 1400ms; }
-.rev-bas { --ouvre: 2300ms; }
-.rev-face { animation: rev-replie 300ms ease-in calc(0ms - var(--avance, 0ms)) both; }
-.rev-dos { animation: rev-deplie 300ms ease-out calc(300ms - var(--avance, 0ms)) both; }
-@keyframes rev-replie { from { transform: none; } to { transform: scaleY(0); } }
-@keyframes rev-deplie { from { transform: scaleY(0); } to { transform: none; } }
-.rev-cachetee { animation: rev-disparait 90ms linear calc(var(--ouvre) - var(--avance, 0ms)) both; }
-.rev-ouverte { animation: rev-claque 320ms var(--ease-pli) calc(var(--ouvre) - var(--avance, 0ms)) both; }
-.rev-eclat { animation: rev-eclat 400ms var(--ease-navigation) calc(var(--ouvre) - var(--avance, 0ms)) both; }
+.rev-bas { --ouvre: 2200ms; }
+.rev-pli { perspective: 1100px; }
+.rev-bascule { transform-style: preserve-3d; animation: rev-bascule 600ms var(--ease-pli) calc(0ms - var(--avance, 0ms)) both; }
+@keyframes rev-bascule { from { transform: rotateX(-64deg) scale(0.86); opacity: 0; } }
+.rev-face { position: relative; transform-style: preserve-3d; animation: rev-face 480ms var(--ease-pli) calc(var(--ouvre) - var(--avance, 0ms)) both; }
+.rev-face > * { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.rev-face > .rev-dos { transform: rotateX(180deg); }
+@keyframes rev-face { from { transform: rotateX(180deg); } to { transform: none; } }
 .rev-suspense { animation: rev-disparait 90ms linear calc(2300ms - var(--avance, 0ms)) both; }
 .rev-verdict { animation: rev-claque 180ms var(--ease-claquement) calc(2620ms - var(--avance, 0ms)) both; }
 @keyframes rev-disparait { to { opacity: 0; } }
 @keyframes rev-claque { from { opacity: 0; transform: scale(1.12); } to { opacity: 1; transform: none; } }
-@keyframes rev-eclat {
-  0% { opacity: 0; transform: none; }
-  15% { opacity: 1; }
-  100% { opacity: 0; transform: translate(var(--ex), var(--ey)) rotate(var(--er)); }
-}
-/* La cagnotte dit le résultat : elle se coupe en deux, elle file chez le voleur, ou elle tombe. */
+/* La cagnotte dit le résultat : elle se coupe en deux, elle roule chez le voleur, ou elle disparaît. */
 .rev-entiere { animation: rev-disparait 60ms linear calc(2400ms - var(--avance, 0ms)) both; }
-.rev-moitie { animation: rev-moitie 400ms var(--ease-pli) calc(2400ms - var(--avance, 0ms)) both; }
-@keyframes rev-moitie {
-  from { transform: none; }
-  to { transform: translateY(var(--my)) rotate(var(--mr)); }
-}
+.rev-roule { animation: rev-roule 400ms var(--ease-pli) calc(2400ms - var(--avance, 0ms)) both; }
+@keyframes rev-roule { from { transform: none; } to { transform: translateY(var(--my)); } }
+.rev-roule .jeton { animation: rev-tour 400ms var(--ease-pli) calc(2400ms - var(--avance, 0ms)) both; }
+@keyframes rev-tour { from { transform: rotate(-360deg); } }
 .rev-perdue { animation: rev-perdue 400ms cubic-bezier(0.5, 0, 0.9, 0.6) calc(2400ms - var(--avance, 0ms)) both; }
 @keyframes rev-perdue {
   0% { transform: none; opacity: 1; }
@@ -286,8 +333,8 @@ button {
 }
 
 /* Les 2 s avant l'heure dite : on ne voit que l'adresse, rien à lire. */
-.rev-attente * { animation: none !important; }
-.rev-attente :is(.rev-dos, .rev-verdict) { opacity: 0; }
+.rev-attente .rev-face { animation: none; transform: rotateX(180deg); }
+.rev-attente :is(.rev-bascule, .rev-suspense) { animation: none; }
 
 /* ---------- Divers ---------- */
 .clac { animation: rev-claque 180ms var(--ease-navigation) both; }
@@ -301,33 +348,19 @@ button {
 @keyframes tombe { from { opacity: 0; transform: translateY(-70%) rotate(-5deg); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .cire .goutte {
-    transform: translate(var(--dx, 0), var(--dy, 0)) scale(1);
-    transition: opacity 200ms linear;
-  }
-  .cachet[data-etat="appui"] .goutte,
-  .cachet[data-etat="scelle"] .goutte {
-    transition: opacity 700ms linear;
-  }
-  .cachet[data-etat="scelle"],
-  .cachet[data-etat="scelle"] .masse,
-  .cachet[data-etat="scelle"] .onde,
-  .rev-eclat, .bat {
-    animation: none;
-  }
-  .rev-eclat { opacity: 0; }
-  .cachet[data-etat="scelle"] .sceau,
-  .rev-ouverte, .rev-verdict, .clac, .oblitere, .monte, .tombe {
-    animation-name: apparait;
-  }
-  .rev-face { animation: rev-disparait 150ms linear calc(300ms - var(--avance, 0ms)) both; }
-  .rev-dos { animation: apparait 150ms linear calc(300ms - var(--avance, 0ms)) both; }
+  .ciel-derive, .bat, .cachet[data-etat="scelle"] .empreinte-posee .tampon { animation: none; }
+  .cachet, .cachet[data-etat="appui"], .touche:active { transform: none !important; }
+  .tampon { transform: none; transition: opacity 150ms linear !important; }
+  .retourne { transition: none; }
+  .rev-bascule, .rev-verdict, .clac, .oblitere, .monte, .tombe { animation-name: apparait; }
   /* Même durée, mais on arrive à destination sans trajet. */
-  .rev-moitie { animation-timing-function: step-end; }
+  .rev-face, .rev-roule { animation-timing-function: step-end; }
+  .rev-face > * { animation: none; }
+  .rev-roule .jeton { animation: none; }
   .rev-perdue { animation-name: rev-disparait; }
-  .lettre .feuille, .lettre[data-ouverte="true"] .feuille { transform: none; transition: opacity 120ms linear; }
-  .lettre .rabat { transition: none; }
-  .touche:active { transform: none !important; }
+  .pli-rabat { transition: none; }
+  .lettre .feuille, .lettre[data-ouverte="true"] .feuille { transform: none; transition: opacity 150ms linear; opacity: 0; }
+  .lettre[data-ouverte="true"] .feuille { opacity: 1; }
 }
 @keyframes apparait { from { opacity: 0; } }
 .pluie { animation: pluie 2.6s linear both; animation-delay: var(--retard, 0ms); }

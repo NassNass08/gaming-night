@@ -11,8 +11,8 @@ export const useAdresse = () => useSyncExternalStore(rien, () => window.location
 export function Qr({ code, className = "" }: { code: string; className?: string }) {
   const hote = useAdresse();
   if (!hote) return null;
-  const svg = renderSVG(`${window.location.protocol}//${hote}/s/${code}`, { border: 1, blackColor: "var(--color-nuit)", whiteColor: "var(--color-papier)" });
-  return <div role="img" aria-label="QR code pour entrer" className={`dentele [&_svg]:block [&_svg]:h-auto [&_svg]:w-full ${className}`} dangerouslySetInnerHTML={{ __html: svg }} />;
+  const svg = renderSVG(`${window.location.protocol}//${hote}/s/${code}`, { border: 1, blackColor: "var(--color-nuit)", whiteColor: "transparent" });
+  return <div role="img" aria-label="QR code pour entrer" className={`papier rounded-moyen p-[0.5em] [&_svg]:block [&_svg]:h-auto [&_svg]:w-full ${className}`} dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
 /** L'entrée sur la TV : le code et le QR code, lisibles du fond de la pièce. */

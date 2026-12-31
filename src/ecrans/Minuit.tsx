@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, type CSSProperties } from "react";
-import { CachetPose } from "@/components/cire";
+import { Sceau } from "@/components/Sceau";
 import { Timbre, type Motif } from "@/components/Timbre";
 import { Attente, Centre, Consigne, Ecran, Pli } from "@/components/ui";
 import { ENVELOPPE_DE_MINUIT } from "@/lib/contenu";
@@ -15,7 +15,7 @@ export function VoteMinuit() {
     return (
       <Ecran>
         <Centre>
-          <CachetPose taille={96} className="clac" />
+          <Sceau taille={96} className="clac" />
           <Consigne aide="La majorité l'emporte.">C&apos;est scellé.</Consigne>
           <Attente phase="minuit-vote" verbe="ont voté" />
         </Centre>
@@ -84,7 +84,7 @@ export function Voeux() {
     <section className="relative flex h-full flex-col items-center justify-center gap-[min(1.2em,4cqh)] overflow-hidden px-[24px] text-center text-encre">
       <div className="relative w-[min(9em,34cqh)]">
         <span className="maree absolute left-1/2 top-1/2 -ml-[60cqmax] -mt-[60cqmax] h-[120cqmax] w-[120cqmax] rounded-full bg-or" aria-hidden />
-        <span className="minuit-sceau relative z-20 block [&>svg]:h-auto [&>svg]:w-full"><CachetPose taille={180} /></span>
+        <span className="minuit-sceau relative z-20 block [&>svg]:h-auto [&>svg]:w-full"><Sceau taille={180} /></span>
       </div>
       <div className="absolute inset-0 z-10" aria-hidden>
         {PLUIE.map((g, i) => (

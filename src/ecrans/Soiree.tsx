@@ -1,13 +1,17 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { CachetPose, Empreinte } from "@/components/cire";
+import { Enveloppe } from "@/components/Enveloppe";
+import { Papier } from "@/components/Papier";
+import { Pastille } from "@/components/Pastille";
+import { Sceau } from "@/components/Sceau";
+import { Verre } from "@/components/Verre";
 import { Lettre } from "@/components/Lettre";
 import { Obliteration, Timbre } from "@/components/Timbre";
-import { Attente, Bouton, Centre, Champ, Consigne, Ecran, Liste, minutes, PAS_RANG, Pli, Rang, Sceller, Tuiles } from "@/components/ui";
+import { Attente, Bouton, Centre, Champ, Consigne, Ecran, Liste, minutes, Pli, Rang, Sceller, Tuiles } from "@/components/ui";
 import { AMBIANCE, annonceDe, decrire, enveloppeDuSoir, MISSION, nommer, type Option } from "@/lib/contenu";
 import { DUREE_ANNONCE } from "@/lib/enveloppes";
-import { classement, DESTINATAIRE, lire, tientLeGuichet, useMoi, usePartie, type Partie } from "@/lib/partie";
+import { classement, DESTINATAIRE, lire, maPlace, tientLeGuichet, useMoi, usePartie, type Partie } from "@/lib/partie";
 import { sonEnveloppe } from "@/lib/son";
 import type { LettreLue, Vue } from "@/lib/vue";
 import { Presents } from "./Guichet";
@@ -130,26 +134,46 @@ export function TexteDeLettre({ lettre }: { lettre: LettreLue }) {
   );
 }
 
-export function TempsLibre() {
+/**
+ * L'écran le plus vu de la soirée : ma place, le classement, et ma poche qui dépasse du bas.
+ * Le même pour tous : de loin, rien ne dit qui a une mission.
+ */
+export function EnAttendant({ poche, courrier, demasquer, children }: { poche: ReactNode; courrier?: () => void; demasquer?: () => void; children?: ReactNode }) {
   const p = usePartie();
   const moi = useMoi();
   const rangs = classement(p);
-  // Une mission pour un joueur sur trois ; chez les autres, la même poche est vide.
-  const pleine = moi % 3 === 0;
+  const place = maPlace(rangs, moi);
   return (
-    <Ecran titre="Temps libre">
-      <h1 className="consigne">Profite.<br />Le courrier arrive.</h1>
+    <Ecran titre="Temps libre" className="!pb-0">
       <Lettre
-        className="mt-[0.6em] flex-1"
+        className="flex-1"
+        pli="240px"
+        deborde="100px"
+        haut="calc(240px + 13.5em)"
+        sceau={96}
         repos={
-          <Liste pas={PAS_RANG} label="Classement" vers={rangs.findIndex((c) => c.index === moi)}>
-            {rangs.map((c) => <Rang key={c.index} place={c.place} nom={c.nom} points={c.points} moi={c.index === moi} />)}
-          </Liste>
+          <div className="flex min-h-0 flex-1 flex-col gap-[12px] pt-[6px]">
+            <Verre className="flex shrink-0 items-center gap-[16px] px-[18px] py-[14px]">
+              <Pastille j={moi} taille={3.3} />
+              <h1 className="titre" style={{ fontSize: place.length > 30 ? 21 : 27 }}>{place}</h1>
+            </Verre>
+            <Verre className="flex min-h-[112px] flex-col overflow-hidden px-[18px] py-[2px]">
+              <Liste label="Classement" vers={rangs.findIndex((c) => c.index === moi)}>
+                {rangs.map((c) => <Rang key={c.index} j={c.index} place={c.place} nom={c.index === moi ? "Toi" : c.nom} points={c.points} moi={c.index === moi} />)}
+              </Liste>
+            </Verre>
+            <div className="flex shrink-0 gap-[12px]">
+              {([["Ton courrier", courrier], ["Démasquer", demasquer]] as const).map(([nom, ouvrir]) => (
+                <button key={nom} type="button" onClick={ouvrir} className="touche min-w-0 flex-1"><Papier className="px-[10px] py-[18px] text-center font-bold leading-[1.25]">{nom}</Papier></button>
+              ))}
+            </div>
+            {children}
+            <p className="mt-auto shrink-0 pb-[10px] text-center text-[15px] text-brume">Garde le doigt pour ouvrir ta poche</p>
+          </div>
         }
       >
-        <Poche mission={pleine ? { titre: "Ta mission", texte: nommer(MISSION.texte, p.joueurs[(moi + 1) % p.joueurs.length], ""), note: "", attend: false, temoin: null, points: 3, reste: Math.max(0, 14 * 60 + 20 - p.t) } : null} points={pleine ? 3 : 0} />
+        {poche}
       </Lettre>
-      <p className="pt-[0.5em] text-brume">Garde le doigt pour ouvrir ta poche.</p>
     </Ecran>
   );
 }
@@ -157,6 +181,14 @@ export function TempsLibre() {
 const NOMBRES = ["", "Une lettre vient", "Deux lettres viennent", "Trois lettres viennent", "Quatre lettres viennent", "Cinq lettres viennent"];
 /** Combien, jamais pour qui. */
 export const arrivee = (p: Partie) => `${NOMBRES[p.vrai?.vue.vague?.nombre ?? 1]} d'arriver.`;
+
+export function TempsLibre() {
+  const p = usePartie();
+  const moi = useMoi();
+  // Une mission pour un joueur sur trois ; chez les autres, la même poche est vide.
+  const pleine = moi % 3 === 0;
+  return <EnAttendant poche={<Poche mission={pleine ? { titre: "Ta mission", texte: nommer(MISSION.texte, p.joueurs[(moi + 1) % p.joueurs.length], ""), note: "", attend: false, temoin: null, points: 3, reste: Math.max(0, 14 * 60 + 20 - p.t) } : null} points={pleine ? 3 : 0} />} />;
+}
 
 export function EnveloppeArrivee() {
   const p = usePartie();
@@ -172,20 +204,9 @@ export function EnveloppeArrivee() {
     <Ecran action={<Sceller onScelle={() => p.repondre("env-arrivee", moi, "ouverte")}>Ouvrir l&apos;enveloppe</Sceller>}>
       <Centre>
         <Consigne aide="Peut-être pour toi. Peut-être pas.">{arrivee(p)}</Consigne>
-        <GrandeEnveloppe />
+        <Enveloppe taille="17em" sceau={false} className="mx-auto -rotate-3" />
       </Centre>
     </Ecran>
-  );
-}
-
-/** Sans cire sur le téléphone : la cire est déjà sur le sceau à presser. */
-export function GrandeEnveloppe({ taille = "14em", cachet }: { taille?: string; cachet?: ReactNode }) {
-  return (
-    <div className="tombe relative aspect-[8/5] -rotate-3 rounded-lettre bg-papier" style={{ width: taille }} aria-hidden>
-      <span className="avion absolute inset-x-0 top-0 h-[0.5em]" />
-      <svg viewBox="0 0 80 50" className="absolute inset-0 h-full w-full"><path d="M0 3 40 30 80 3" fill="none" stroke="var(--color-brume)" strokeWidth="0.8" /></svg>
-      <span className="absolute left-1/2 top-[58%] w-[32%] -translate-x-1/2 -translate-y-1/2 [&>svg]:h-auto [&>svg]:w-full">{cachet ?? <Empreinte />}</span>
-    </div>
   );
 }
 
@@ -208,14 +229,14 @@ export function EnveloppeOuverte() {
     return (
       <Ecran>
         <Centre>
-          <CachetPose taille={96} className="clac" />
+          <Sceau taille={96} className="clac" />
           <Consigne aide={p.vrai?.vue.vague?.suspens ? "Il te reste à décider, dans « Ton courrier »." : p.vrai?.vue.attente ? "La suite commence juste après." : "Garde ton air innocent."}>C&apos;est scellé.</Consigne>
           <Attente phase="env-lettre" verbe="ont fini" />
         </Centre>
       </Ecran>
     );
   return (
-    <Ecran action={<Tuiles hauteur="4.2em" choix={[{ valeur: "A", mot: "A" }, { valeur: "B", mot: "B" }]} onChoix={(v) => p.repondre("env-lettre", moi, v)} />}>
+    <Ecran action={<Tuiles choix={[{ valeur: "A", mot: "A" }, { valeur: "B", mot: "B" }]} onChoix={(v) => p.repondre("env-lettre", moi, v)} />}>
       <Lettre className="flex-1" repos={<Consigne aide="Garde le doigt sur la lettre pour la lire.">Lis, puis scelle A ou B.</Consigne>}>
         <TexteDeLettre lettre={lettre} />
       </Lettre>

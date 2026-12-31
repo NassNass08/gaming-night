@@ -36,7 +36,7 @@ export function PageLettres({ fermer }: { fermer: () => void }) {
       <Lettre className="flex-1" repos={<Consigne aide="Garde le doigt sur la lettre pour la lire.">Lis, puis scelle A ou B.</Consigne>}>
         <TexteDeLettre lettre={lettre} />
       </Lettre>
-      <Tuiles hauteur="3.6em" choix={[{ valeur: "A", mot: "A" }, { valeur: "B", mot: "B" }]} onChoix={choisir} />
+      <Tuiles choix={[{ valeur: "A", mot: "A" }, { valeur: "B", mot: "B" }]} onChoix={choisir} />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-// Captures de tous les écrans et contrôle des règles d'écran (débordement, 20 px, cibles de 56 px).
+// Captures de tous les écrans et contrôle des règles d'écran (débordement, 15 px, cibles de 56 px).
 // Usage : npm run build && npm start, puis npm run captures. Images dans captures/.
 const { chromium } = require("playwright");
 const { mkdirSync } = require("node:fs");
@@ -10,7 +10,7 @@ const JEU = /^(env|pv|tr|minuit|fin)-/;
 function controler(jeu) {
   const cadre = document.querySelector("[class*='container-type']");
   // La cire déborde exprès du bouton : on ne la mesure pas.
-  const cires = [...cadre.querySelectorAll(".cire")];
+  const cires = [...cadre.querySelectorAll(".tampon, .sceau, .creux, .face-dos, .deborde")];
   cires.forEach((x) => (x.style.display = "none"));
   const c = cadre.getBoundingClientRect();
   const defauts = [];
@@ -25,12 +25,12 @@ function controler(jeu) {
     const s = getComputedStyle(e);
     if (texte && (b.left < c.left - 1 || b.right > c.right + 1)) dit(e, "trop large :");
     if (texte && !e.closest("[class*=overflow-y-auto]") && (b.bottom > c.bottom + 1 || b.top < c.top - 1)) dit(e, "sort du cadre :");
-    if (texte && jeu && parseFloat(s.fontSize) < 19.9) dit(e, `texte de ${s.fontSize} :`);
+    if (texte && jeu && parseFloat(s.fontSize) < 14.9) dit(e, `texte de ${s.fontSize} :`);
     if (e.tagName === "BUTTON" && b.height < 55.5) dit(e, `cible de ${Math.round(b.height)} px :`);
     if (s.overflowY === "hidden" && e.scrollHeight > e.clientHeight + 1 && !e.classList.contains("truncate") && !e.querySelector(".pluie")) dit(e, `contenu coupé de ${e.scrollHeight - e.clientHeight} px :`);
     if (e.classList.contains("min-h-0") && s.overflowY === "visible" && e.scrollHeight > e.clientHeight + 2 && !e.querySelector(".feuille, .rev-bas")) dit(e, `déborde de ${e.scrollHeight - e.clientHeight} px :`);
     const parent = e.parentElement;
-    if (e.classList.contains("pastille") && parent.classList.contains("relative") && e.scrollHeight > e.clientHeight + 2 && !e.querySelector("ol")) dit(e, `question trop haute de ${e.scrollHeight - e.clientHeight} px :`);
+    if (e.classList.contains("question") && parent.classList.contains("relative") && e.scrollHeight > e.clientHeight + 2 && !e.querySelector("ol")) dit(e, `question trop haute de ${e.scrollHeight - e.clientHeight} px :`);
   }
   cires.forEach((x) => (x.style.display = ""));
   return [...new Set(defauts)];

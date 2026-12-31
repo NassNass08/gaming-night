@@ -128,6 +128,17 @@ export function classement(p: Partie): Classe[] {
   return classer(p.joueurs, p.vrai ? p.vrai.vue.joueurs.map((j) => j.points) : p.pire ? POINTS_PIRES : POINTS);
 }
 
+/** Ma place en une phrase, avec l'écart qui me sépare du suivant. */
+export function maPlace(rangs: Classe[], moi: number): string {
+  const points = (n: number) => `${n} point${n > 1 ? "s" : ""}`;
+  const mien = rangs.find((r) => r.index === moi)!;
+  if (rangs.every((r) => r.points === mien.points)) return "Tout reste à jouer";
+  const devant = rangs.findLast((r) => r.points > mien.points);
+  if (devant) return `${mien.place}e, à ${points(devant.points - mien.points)} de ${devant.nom}`;
+  const second = rangs.find((r) => r.index !== moi)!;
+  return second.points === mien.points ? `En tête, à égalité avec ${second.nom}` : `En tête, avec ${points(mien.points - second.points)} d'avance`;
+}
+
 export function paires(p: Partie, finale: boolean): ReturnType<typeof apparier> {
   if (p.vrai) return p.vrai.vue.manche ?? { paires: [], parieur: null };
   return apparier(finale ? classement(p).map((c) => c.index) : p.joueurs.map((_, i) => i));
