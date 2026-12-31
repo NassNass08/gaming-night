@@ -9,6 +9,14 @@ test.each(Array.from({ length: 9 }, (_, i) => i + 8))("les compositions proposé
   }
 });
 
+test("la Petite Fille est proposée à 16, et l'hôte l'échange contre un Villageois à moins", () => {
+  expect([15, 16].map((n) => proposer(n, "exact").reserve["petite-fille"])).toEqual([0, 1]);
+  for (const n of [8, 13, 15]) {
+    const { reserve: r, loups } = proposer(n, "exact");
+    expect(blocage(n, "exact", { ...r, "petite-fille": 1, villageois: r.villageois - 1 }, loups)).toBeNull();
+  }
+});
+
 test("un réglage impossible est refusé avec sa raison", () => {
   const e = proposer(13, "exact").reserve;
   const m = proposer(13, "mystere").reserve;

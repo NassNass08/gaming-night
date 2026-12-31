@@ -23,7 +23,7 @@ export const estLoup = (p: Personnage) => PERSONNAGES[p].camp === "Loups";
 export const loupsDe = (r: Reserve) => r.loup + (r["loup-noir"] ?? 0);
 export const TOUS = Object.keys(PERSONNAGES) as Personnage[];
 /** Les personnages terminés : les autres n'apparaissent pas dans la grille, un Villageois les remplace. */
-export const PRETS: Personnage[] = ["loup", "villageois", "voyante", "sorciere", "chasseur", "loup-noir", "idiot"];
+export const PRETS: Personnage[] = ["loup", "villageois", "voyante", "sorciere", "chasseur", "petite-fille", "loup-noir", "idiot"];
 
 export const JOUEURS_MIN = 8;
 /** `voix` : qui parle, la TV ou le téléphone de l'hôte. Les durées sont en secondes. */

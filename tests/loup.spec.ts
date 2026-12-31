@@ -54,7 +54,9 @@ async function preparer(hote: Joueur, total: number) {
   await page.getByRole("button", { name: "Moins : Villageois" }).click();
   await expect(page.getByText("Il manque 1 carte.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Régler les temps" })).toBeDisabled();
-  await page.getByRole("button", { name: "Plus : Villageois" }).click();
+  // La Petite Fille prend la place du Villageois retiré.
+  await page.getByRole("button", { name: "Petite Fille" }).click();
+  await expect(page.getByText(`${total} cartes pour ${total} joueurs`)).toBeVisible();
   await page.getByRole("button", { name: "Régler les temps" }).click();
   for (let i = 0; i < 6; i++) await page.getByRole("button", { name: "Moins : Durée du débat" }).click();
   await expect(page.getByText("1:00")).toBeVisible();
@@ -92,7 +94,7 @@ test("une partie de Loup-Garou, à 13 et une TV", async ({ browser }) => {
   const [voyante, sorciere, chasseur] = ["voyante", "sorciere", "chasseur"].map((c) => de(c)[0]);
   const [noir] = de("loup-noir");
   const loups = [...de("loup"), noir];
-  expect([loups.length, de("idiot").length, de("villageois").length]).toEqual([3, 1, 6]);
+  expect([loups.length, de("idiot").length, de("villageois").length, de("petite-fille").length]).toEqual([3, 1, 5, 1]);
   await phase(joueurs, "tombee");
   await expect(ecran.getByText(/Fermez les yeux/)).toBeVisible();
   await expect(hote.page.getByRole("button", { name: "Ouvrir le guichet" })).toBeHidden();

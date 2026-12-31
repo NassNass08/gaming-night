@@ -101,6 +101,7 @@ export const REGLEMENT: Chapitre[] = [
       "Loups : tous d'accord, on scelle. Sinon la majorité décide, et une égalité sauve tout le monde.",
       "Voyante : une carte chaque nuit. Sorcière : une potion de vie, une de mort, une seule fois chacune.",
       "Chasseur : quand il meurt, il a 20 secondes pour emporter quelqu'un.",
+      "Petite Fille : elle seule a le droit d'entrouvrir les yeux pendant que les loups chassent. Son téléphone n'affiche rien, et si un loup la surprend, tant pis pour elle.",
       "Loup Noir : un loup comme les autres, mais une fois dans la partie, la victime ne meurt pas. Elle devient loup, et l'apprend au matin en relisant sa carte.",
       "Idiot du village : la première fois que le vote l'élimine, il montre sa carte et reste. Il ne vote plus.",
       "En mode mystère, des cartes sont écartées sans le dire. La voix les appelle quand même.",

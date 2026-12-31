@@ -12,7 +12,7 @@ const V = (s: Soiree): Village => s.etat.loup!;
 
 /** Une partie où l'on choisit qui reçoit quoi : `cartes[0]` va au siège 1, l'hôte. */
 function village(cartes: string, extra: Partial<ReglagesLoup> = {}, robots: number[] = []) {
-  const noms: Record<string, Personnage> = { L: "loup", V: "villageois", Y: "voyante", S: "sorciere", C: "chasseur", N: "loup-noir", I: "idiot" };
+  const noms: Record<string, Personnage> = { L: "loup", V: "villageois", Y: "voyante", S: "sorciere", C: "chasseur", N: "loup-noir", I: "idiot", P: "petite-fille" };
   const n = cartes.length;
   const s: Soiree = { code: "BCDF", version: 1, etat: etatInitial("g"), joueurs: Array.from({ length: n }, (_, i) => ({ siege: i + 1, nom: `J${i + 1}`, retire: false, vu: T0 })), points: [] };
   s.etat.robots = robots;
@@ -394,6 +394,27 @@ describe("Loup Noir et Idiot du village", () => {
     tic(s);
     for (const j of [1, 2, 3]) expect(total(s, j)).toBe(5);
     expect(total(s, 4)).toBe(0);
+  });
+  test("Petite Fille : au village, jamais appelée, et rien ne la distingue d'un Villageois sauf sa carte", () => {
+    const s = village("PLLYSCVVVV");
+    const vus = new Set<Personnage | null>();
+    jusqua(s, "tombee");
+    for (let i = 0; V(s).phase !== "debat" && i < 60; i++) {
+      if (V(s).phase === "appel") {
+        vus.add(V(s).appels[V(s).rang]);
+        const ecran = (j: number) => { const v = vuePour(s, j).loup!; return [v.maCarte, { ...v, maCarte: null, lest: "" }, JSON.stringify(v).length] as const; };
+        const [a, b] = [ecran(1), ecran(7)];
+        expect([a[0], b[0]]).toEqual(["petite-fille", "villageois"]);
+        expect(a[1]).toEqual(b[1]);
+        expect(a[2]).toBe(b[2]);
+      }
+      tic(s);
+    }
+    expect([...vus]).toEqual(["voyante", "loup", "sorciere"]);
+    voter(s, 2); voter(s, 3); jusqua(s, "fin");
+    expect(V(s).gagnant).toBe("village");
+    tic(s);
+    expect(total(s, 1)).toBe(5);
   });
   test("relire sa carte : chaque matin s'il est dans la réserve, même écarté ; plus jamais une fois sa mort montrée", () => {
     const phases = (s: Soiree) => { const vues: PhaseLoup[] = []; jusqua(s, "aube"); while (V(s).phase !== "debat") { vues.push(V(s).phase); tic(s); } return vues; };
