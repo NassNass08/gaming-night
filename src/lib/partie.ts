@@ -23,7 +23,10 @@ export type Vrai = {
   minuitDabord: boolean;
   /** Heure du serveur, à quelques millisecondes près. */
   maintenant: () => number;
-  agir: (a: Action) => void;
+  /** La dernière action de l'hôte, en une phrase. Vide au bout de quelques secondes. */
+  avis: string;
+  /** Rend null si le serveur a refusé. */
+  agir: (a: Action) => Promise<{ code?: string } | null>;
 };
 
 export type Partie = {

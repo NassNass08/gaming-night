@@ -1,8 +1,8 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { Pool, type PoolClient } from "pg";
-import { agir, avancer, completer, echeance, etatInitial, MAX_JOUEURS, Refus, type Action, type Etat, type Joueur, type Ligne, type Soiree } from "@/lib/moteur";
-import { memePrenom } from "@/lib/noms";
+import { agir, avancer, completer, echeance, etatInitial, MAX_JOUEURS, Refus, revenir, type Action, type Etat, type Joueur, type Ligne, type Soiree } from "@/lib/moteur";
+import { memePrenom, nomExact } from "@/lib/noms";
 import { vuePour, type Vue } from "@/lib/vue";
 
 /** Le projet Supabase « gaming-night ». Le serveur refuse toute autre base distante. */
@@ -77,7 +77,7 @@ async function verrouiller(c: PoolClient, id: string) {
   return charger(c, id);
 }
 
-async function enregistrer(c: PoolClient, { id, s }: Chargee, avant: { partie: number; points: number; retires: number }) {
+async function enregistrer(c: PoolClient, { id, s }: Chargee, avant: ReturnType<typeof photo>) {
   s.version++;
   const nouvelles = s.points.slice(s.etat.partie === avant.partie ? avant.points : 0);
   if (nouvelles.length)
@@ -85,12 +85,14 @@ async function enregistrer(c: PoolClient, { id, s }: Chargee, avant: { partie: n
       "insert into public.points (soiree_id, partie, siege, points, motif) select $1, $2, l.siege, l.points, l.motif from json_to_recordset($3::json) as l(siege int, points int, motif text)",
       [id, s.etat.partie, JSON.stringify(nouvelles)],
     );
-  const retires = s.joueurs.filter((j) => j.retire).map((j) => j.siege);
-  if (retires.length !== avant.retires) await c.query("update public.joueurs set retire = true where soiree_id = $1 and siege = any($2::int[])", [id, retires]);
+  for (const j of s.joueurs) {
+    const a = avant.joueurs.find((x) => x.siege === j.siege);
+    if (a && (a.nom !== j.nom || a.retire !== j.retire)) await c.query("update public.joueurs set nom = $3, retire = $4 where soiree_id = $1 and siege = $2", [id, j.siege, j.nom, j.retire]);
+  }
   await c.query("update public.soirees set etat = $2, version = $3, echeance = $4 where id = $1", [id, JSON.stringify(s.etat), s.version, echeance(s.etat)]);
 }
 
-const photo = (s: Soiree) => ({ partie: s.etat.partie, points: s.points.length, retires: s.joueurs.filter((j) => j.retire).length });
+const photo = (s: Soiree) => ({ partie: s.etat.partie, points: s.points.length, joueurs: s.joueurs.map((j) => ({ ...j })) });
 
 /** Rend vrai si l'action est nouvelle, faux si elle a déjà été reçue. */
 async function premiereFois(c: PoolClient, action: string, soiree: string, siege: number) {
@@ -98,7 +100,7 @@ async function premiereFois(c: PoolClient, action: string, soiree: string, siege
   return rowCount === 1;
 }
 
-export type Reponse = { t: number; absents: number[]; vue?: Vue; reprise?: string };
+export type Reponse = { t: number; absents: number[]; vue?: Vue; reprise?: string; /** Code de reprise d'un autre joueur, montré à l'hôte qui vient de le demander. */ code?: string };
 
 const absentsDe = (l: Chargee) => l.s.joueurs.filter((j) => !j.retire && l.maintenant - j.vu >= 30_000).map((j) => j.siege);
 const reponse = (l: Chargee, siege: number | null, jeton?: string): Reponse => ({ t: l.maintenant, absents: absentsDe(l), vue: vuePour(l.s, siege), ...(jeton ? { reprise: codeDeReprise(jeton) } : {}) });
@@ -134,13 +136,16 @@ export async function jouer(jeton: string, id: string, action: Action): Promise<
   if (!j) return null;
   return transaction(async (c) => {
     const l = await verrouiller(c, j.soiree_id);
+    // Tiré de l'identifiant de la demande, que seul le téléphone de l'hôte connaît : un renvoi donne le même code.
+    const donne = action.type === "code" ? codeDeReprise(id) : undefined;
     if (await premiereFois(c, id, l.id, j.siege)) {
       const avant = photo(l.s);
       avancer(l.s, l.maintenant);
       agir(l.s, j.siege, action, l.maintenant);
+      if (action.type === "code") l.s.etat.codes[action.siege] = empreinte(donne!);
       await enregistrer(c, l, avant);
     }
-    return reponse(l, j.siege, jeton);
+    return { ...reponse(l, j.siege, jeton), ...(donne ? { code: donne } : {}) };
   });
 }
 
@@ -183,7 +188,18 @@ export const rejoindre = (action: string, code: string, nom: string) =>
     if (!r) throw new Refus("Aucune soirée ne porte ce code.");
     const deja = await dejaEntre(c, action);
     if (deja) return deja;
-    const { s } = await charger(c, r.id);
+    const l = await charger(c, r.id);
+    const { s } = l;
+    if (s.etat.etape === "podium") throw new Refus("Cette soirée est fermée. L'hôte peut la rouvrir.");
+    // Parti de lui-même, il revient sous le même nom et retrouve son score.
+    const revenant = s.joueurs.find((j) => j.retire && s.etat.partis.includes(j.siege) && nomExact(j.nom, nom));
+    if (revenant) {
+      const avant = photo(s);
+      revenir(s, revenant.siege, l.maintenant);
+      await enregistrer(c, l, avant);
+      await premiereFois(c, action, r.id, revenant.siege);
+      return changerJeton(c, l, revenant.siege);
+    }
     const presents = s.joueurs.filter((j) => !j.retire);
     if (presents.length >= MAX_JOUEURS) throw new Refus("La salle est pleine : 16 joueurs au plus.");
     if (s.joueurs.some((j) => memePrenom(j.nom, nom))) throw new Refus("Ce prénom est pris. Ajoute une initiale.");
@@ -193,9 +209,16 @@ export const rejoindre = (action: string, code: string, nom: string) =>
 export const reprendre = (code: string, reprise: string) =>
   transaction(async (c) => {
     const { rows: [j] } = await c.query(
-      "select j.soiree_id, j.siege from public.joueurs j join public.soirees s on s.id = j.soiree_id where s.code = $1 and j.reprise = $2 and not j.retire",
+      "select j.soiree_id, j.siege from public.joueurs j join public.soirees s on s.id = j.soiree_id where s.code = $1 and $2 in (j.reprise, s.etat->'codes'->>j.siege::text) and not j.retire",
       [code, empreinte(reprise)],
     );
     if (!j) throw new Refus("Ces deux codes ne vont pas ensemble.");
-    return changerJeton(c, await verrouiller(c, j.soiree_id), j.siege);
+    const l = await verrouiller(c, j.soiree_id);
+    // Un code donné par l'hôte ne sert qu'une fois.
+    if (l.s.etat.codes[j.siege]) {
+      const avant = photo(l.s);
+      delete l.s.etat.codes[j.siege];
+      await enregistrer(c, l, avant);
+    }
+    return changerJeton(c, l, j.siege);
   });

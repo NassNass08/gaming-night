@@ -1,8 +1,13 @@
 // Sons synthétisés : aucun fichier à charger, rien qui puisse manquer le soir même.
 let ctx: AudioContext | null = null;
 
+const MUET = "muet";
+export const estMuet = () => { try { return localStorage.getItem(MUET) === "1"; } catch { return false; } };
+/** Coupe ou remet le son et la vibration de ce téléphone. */
+export const couperSon = (oui: boolean) => { try { localStorage.setItem(MUET, oui ? "1" : "0"); } catch {} };
+
 function audio() {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined" || estMuet()) return null;
   try {
     ctx ??= new AudioContext();
     // Avant le premier vrai toucher, le navigateur refuse : le geste reste valable, en silence.
@@ -52,7 +57,7 @@ export function sonCire(): () => void {
 /** Le sceau qui claque : un coup sourd et un claquement sec. */
 export function sonSceau() {
   try {
-    navigator.vibrate?.([20]);
+    if (!estMuet()) navigator.vibrate?.([20]);
   } catch {}
   const c = audio();
   if (!c) return;

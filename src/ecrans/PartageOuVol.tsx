@@ -18,7 +18,7 @@ function maPaire(p: Partie, finale: boolean, moi: number) {
 function Historique({ mains }: { mains: Main[] }) {
   return (
     <ul className="flex flex-wrap gap-[0.4em]" aria-label="Ses choix passés">
-      {mains.map((m, i) => (
+      {mains.slice(-4).map((m, i) => (
         <li key={i} className="flex items-center gap-[0.4em] rounded-lettre bg-papier px-[0.5em] py-[0.35em] font-semibold text-encre"><Picto main={m} className="h-[1.1em] w-[1.1em]" />{m === "vol" ? "Vol" : "Partage"}</li>
       ))}
     </ul>
@@ -30,7 +30,7 @@ const absent = (p: Partie, j: number) => p.vrai?.absents.includes(j) ?? false;
 /** Sur la vraie partie, on sait à quelle manche on est. */
 function nomDuJeu(p: Partie, finale: boolean) {
   const m = p.vrai?.vue.manche;
-  return finale ? "Grande Finale" : m ? `Manche ${m.numero} sur 4` : "Partage ou Vol";
+  return finale ? "Grande Finale" : m ? `Manche ${m.numero} sur ${p.vrai!.vue.reglages.manches}` : "Partage ou Vol";
 }
 
 export function Rencontre({ finale = false }: Props) {

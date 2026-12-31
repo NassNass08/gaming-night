@@ -5,7 +5,7 @@ const dodo = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Dans la page : débordements et cibles trop petites. */
 function controler() {
   const c = document.querySelector("[class*='container-type']")?.getBoundingClientRect();
-  if (!c) return [];
+  if (!c) return document.body.innerText.includes("trébuché") ? ["ÉCRAN PLANTÉ"] : [];
   const r = [];
   // La cire déborde exprès du bouton : on ne la mesure pas.
   const cires = [...document.querySelectorAll(".cire")];

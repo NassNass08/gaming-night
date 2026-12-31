@@ -1,7 +1,7 @@
 // Ce que le serveur accepte de dire à un téléphone (ou à la TV). Tout ce qui n'est pas ici reste secret.
 import { AMBIANCE, decrire, enveloppe, ENVELOPPES, nommer, TEMOIN, type Option } from "./contenu";
 import { ciblesDe, LECTURE, nomDe, VOTE_AVANT } from "./enveloppes";
-import { actifs, affiches, coeursPurs, echeancePublique, FINALE, heureLibre, LETTRE, SOUS_PLI, sousPli, instant, mainsRevelees, mancheEnCours, participants, peutFinale, peutJouer, resultat, total, type AB, type Annonce, type Courrier, type Etape, type Soiree } from "./moteur";
+import { actifs, affiches, coeursPurs, echeancePublique, FINALE, heureLibre, sousPli, instant, mainsRevelees, mancheEnCours, participants, dernierePartie, enCours, lignesDe, manchesFinies, peutFinale, resultat, total, type AB, type Annonce, type Courrier, type Etape, type Jeu, type Reglages, type Soiree } from "./moteur";
 import type { Main } from "./regles";
 import { hasard } from "./tirage";
 
@@ -20,6 +20,15 @@ export type Vue = {
   moi: number | null;
   hote: number;
   joueurs: { siege: number; nom: string; points: number; retire: boolean }[];
+  /** Je suis parti de moi-même : je peux revenir seul. */
+  quitte: boolean;
+  /** `id` : la dernière partie lancée, à renvoyer avec chaque action. `derniere` : le jeu dont l'hôte peut encore annuler les points. */
+  partie: { id: number; jeu: Jeu | null; finies: number; points: number; derniere: Jeu | null };
+  reglages: Reglages;
+  avis: { n: number; texte: string };
+  resync: number;
+  /** Réservé à l'hôte : ce qu'il peut encore rétablir, et jusqu'à quand. */
+  retour: null | { fin: number; quoi: "partie" | "scores" };
   menu: { pov: boolean; finale: boolean };
   manche: null | {
     numero: number;
@@ -37,6 +46,8 @@ export type Vue = {
   };
   historiques: Main[][];
   coeurs: number[];
+  /** Le Cœur pur vient de tomber avec la fermeture, pas en finale. */
+  coeurNeuf: boolean;
   mesGains: { nom: string; points: number }[];
   vol: null | { voleur: number; vole: number; points: number };
   /** La vague en cours. Rien ici ne dit qu'il existe de vraies lettres, sauf à leur destinataire. */
@@ -145,9 +156,13 @@ export function vuePour(s: Soiree, siege: number | null): Vue {
       if (k >= 0 && r.mains[k] === "vol" && manche.cagnotte > (vol?.points ?? 0)) vol = { voleur: place([r.a, r.b][k]), vole: place([r.b, r.a][k]), points: manche.cagnotte };
     }
 
+  const partie = dernierePartie(e);
+  const jouee = enCours(e);
+  const distribues = partie ? lignesDe(s, partie) : [];
+  // Ce que la dernière partie m'a rapporté.
   const parMotif = new Map<string, number>();
-  for (const l of s.points.filter((x) => x.siege === siege && ![SOUS_PLI, LETTRE, "Correction", "Minuit"].includes(x.motif))) {
-    const nom = l.motif.startsWith("Partage ou Vol") ? "Partage ou Vol" : l.motif.replace(/, pari$/, "");
+  for (const l of distribues.filter((x) => x.siege === siege)) {
+    const nom = /^(Partage ou Vol|Manche arrêtée)/.test(l.motif) ? "Partage ou Vol" : l.motif.replace(/, pari$/, "");
     parMotif.set(nom, (parMotif.get(nom) ?? 0) + l.points);
   }
 
@@ -164,7 +179,13 @@ export function vuePour(s: Soiree, siege: number | null): Vue {
     moi: siege === null ? null : place(siege),
     hote: place(e.hote),
     joueurs: liste.map((j) => ({ siege: j.siege, nom: j.nom, points: total(s, j.siege), retire: j.retire })),
-    menu: { pov: peutJouer(s) && actifs(s).length >= 2, finale: peutFinale(s) && actifs(s).length >= 2 },
+    quitte: siege !== null && e.partis.includes(siege),
+    partie: { id: e.compteur, jeu: jouee?.jeu ?? null, finies: jouee ? manchesFinies(e, jouee) : 0, points: distribues.reduce((t, l) => t + l.points, 0), derniere: partie && partie === e.parties.at(-1) && !partie.soldee ? partie.jeu : null },
+    reglages: e.reglages,
+    avis: { n: e.avis.n, texte: e.avis.texte },
+    resync: e.resync,
+    retour: siege === e.hote && e.retour && e.etape === "libre" ? { fin: e.retour.fin, quoi: e.retour.quoi } : null,
+    menu: { pov: actifs(s).length >= 2, finale: peutFinale(s) && actifs(s).length >= 2 },
     manche: enJeu ? {
       numero: m.numero,
       finale: m.numero === FINALE,
@@ -178,8 +199,9 @@ export function vuePour(s: Soiree, siege: number | null): Vue {
       duel,
     } : null,
     historiques: liste.map((j) => mainsRevelees(s, j.siege)),
+    coeurNeuf: e.coeurTombe && !e.manches.some((x) => x.numero === FINALE),
     coeurs: e.coeurTombe ? coeursPurs(s).map(place) : [],
-    mesGains: [...parMotif].map(([nom, points]) => ({ nom, points })),
+    mesGains: [...parMotif].map(([nom, points]) => ({ nom, points })).filter((x) => x.points > 0),
     vol,
     ...courrierPour(s, siege, place),
     minuit: {

@@ -1,11 +1,14 @@
 import { describe, expect, test } from "vitest";
 import { AMBIANCE, annonceDe, enveloppe, ENVELOPPES, TEMOIN, type Cible } from "./contenu";
 import { appliquer, CIBLES, CONDITIONS, distribuer, DUREE_ANNONCE, fermer, LECTURE, OUVERTURE, payerDifferes, PREVENIR, RETOUR } from "./enveloppes";
-import { actifs, agir, avancer, coeursPurs, DUREES, echeance, etatInitial, GRACE, instant, LETTRE, mancheEnCours, MINUIT, Refus, SOUS_PLI, sousPli, tempsLibre, total, VOEUX, VOTE, type AB, type Pli, type Soiree } from "./moteur";
+import { actifs, agir as agirVraiment, avancer, coeursPurs, DUREES, echeance, etatInitial, GRACE, instant, LETTRE, mancheEnCours, MINUIT, Refus, SOUS_PLI, sousPli, tempsLibre, total, VOEUX, VOTE, type AB, type Action, type Pli, type Soiree } from "./moteur";
 import { hasard } from "./tirage";
 import { vuePour } from "./vue";
 
 const MIN = 60_000;
+/** Un téléphone à jour : il joint à chaque action l'identifiant de la dernière partie. */
+type Sans<A> = A extends { partie: number } ? Omit<A, "partie"> : A;
+const agir = (s: Soiree, siege: number, a: Sans<Action>, t: number) => agirVraiment(s, siege, { partie: s.etat.compteur, ...a } as Action, t);
 const H20 = MINUIT - 4 * 60 * MIN;
 
 function soiree(n: number, graine = "g", t = H20): Soiree {

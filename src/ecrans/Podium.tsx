@@ -2,17 +2,18 @@
 
 import type { CSSProperties } from "react";
 import { Obliteration } from "@/components/Timbre";
-import { Bouton, Centre, Consigne, Ecran, Gain, Liste, PAS_RANG, Rang, Sceller } from "@/components/ui";
+import { Bouton, Centre, Consigne, Ecran, Gain, Liste, PAS_RANG, Rang, Second } from "@/components/ui";
 import { cagnotte, classement, coeursPurs, main, paires, pointsFinaux, tientLeGuichet, useMoi, usePartie, type Partie } from "@/lib/partie";
+import { PiedDeSalle, useVrai, type Page } from "./Guichet";
 import type { Classe } from "@/lib/regles";
 
 /** Bonus de fin : cœur pur, puis points gardés sous pli. */
 export function bonusDe(p: Partie, j: number) {
   if (p.vrai) {
     // Après la Grande Finale, le Cœur pur est déjà tombé : il n'est plus annoncé ici.
-    const { menu, poche } = p.vrai.vue;
+    const { coeurNeuf, poche } = p.vrai.vue;
     return [
-      ...(menu.finale && coeursPurs(p).includes(j) ? [{ nom: "Cœur pur : jamais volé", points: 4 }] : []),
+      ...(coeurNeuf && coeursPurs(p).includes(j) ? [{ nom: "Cœur pur : jamais volé", points: 4 }] : []),
       ...(poche.points ? [{ nom: "Tes lettres sous pli", points: poche.points }] : []),
     ];
   }
@@ -44,12 +45,22 @@ export function Bonus() {
 }
 
 /** Ce que le jeu m'a rapporté, juste avant de retrouver le temps libre. */
-export function Bilan() {
+/** La partie est finie : l'hôte choisit, les autres regardent leur butin. Sans réponse, la soirée reprend seule. */
+export function Bilan({ guichet }: { guichet: (page?: Page) => void }) {
   const p = usePartie();
-  const gains = p.vrai?.vue.mesGains ?? [];
+  const v = useVrai();
+  const { mesGains: gains, partie, instant } = v.vue;
+  const jeu = partie.derniere ?? "pov";
   const place = classement(p).find((c) => c.index === p.vrai?.vue.moi)?.place;
   return (
-    <Ecran sansChrono>
+    <Ecran sansChrono action={<PiedDeSalle attente="L'hôte choisit la suite." hote={
+      <div className="space-y-[8px]">
+        <Bouton onClick={() => v.agir({ type: "lancer", partie: partie.id, jeu })}>Rejouer</Bouton>
+        <Second onClick={() => guichet({ nom: "reglages", jeu })}>Rejouer avec d&apos;autres réglages</Second>
+        <Second onClick={() => guichet({ nom: "suite" })}>Choisir un autre jeu</Second>
+        <Second onClick={() => v.agir({ type: "passer", partie: partie.id, instant })}>Revenir à la soirée</Second>
+      </div>
+    } />}>
       <Centre>
         <Consigne aide={place && (place === 1 ? "Tu es en tête de la soirée." : `Tu es ${place}e de la soirée.`)}>{gains.length ? "Voilà ton butin." : "Zéro point. Joli geste."}</Consigne>
         <ul className="w-full space-y-[0.6em]">
@@ -138,13 +149,13 @@ export function calendrier(rangs: Classe[]) {
   return { suite, retard: (i: number) => (suite.length - 1 - i) * pas, podium: suite.length * pas + 200 };
 }
 
-export function PodiumFinal({ rejouer }: { rejouer: () => void }) {
+export function PodiumFinal({ rejouer, guichet }: { rejouer: () => void; guichet?: () => void }) {
   const p = usePartie();
   const moi = useMoi();
   const rangs = pointsFinaux(p);
   const { suite, retard, podium } = calendrier(rangs);
   const mien = rangs.find((r) => r.index === moi)!;
-  const relancer = !tientLeGuichet(p, moi) ? undefined : p.vrai ? <Sceller onScelle={rejouer}>Rejouer la soirée</Sceller> : <Bouton onClick={rejouer}>Rejouer la soirée</Bouton>;
+  const relancer = !tientLeGuichet(p, moi) ? undefined : guichet ? <Bouton onClick={() => guichet()}>Choisir la suite</Bouton> : <Bouton onClick={rejouer}>Rejouer la soirée</Bouton>;
   return (
     <Ecran action={relancer}>
       <h1 className="consigne pb-[0.4em]">{mien.place === 1 ? "Tu gagnes la nuit !" : `Tu finis ${mien.place}e.`}</h1>

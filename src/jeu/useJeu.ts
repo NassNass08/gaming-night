@@ -8,7 +8,7 @@ import type { Motif } from "@/components/Timbre";
 import type { Phase, PhaseId } from "@/lib/phases";
 import type { Vue } from "@/lib/vue";
 
-export type Reponse = { t: number; absents: number[]; vue?: Vue; reprise?: string };
+export type Reponse = { t: number; absents: number[]; vue?: Vue; reprise?: string; code?: string };
 export type Statut = "charge" | "dehors" | "dedans";
 
 const EN_JEU = 1000;
@@ -36,7 +36,7 @@ const PHASES: Record<Etape, (finale: boolean) => { id: PhaseId; chapitre: string
   nego: (f) => ({ id: f ? "fin-nego" : "pv-nego", chapitre: "Négociation" }),
   choix: (f) => ({ id: f ? "fin-choix" : "pv-choix", chapitre: "Choix" }),
   revel: (f) => ({ id: f ? "fin-revel" : "pv-revel", chapitre: "Révélation" }),
-  bilan: () => ({ id: "pv-bilan", chapitre: "Fin du jeu" }),
+  bilan: () => ({ id: "pv-bilan", chapitre: "Fin de la partie" }),
   bonus: () => ({ id: "pod-bonus", chapitre: "Podium" }),
   moments: () => ({ id: "pod-moments", chapitre: "Podium" }),
   podium: () => ({ id: "pod-podium", chapitre: "Podium" }),
@@ -81,7 +81,7 @@ const minuitDabord = (vue: Vue, t: number) => vue.minuit.avertir !== null && t >
 function battement(vue: Vue, t: number) {
   const s = sceneDe(vue, t);
   const m = vue.poche.mission;
-  return [s.id, s.fin === null || (vue.pause !== null && !s.id.startsWith("minuit")) ? "" : Math.ceil((s.fin - t) / 1000), minuitDabord(vue, t), s.id === "libre" && m?.fin ? Math.ceil((m.fin - t) / 1000) : ""].join();
+  return [s.id, s.fin === null || (vue.pause !== null && !s.id.startsWith("minuit")) ? "" : Math.ceil((s.fin - t) / 1000), minuitDabord(vue, t), s.id === "libre" && m?.fin ? Math.ceil((m.fin - t) / 1000) : "", vue.retour ? Math.max(0, Math.ceil((vue.retour.fin - t) / 1000)) : ""].join();
 }
 
 /** Relit la partie sur le serveur et la présente aux écrans. `tv` : code de la soirée à suivre sans y jouer. */
@@ -91,6 +91,7 @@ export function useJeu(tv?: string) {
   const [statut, setStatut] = useState<Statut>("charge");
   const [reseauPerdu, setReseauPerdu] = useState(false);
   const [refus, setRefus] = useState("");
+  const [avis, setAvis] = useState("");
   const [scelle, setScelle] = useState<{ cle: string; valeur: string } | null>(null);
   const [, battre] = useState(0);
 
@@ -113,6 +114,16 @@ export function useJeu(tv?: string) {
     setReseauPerdu(false);
     // Une réponse lente ne fait jamais reculer la partie. Une autre soirée remplace tout.
     if (r.vue && (!vueRef.current || vueRef.current.code !== r.vue.code || r.vue.v >= vueRef.current.v)) {
+      const avant = vueRef.current;
+      if (avant?.code === r.vue.code) {
+        // Un téléphone resté sans réseau apprend en revenant ce que l'hôte a fait.
+        if (avant.avis.n !== r.vue.avis.n) setAvis(r.vue.avis.texte);
+        if (avant.resync !== r.vue.resync) {
+          mesures.current = mesures.current.slice(-1);
+          setScelle(null);
+          setRefus("");
+        }
+      }
       vueRef.current = r.vue;
       setRecu((avant) => ({ vue: r.vue!, reprise: r.reprise ?? avant?.reprise ?? "" }));
     }
@@ -194,11 +205,18 @@ export function useJeu(tv?: string) {
       relancer.current();
       // Même bandeau qu'un refus : de loin, rien ne dit qui a une mission.
       if (action.type === "mission") setRefus("C'est transmis. On attend sa réponse.");
-    } else {
-      setScelle(null);
-      setRefus(r.message);
+      return { code: r.reponse.code };
     }
+    setScelle(null);
+    setRefus(r.message);
+    return null;
   }, [recevoir]);
+
+  useEffect(() => {
+    if (!avis) return;
+    const h = setTimeout(() => setAvis(""), 5000);
+    return () => clearTimeout(h);
+  }, [avis]);
 
   useEffect(() => {
     if (!refus) return;
@@ -237,10 +255,10 @@ export function useJeu(tv?: string) {
       ? (["minuit-vote", `vote:${vue.minuit.heure}`, vue.minuit.vote?.monVote] as const)
       : v
         ? (["env-lettre", `vague:${vue.code}:${v.n}`, v.monChoix] as const)
-        : ([`${prefixe}-choix`, `${vue.code}:${vue.instant.split(":")[0]}:${m?.numero}`, m?.monChoix] as const);
+        : ([`${prefixe}-choix`, `${vue.code}:${vue.partie.id}:${m?.numero}`, m?.monChoix] as const);
     const choix = note ?? (scelle?.cle === cle ? scelle.valeur : null);
     partie = {
-      vrai: { vue, absents: vue.joueurs.flatMap((j, i) => (absents.includes(j.siege) ? [i] : [])), reprise: recu.reprise, reseauPerdu, minuitDabord: minuitDabord(vue, t), maintenant, agir },
+      vrai: { vue, absents: vue.joueurs.flatMap((j, i) => (absents.includes(j.siege) ? [i] : [])), reprise: recu.reprise, reseauPerdu, minuitDabord: minuitDabord(vue, t), maintenant, avis, agir },
       pire: false,
       // « Léa B. » ne se coupe jamais avant son initiale.
       joueurs: vue.joueurs.map((j) => j.nom.replace(/ (?=\p{L}\.?$)/u, "\u00a0")),
@@ -255,11 +273,11 @@ export function useJeu(tv?: string) {
       fautes: {},
       repondre: (id, _, valeur) => {
         if (id === "env-arrivee") return v ? void agir({ type: "decacheter", vague: v.n }) : undefined;
-        if (id.endsWith("-rencontre")) return m ? void agir({ type: "ecouter", manche: m.numero, paire: Number(valeur) }) : undefined;
+        if (id.endsWith("-rencontre")) return m ? void agir({ type: "ecouter", partie: vue.partie.id, manche: m.numero, paire: Number(valeur) }) : undefined;
         setScelle({ cle, valeur });
         if (id === "minuit-vote") void agir({ type: "voter", valeur: valeur as "A" | "B" });
         else if (id === "env-lettre") void (v && agir({ type: "sceller", vague: v.n, valeur: valeur as "A" | "B" }));
-        else if (m) void agir({ type: "choisir", manche: m.numero, valeur });
+        else if (m) void agir({ type: "choisir", partie: vue.partie.id, manche: m.numero, valeur });
       },
       suivant: () => {},
       signaler: () => {},

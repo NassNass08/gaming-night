@@ -20,7 +20,7 @@ const QUESTIONS: Record<Exclude<Etape, "porte">, { titre: string; question: stri
   creer: { titre: "Le registre", question: "Tu t'appelles comment ?", aide: "C'est le nom que tes amis verront.", bouton: "Signer le registre" },
   rejoindre: { titre: "Le registre", question: "Tu t'appelles comment ?", aide: "C'est le nom que tes amis verront.", bouton: "Signer le registre" },
   "reprendre-code": { titre: "Ta place", question: "Quel est le code de la soirée ?", aide: "4 lettres, chez l'hôte ou sur la TV.", bouton: "Entrer le code" },
-  reprendre: { titre: "Ta place", question: "Ton code de reprise ?", aide: "8 signes, sur ton ancien téléphone, bouton du guichet.", bouton: "Reprendre ta place" },
+  reprendre: { titre: "Ta place", question: "Ton code de reprise ?", aide: "8 signes, sur ton ancien téléphone ou chez l'hôte.", bouton: "Reprendre ta place" },
 };
 
 export function Entree({ code: codeLien, entrer }: { code?: string; entrer: (r: Reponse) => void }) {

@@ -63,7 +63,7 @@ function Libre() {
   // 7 lignes au plus par colonne.
   const pas = Math.ceil(rangs.length / Math.ceil(rangs.length / 7));
   return (
-    <Cadre sansChrono titre={p.phase.id === "pv-bilan" ? "Fin du jeu, le classement" : p.vrai ? `Temps libre. Pour entrer, code ${p.vrai.vue.code}` : "Temps libre"}>
+    <Cadre sansChrono titre={p.phase.id === "pv-bilan" ? "Partie finie. L'hôte choisit la suite" : p.vrai ? `Temps libre. Pour entrer, code ${p.vrai.vue.code}` : "Temps libre"}>
       <div className="grid flex-1 grid-flow-col auto-cols-fr content-center gap-x-[1.6em] text-[1.2em]">
         {Array.from({ length: Math.ceil(rangs.length / pas) }, (_, i) => rangs.slice(i * pas, (i + 1) * pas)).map((col, i) => (
           <ol key={i}>{col.map((r) => <Rang key={r.index} place={r.place} nom={r.nom} points={r.points} />)}</ol>
@@ -182,8 +182,9 @@ export function Television() {
     if (arrive) sonEnveloppe();
   }, [arrive]);
   return (
-    <div className="h-[1080px] w-[1920px] overflow-hidden bg-nuit [container-type:size]">
+    <div className="relative h-[1080px] w-[1920px] overflow-hidden bg-nuit [container-type:size]">
       <div key={`${p.phase.id}-${p.pire}-${p.vrai?.vue.manche?.numero}-${p.vrai?.vue.ouvert || p.phase.id.endsWith("-revel")}-${p.phase.id === "env-annonce" && annonceEnCours(p)}`} className="clac h-full" style={{ fontSize: 40 }}>{enPause(p) ? <Cadre sansChrono><Centre><Titre grand>Pause.</Titre><Aide>Les chronos sont arrêtés.</Aide></Centre></Cadre> : vue(p)}</div>
+      {p.vrai?.avis && !p.phase.id.startsWith("minuit") && <p role="status" className="clac absolute bottom-[54px] left-[96px] max-w-[1400px] rounded-lettre bg-papier px-[1em] py-[0.6em] font-semibold text-encre" style={{ fontSize: 44 }}>{p.vrai.avis}</p>}
     </div>
   );
 }

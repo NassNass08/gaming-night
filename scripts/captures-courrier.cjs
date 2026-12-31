@@ -36,7 +36,7 @@ const sortie = "captures/courrier";
       for (const d of await p.evaluate(controler)) defauts.add(`${nom}-${s} ${d}`);
     }
   };
-  const agir = (i, action) => post(reqs[i], "/api/action", { action });
+  const agir = async (i, action) => post(reqs[i], "/api/action", { action: { partie: (await etat()).partie.id, ...action } });
   const heure = async () => Number((await base.query("select (extract(epoch from clock_timestamp())*1000)::bigint t")).rows[0].t);
   /** Modifie l'état en base, comme si le temps avait passé. */
   const changer = async (f) => {
@@ -76,7 +76,7 @@ const sortie = "captures/courrier";
   await changer((e, t) => { e.minuit = { heure: t + 599000, simule: false, etat: "attend", debut: 0, fin: 0, voix: {}, gele: null }; return t + 14000; });
   await voir("19-minuit-dabord", 2500);
   await hote.click("text=Finir le jeu d'abord"); await hote.click("[aria-label='Ouvrir le guichet']"); await voir("20-guichet-minuit");
-  for (let i = 0; i < 5; i++) await hote.click("h1:has-text('Le guichet')");
+  for (let i = 0; i < 5; i++) await hote.click("h1:has-text('Gérer la partie')");
   await voir("21-repetition");
   }
 

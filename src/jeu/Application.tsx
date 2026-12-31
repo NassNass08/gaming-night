@@ -23,18 +23,20 @@ export function Application({ code }: { code?: string }) {
     window.addEventListener("pointerup", reveiller);
     return () => window.removeEventListener("pointerup", reveiller);
   }, []);
+  // Sorti de la soirée, il peut en rejoindre une autre.
+  const [ailleurs, setAilleurs] = useState(false);
   // Un cookie d'une autre soirée ne doit pas détourner le QR code scanné.
-  const dedans = partie && (!code || vue!.code === code);
+  const dedans = partie && !ailleurs && (!code || vue!.code === code);
   return (
     <MotionConfig reducedMotion="user">
       <main className="grid h-dvh grid-cols-1 place-items-center bg-nuit pt-[env(safe-area-inset-top)] sm:bg-nuit-haute">
         <div className="relative h-full w-full min-w-0 sm:h-[min(100dvh,932px)] sm:w-[430px]">
           {statut === "charge" ? null : dedans ? (
             <PartieCtx.Provider value={partie}>
-              <Telephone joueur={vue!.moi ?? -1} rejouer={() => partie.vrai!.agir({ type: "rejouer" })} />
+              <Telephone joueur={vue!.moi ?? -1} key={vue!.resync} rejouer={() => {}} sortir={() => setAilleurs(true)} />
             </PartieCtx.Provider>
           ) : (
-            <div className="h-full w-full overflow-hidden bg-nuit [container-type:size]"><div className="h-full" style={{ fontSize: 20 }}><Entree code={code} entrer={entrer} /></div></div>
+            <div className="h-full w-full overflow-hidden bg-nuit [container-type:size]"><div className="h-full" style={{ fontSize: 20 }}><Entree code={ailleurs ? undefined : code} entrer={(r) => { setAilleurs(false); entrer(r); }} /></div></div>
           )}
           {refus && (
             // Refusé par le serveur : le sceau se fend, une phrase dit quoi faire.
@@ -63,7 +65,7 @@ export function EcranTv({ code }: { code: string }) {
       <main className="grid h-dvh place-items-center overflow-hidden bg-nuit">
         {partie ? (
           <PartieCtx.Provider value={partie}>
-            <Reduit largeur={1920} hauteur={1080} className="w-[min(100vw,177.78dvh)]"><Television /></Reduit>
+            <Reduit largeur={1920} hauteur={1080} className="w-[min(100vw,177.78dvh)]"><Television key={partie.vrai!.vue.resync} /></Reduit>
           </PartieCtx.Provider>
         ) : statut === "dehors" ? (
           <p className="titre px-8 text-center text-5xl">Aucune soirée ne porte le code {code}.</p>

@@ -19,6 +19,8 @@ export const json = (corps: unknown, status = 200) => Response.json(corps, { sta
 const siege = z.number().int().min(1).max(999);
 const manche = z.number().int().min(1).max(5);
 const vague = z.number().int().min(1).max(9999);
+const partie = z.number().int().min(0).max(9999);
+const reglages = z.object({ manches: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]), nego: z.union([z.literal(30), z.literal(60), z.literal(90)]) });
 const ab = z.enum(["A", "B"]);
 const code = z.string().trim().toUpperCase().regex(/^[A-Z]{4}$/, "Le code fait 4 lettres.");
 const nom = z.string().max(80).transform(nettoyer).pipe(z.string().min(1, "Écris ton prénom pour entrer.").max(36, "Ce nom est trop long."));
@@ -30,18 +32,21 @@ export const Reprendre = z.object({ code, reprise: z.string().trim().toUpperCase
 export const ActionRecue = z.object({
   id: z.uuid(),
   action: z.discriminatedUnion("type", [
-    z.object({ type: z.enum(["ouvrir", "pause", "reprendre", "clore", "rejouer", "guichet", "enveloppe", "minuit", "simuler", "mission"]) }),
+    z.object({ type: z.enum(["ouvrir", "clore", "rouvrir", "rejouer", "guichet", "quitter", "revenir", "resync", "zero", "retablir", "enveloppe", "minuit", "simuler", "mission"]) }),
     z.object({ type: z.literal("courrier"), mode: z.enum(["normal", "rare", "pause"]) }),
     z.object({ type: z.literal("decacheter"), vague }),
     z.object({ type: z.literal("sceller"), vague, valeur: ab }),
     z.object({ type: z.literal("temoin"), mission: z.string().max(8), oui: z.boolean() }),
     z.object({ type: z.literal("voter"), valeur: ab }),
-    z.object({ type: z.literal("lancer"), jeu: z.enum(["pov", "finale"]) }),
-    z.object({ type: z.literal("passer"), instant: z.string().max(60) }),
-    z.object({ type: z.literal("retirer"), siege }),
+    z.object({ type: z.literal("lancer"), partie, jeu: z.enum(["pov", "finale"]), reglages: reglages.optional() }),
+    z.object({ type: z.enum(["pause", "reprendre", "recommencer", "arreter", "annuler-points"]), partie }),
+    z.object({ type: z.literal("annuler"), partie, reglages: z.boolean().optional() }),
+    z.object({ type: z.literal("passer"), partie, instant: z.string().max(60) }),
+    z.object({ type: z.enum(["retirer", "ramener", "confier", "code"]), siege }),
+    z.object({ type: z.literal("renommer"), siege, nom }),
     z.object({ type: z.literal("corriger"), siege, points: z.number().int().min(-50).max(50) }),
-    z.object({ type: z.literal("ecouter"), manche, paire: z.number().int().min(0).max(7) }),
-    z.object({ type: z.literal("choisir"), manche, valeur: z.enum(["partage", "vol", "un-vol", "deux-vols"]) }),
+    z.object({ type: z.literal("ecouter"), partie, manche, paire: z.number().int().min(0).max(7) }),
+    z.object({ type: z.literal("choisir"), partie, manche, valeur: z.enum(["partage", "vol", "un-vol", "deux-vols"]) }),
   ]),
 });
 

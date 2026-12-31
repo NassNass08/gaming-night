@@ -1,13 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Lettre } from "@/components/Lettre";
-import { Bouton, Centre, Consigne, corps, Ecran, Liste, PAS_RANG, Rang, Sceller, Second, garderFocus } from "@/components/ui";
+import { Bouton, Centre, Champ, Consigne, corps, Ecran, Liste, PAS_RANG, Rang, Sceller, Second, garderFocus } from "@/components/ui";
 import { classement, tientLeGuichet, useMoi, usePartie, type Vrai } from "@/lib/partie";
+import type { Action, Jeu } from "@/lib/moteur";
+import { nettoyer } from "@/lib/noms";
+import { couperSon, estMuet } from "@/lib/son";
+import type { Vue } from "@/lib/vue";
 import { Qr } from "./Affiche";
 import { Poche } from "./Soiree";
 
-function useVrai(): Vrai {
+export function useVrai(): Vrai {
   const { vrai } = usePartie();
   if (!vrai) throw new Error("Réservé à la vraie partie");
   return vrai;
@@ -16,13 +20,13 @@ function useVrai(): Vrai {
 const Info = ({ children }: { children: ReactNode }) => <p className="flex min-h-[56px] items-center text-brume">{children}</p>;
 
 /** En bas du salon et du temps libre : ce que fait l'hôte, ou qui il est. */
-function PiedDeSalle({ hote }: { hote: ReactNode }) {
+export function PiedDeSalle({ hote, attente }: { hote: ReactNode; attente?: string }) {
   const p = usePartie();
   const v = useVrai();
   if (tientLeGuichet(p, useMoi())) return hote;
   const nom = p.joueurs[v.vue.hote];
   if (v.absents.includes(v.vue.hote)) return <Bouton onClick={() => v.agir({ type: "guichet" })}>Tenir le guichet</Bouton>;
-  return <Info>{nom} tient le guichet.</Info>;
+  return <Info>{attente ?? `${nom} tient le guichet.`}</Info>;
 }
 
 export function SalonVrai() {
@@ -57,20 +61,23 @@ export function Presents({ ordre }: { ordre: number[] }) {
   );
 }
 
-export function LibreVrai({ guichet }: { guichet: () => void }) {
+export function LibreVrai({ guichet }: { guichet: (page?: Page) => void }) {
   const p = usePartie();
   const v = useVrai();
   const moi = useMoi();
   const rangs = classement(p);
   const { mission, points } = v.vue.poche;
+  const { retour } = v.vue;
+  const encore = retour ? Math.ceil((retour.fin - v.maintenant()) / 1000) : 0;
   return (
     <Ecran
       titre="Temps libre"
       action={
         <div className="space-y-[12px]">
+          {retour && encore > 0 && <Second onClick={() => v.agir({ type: "retablir" })}>{retour.quoi === "partie" ? "Rétablir la partie" : "Rétablir les scores"} ({encore} s)</Second>}
           {/* Le même bouton chez tout le monde : de loin, rien ne dit qui a une mission. */}
           <Second onClick={() => v.agir({ type: "mission" })}>Valider ta mission</Second>
-          <PiedDeSalle hote={<Bouton onClick={guichet}>Lancer la suite</Bouton>} />
+          <PiedDeSalle hote={<Bouton onClick={() => guichet({ nom: "suite" })}>Lancer la suite</Bouton>} />
         </div>
       }
     >
@@ -98,67 +105,260 @@ export function PodiumArrive() {
   return <section className="grid h-full place-items-center px-[24px]"><h1 className="affiche clac text-center">Et maintenant, le podium…</h1></section>;
 }
 
-export function Pause() {
+export function Pause({ guichet }: { guichet: () => void }) {
   const p = usePartie();
   const v = useVrai();
   const moi = useMoi();
   const hote = tientLeGuichet(p, moi);
   return (
     <div className="absolute inset-0 z-20 bg-nuit">
-      <Ecran sansChrono action={<PiedDeSalle hote={<Bouton onClick={() => v.agir({ type: "reprendre" })}>Reprendre la partie</Bouton>} />}>
+      <Ecran sansChrono action={<PiedDeSalle hote={<div className="space-y-[12px]"><Second onClick={guichet}>{v.vue.partie.jeu ? "Gérer la partie" : "Gérer la soirée"}</Second><Bouton onClick={() => v.agir({ type: "reprendre", partie: v.vue.partie.id })}>Reprendre la partie</Bouton></div>} />}>
         <Centre><Consigne corps="affiche" aide={hote ? "Les chronos t'attendent." : "Les chronos sont arrêtés."}>Pause.</Consigne></Centre>
       </Ecran>
     </div>
   );
 }
 
-export function Sorti() {
-  return <Ecran><Centre><Consigne aide="Le guichet t'a retiré de la soirée. Ton score est gardé.">Ton guichet est fermé.</Consigne></Centre></Ecran>;
+/** Sorti, mais jamais sans issue : revenir, ou aller ailleurs. */
+export function Sorti({ sortir }: { sortir: () => void }) {
+  const v = useVrai();
+  const { quitte, etape } = v.vue;
+  const revenir = quitte && etape !== "podium";
+  return (
+    <Ecran sansChrono titre="Dehors" action={<div className="space-y-[12px]">{revenir && <Bouton onClick={() => v.agir({ type: "revenir" })}>Revenir dans la soirée</Bouton>}<Second onClick={sortir}>Rejoindre une autre soirée</Second></div>}>
+      <Centre><Consigne aide={revenir ? "Ton score t'attend." : quitte ? "La soirée est fermée. Ton score est gardé." : "Ton score est gardé. L'hôte peut te faire revenir."}>{quitte ? "Tu as quitté la soirée." : "Ton guichet est fermé."}</Consigne></Centre>
+    </Ecran>
+  );
 }
 
-type Page = { nom: "menu" | "joueurs" | "place" | "fin" | "courrier" | "repetition" } | { nom: "joueur"; siege: number };
+export type Page =
+  | { nom: "partie" | "soiree" | "suite" | "joueurs" | "scores" | "courrier" | "repetition" | "moi" | "place" }
+  | { nom: "reglages"; jeu: Jeu }
+  | { nom: "joueur" | "renommer" | "code"; siege: number }
+  | { nom: "confirmer"; quoi: Question };
+type Question = "passer" | "recommencer" | "annuler" | "reglages" | "arreter" | "annuler-points" | "zero" | "rejouer" | "clore" | "quitter" | { retirer: number } | { confier: number };
 
-/** Le guichet de l'hôte ; pour les autres, leur place et son code de reprise. Il ne montre jamais un secret de jeu. */
-export function Guichet({ fermer }: { fermer: () => void }) {
+const TITRES: Record<Page["nom"], string> = { partie: "Gérer la partie", soiree: "Gérer la soirée", suite: "La suite", joueurs: "Les joueurs", scores: "Les scores", courrier: "Le courrier", repetition: "La répétition", moi: "Ton menu", place: "Ta place", reglages: "Les réglages", joueur: "Son dossier", renommer: "Le registre", code: "Son code", confirmer: "Une seconde" };
+const LANCER: Record<Jeu, string> = { pov: "Lancer Partage ou Vol", finale: "Lancer la Grande Finale" };
+const combien = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+
+/** Ce qui sera perdu, en une phrase, puis un bouton qui dit ce qu'il fait. `sceau` : les décisions les plus lourdes. */
+function demander(vue: Vue, q: Question): { titre: string; perdu: string; bouton: string; action: Action; sceau?: true } {
+  const { partie, etape, joueurs, instant } = vue;
+  const points = partie.points ? `Les ${partie.points} points déjà distribués dans cette partie sont retirés.` : "Aucun point n'a encore été distribué.";
+  if (typeof q === "object") {
+    const siege = "retirer" in q ? q.retirer : q.confier;
+    const nom = joueurs.find((j) => j.siege === siege)?.nom ?? "";
+    return "retirer" in q
+      ? { titre: `Retirer ${nom} ?`, perdu: "Son téléphone sort de la soirée. Son score est gardé, et tu peux le faire revenir.", bouton: `Retirer ${nom}`, action: { type: "retirer", siege } }
+      : { titre: `Confier la soirée à ${nom} ?`, perdu: "Tu perds toutes tes commandes d'hôte. Seul le nouvel hôte pourra te les rendre.", bouton: "Confier le rôle d'hôte", action: { type: "confier", siege } };
+  }
+  switch (q) {
+    case "passer": return { titre: "Passer cette étape ?", perdu: { rencontre: "Le temps de se retrouver est perdu. La négociation commence tout de suite.", nego: "Le reste de la négociation est perdu. Tout le monde choisit tout de suite.", choix: "Ceux qui n'ont pas encore choisi partagent." }[etape as string] ?? "La fin de ce duel est perdue. La suite arrive tout de suite.", bouton: "Passer cette étape", action: { type: "passer", partie: partie.id, instant } };
+    case "recommencer": return { titre: "Recommencer la partie ?", perdu: `${points} Mêmes joueurs, nouveau tirage.`, bouton: "Recommencer la partie", action: { type: "recommencer", partie: partie.id } };
+    case "annuler": return { titre: "Annuler la partie ?", perdu: `${points} Tout le monde retourne en temps libre.`, bouton: "Annuler la partie", action: { type: "annuler", partie: partie.id } };
+    case "reglages": return { titre: "Changer les réglages ?", perdu: `La partie en cours s'arrête. ${points}`, bouton: "Changer les réglages", action: { type: "annuler", partie: partie.id, reglages: true } };
+    case "arreter": return { titre: "Arrêter ici ?", perdu: `${partie.finies > 1 ? `Les ${partie.finies} manches finies comptent` : "La manche finie compte"}. La manche en cours est perdue.`, bouton: "Compter les points", action: { type: "arreter", partie: partie.id } };
+    case "annuler-points": return { titre: "Annuler ces points ?", perdu: `Les ${partie.points} points de la dernière partie, ${partie.derniere === "finale" ? "la Grande Finale" : "Partage ou Vol"}, sont retirés.`, bouton: "Annuler les points", action: { type: "annuler-points", partie: partie.id } };
+    case "quitter": return { titre: "Quitter la soirée ?", perdu: "Tu ne joues plus, mais ton score est gardé. Tu peux revenir sous le même nom.", bouton: "Quitter la soirée", action: { type: "quitter" } };
+    case "zero": return { titre: "Tout remettre à zéro ?", perdu: "Tous les scores tombent à 0, lettres sous pli comprises. Les joueurs restent.", bouton: "Remettre à zéro", action: { type: "zero" }, sceau: true };
+    case "rejouer": return { titre: "Ouvrir une nouvelle soirée ?", perdu: "Le classement actuel est perdu. Le code et les téléphones restent les mêmes.", bouton: "Ouvrir une nouvelle soirée", action: { type: "rejouer" }, sceau: true };
+    case "clore": return { titre: "Fermer la soirée ?", perdu: "Place au podium. Les scores se figent, mais tu pourras rouvrir.", bouton: "Fermer la soirée", action: { type: "clore" }, sceau: true };
+  }
+}
+
+const Paire = ({ children }: { children: ReactNode }) => <div className="grid grid-cols-2 gap-[8px] [&>button]:px-[0.4em]">{children}</div>;
+/** Ce qui détruit est en haut, loin du pouce, et séparé du reste. */
+const Loin = ({ children }: { children: ReactNode }) => <div className="mb-auto border-b-2 border-trait-nuit pb-[16px]">{children}</div>;
+
+function Reglette<T extends number>({ titre, valeurs, valeur, unite = "", choisir }: { titre: string; valeurs: readonly T[]; valeur: T; unite?: string; choisir: (v: T) => void }) {
+  return (
+    <div role="group" aria-label={titre}>
+      <p className="pb-[0.4em] font-semibold">{titre}</p>
+      <div className="flex gap-[8px]">
+        {valeurs.map((x) => <button key={x} type="button" aria-pressed={x === valeur} onClick={() => choisir(x)} className={`touche chiffres min-h-[56px] flex-1 rounded-lettre border-2 text-[1.5em] ${x === valeur ? "border-papier bg-papier text-encre" : "border-trait-nuit"}`}>{x}{unite}</button>)}
+      </div>
+    </div>
+  );
+}
+
+function PageReglages({ jeu, fermer }: { jeu: Jeu; fermer: () => void }) {
+  const v = useVrai();
+  const [r, setR] = useState(v.vue.reglages);
+  return (
+    <>
+      <Centre>
+        {jeu === "pov" && <Reglette titre="Nombre de manches" valeurs={[1, 2, 3, 4] as const} valeur={r.manches} choisir={(manches) => setR({ ...r, manches })} />}
+        <Reglette titre="Temps de négociation" valeurs={[30, 60, 90] as const} valeur={r.nego} unite=" s" choisir={(nego) => setR({ ...r, nego })} />
+      </Centre>
+      <Bouton onClick={() => { void v.agir({ type: "lancer", partie: v.vue.partie.id, jeu, reglages: r }); fermer(); }}>{LANCER[jeu]}</Bouton>
+    </>
+  );
+}
+
+function PageNom({ siege, fini }: { siege: number; fini: () => void }) {
+  const v = useVrai();
+  const moi = v.vue.joueurs[useMoi()].siege === siege;
+  const [nom, setNom] = useState(v.vue.joueurs.find((j) => j.siege === siege)?.nom ?? "");
+  const [envoi, setEnvoi] = useState(false);
+  const valider = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!nettoyer(nom) || envoi) return;
+    setEnvoi(true);
+    const ok = await v.agir({ type: "renommer", siege, nom: nettoyer(nom) });
+    setEnvoi(false);
+    if (ok) fini();
+  };
+  return (
+    <form onSubmit={valider} noValidate className="flex min-h-0 flex-1 flex-col">
+      <Centre>
+        <label htmlFor="nom" className="consigne">{moi ? "Tu t'appelles comment\u00a0?" : "Quel est son prénom\u00a0?"}</label>
+        <Champ id="nom" aide="aide-nom" valeur={nom} onChange={setNom} erreur={false} />
+        <p id="aide-nom" className="text-brume">{nettoyer(nom) ? "Le score ne change pas." : "Écris un prénom."}</p>
+      </Centre>
+      <Bouton type="submit" disabled={envoi || !nettoyer(nom)}>Changer le prénom</Bouton>
+    </form>
+  );
+}
+
+const Code = ({ children }: { children: string }) => <p className="consigne py-[0.25em] tracking-[0.04em]">{children.slice(0, 4)} {children.slice(4)}</p>;
+
+function PageCode({ siege }: { siege: number }) {
+  const v = useVrai();
+  const nom = v.vue.joueurs.find((j) => j.siege === siege)?.nom;
+  const [code, setCode] = useState<string | null>(null);
+  const { agir } = v;
+  useEffect(() => {
+    let ici = true;
+    void agir({ type: "code", siege }).then((r) => ici && setCode(r?.code ?? ""));
+    return () => { ici = false; };
+  }, [agir, siege]);
+  return (
+    <Centre>
+      <Consigne aide="Sur son nouveau téléphone : « Reprendre ta place », le code de la soirée, puis celui-ci. Il ne sert qu'une fois.">Montre ce code à {nom}.</Consigne>
+      <div className="rounded-lettre bg-papier px-[0.9em] py-[0.8em] text-encre" role="status">
+        <p>Soirée {v.vue.code}</p>
+        {code === null ? <p className="consigne py-[0.25em]">On l&apos;écrit…</p> : code ? <Code>{code}</Code> : <p className="py-[0.6em]">Pas de code. Reviens en arrière et réessaie.</p>}
+      </div>
+    </Centre>
+  );
+}
+
+/** Les commandes de l'hôte ; pour les autres, leur menu. Rien de secret n'y paraît. */
+export function Guichet({ fermer, depart, regles }: { fermer: () => void; depart?: Page; regles: () => void }) {
   const p = usePartie();
   const v = useVrai();
   const moi = useMoi();
   const hote = tientLeGuichet(p, moi);
-  const [page, setPage] = useState<Page>({ nom: "menu" });
-  const vue = hote ? page : ({ nom: "place" } as Page);
+  const { etape, menu, fin, ouvert, instant, pause, courrier, partie, joueurs } = v.vue;
+  const mon = joueurs[moi];
+  const enCours = partie.jeu !== null;
+  const [pile, setPile] = useState<Page[]>(depart ? [depart] : []);
+  const racine: Page = { nom: !hote ? "moi" : enCours ? "partie" : "soiree" };
+  const DE_TOUS = ["moi", "place"];
+  const derniere = pile.at(-1);
+  // Le rôle d'hôte a pu changer de main pendant que la feuille était ouverte.
+  const permise = derniere && (hote || DE_TOUS.includes(derniere.nom) || (derniere.nom === "renommer" && derniere.siege === mon.siege) || (derniere.nom === "confirmer" && derniere.quoi === "quitter"));
+  const page = permise ? derniere : racine;
+  const ouvrir = (x: Page) => setPile((l) => [...l, x]);
+  const retour = permise ? () => setPile((l) => l.slice(0, -1)) : null;
   const boite = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    return garderFocus(boite.current);
-  }, []);
+  useEffect(() => garderFocus(boite.current), []);
   // Le bouton touché disparaît avec sa page : on garde le clavier dans la feuille.
-  useEffect(() => boite.current?.focus({ preventScroll: true }), [page]);
+  useEffect(() => { if (!boite.current?.contains(document.activeElement)) boite.current?.focus({ preventScroll: true }); }, [page.nom]);
 
   // Réglage caché, pour la répétition : cinq appuis sur le titre.
   const appuis = useRef(0);
-  const { etape, menu, fin, ouvert, instant, courrier } = v.vue;
-  const faire = (a: Parameters<Vrai["agir"]>[0]) => () => { v.agir(a); fermer(); };
-  const joueur = vue.nom === "joueur" ? v.vue.joueurs.find((j) => j.siege === vue.siege) : undefined;
-  const titre = joueur ? "Son dossier" : vue.nom === "joueurs" ? "Les joueurs" : vue.nom === "place" ? "Ta place" : vue.nom === "fin" ? "La fermeture" : vue.nom === "courrier" ? "Le courrier" : vue.nom === "repetition" ? "La répétition" : "Le guichet";
-  const retour = !hote || vue.nom === "menu" ? null : () => setPage({ nom: vue.nom === "joueur" ? "joueurs" : "menu" });
+  const compter = () => { if (++appuis.current >= 5) { appuis.current = 0; ouvrir({ nom: "repetition" }); } };
+  const [muet, setMuet] = useState(estMuet);
+  const faire = (a: Action) => () => { void v.agir(a); fermer(); };
+  const sur = (quoi: Question) => () => ouvrir({ nom: "confirmer", quoi });
+  const joueur = "siege" in page ? joueurs.find((j) => j.siege === page.siege) : undefined;
+  const question = page.nom === "confirmer" ? demander(v.vue, page.quoi) : null;
+  const confirmer = async () => {
+    if (page.nom !== "confirmer") return;
+    const { quoi } = page;
+    if (quoi === "reglages") return (await v.agir(question!.action)) ? setPile([{ nom: "reglages", jeu: partie.jeu ?? "pov" }]) : undefined;
+    void v.agir(question!.action);
+    if (typeof quoi === "object" && "retirer" in quoi) setPile([{ nom: "joueurs" }]);
+    else fermer();
+  };
+  const calme = etape === "libre" || etape === "bilan";
+  const minuit = v.minuitDabord && <Bouton onClick={faire({ type: "minuit" })}>Minuit d&apos;abord</Bouton>;
 
   return (
-    <div ref={boite} tabIndex={-1} role="dialog" aria-label={titre} onKeyDown={(e) => e.key === "Escape" && fermer()} className="flex h-full flex-col bg-nuit px-[24px] pb-[calc(24px+env(safe-area-inset-bottom))] outline-none">
-      <header className="flex h-[64px] shrink-0 items-center justify-between"><h1 className="consigne" onClick={vue.nom === "menu" ? () => { if (++appuis.current >= 5) { appuis.current = 0; setPage({ nom: "repetition" }); } } : undefined}>{titre}</h1></header>
+    <div ref={boite} tabIndex={-1} role="dialog" aria-label={TITRES[page.nom]} onKeyDown={(e) => e.key === "Escape" && fermer()} className="flex h-full flex-col bg-nuit px-[24px] pb-[calc(24px+env(safe-area-inset-bottom))] outline-none">
+      <header className="flex h-[64px] shrink-0 items-center justify-between"><h1 className="consigne" onClick={page === racine && hote ? compter : undefined}>{TITRES[page.nom]}</h1></header>
       <div className="flex min-h-0 flex-1 flex-col">
-        {vue.nom === "menu" && (
-          <div className="flex flex-1 flex-col justify-center gap-[16px]">
-            {v.minuitDabord && <Bouton onClick={faire({ type: "minuit" })}>Minuit d&apos;abord</Bouton>}
-            {etape === "libre" && menu.pov && <Bouton onClick={faire({ type: "lancer", jeu: "pov" })}>Lancer Partage ou Vol</Bouton>}
-            {etape === "libre" && menu.finale && <Bouton onClick={faire({ type: "lancer", jeu: "finale" })}>Lancer la Grande Finale</Bouton>}
-            {fin !== null && <Second disabled={!ouvert} onClick={faire({ type: "passer", instant })}>Passer à la suite</Second>}
-            {fin !== null && <Second onClick={faire({ type: "pause" })}>Mettre en pause</Second>}
-            {etape === "libre" && <Second onClick={() => setPage({ nom: "courrier" })}>Régler les enveloppes</Second>}
-            <Second onClick={() => setPage({ nom: "joueurs" })}>Gérer les joueurs</Second>
-            <Second onClick={() => setPage({ nom: "place" })}>Voir ta place et le QR code</Second>
-            {etape === "libre" && <Second onClick={() => setPage({ nom: "fin" })}>Finir la soirée</Second>}
+        {page.nom === "partie" && (
+          <div className="flex flex-1 flex-col gap-[12px]">
+            <Loin>
+              <Paire>
+                <Second onClick={sur("annuler")}>Annuler la partie</Second>
+                <Second onClick={sur("recommencer")}>Recommencer</Second>
+                <Second onClick={sur("reglages")}>Changer les réglages</Second>
+                {partie.jeu === "pov" && <Second disabled={!partie.finies} onClick={sur("arreter")}>Arrêter et compter</Second>}
+              </Paire>
+              <p className="pt-[12px] text-brume">{partie.jeu === "finale" ? "La Grande Finale se joue en une manche." : `${partie.finies ? `${combien(partie.finies, "manche")} finie${partie.finies > 1 ? "s" : ""}` : "Aucune manche finie"} sur ${v.vue.reglages.manches}.`}</p>
+            </Loin>
+            {minuit}
+            <Second onClick={() => ouvrir({ nom: "soiree" })}>Gérer la soirée</Second>
+            <Second disabled={!ouvert} onClick={sur("passer")}>Passer cette étape</Second>
+            <Bouton onClick={faire({ type: pause === null ? "pause" : "reprendre", partie: partie.id })}>{pause === null ? "Mettre en pause" : "Reprendre la partie"}</Bouton>
           </div>
         )}
-        {vue.nom === "courrier" && courrier && (
+        {page.nom === "soiree" && (
+          <div className="flex flex-1 flex-col gap-[12px]">
+            {etape !== "salon" && (
+              <Loin>
+                <Paire>
+                  {etape === "podium" ? <Second onClick={faire({ type: "rouvrir" })}>Rouvrir la soirée</Second> : <Second disabled={!calme} onClick={sur("clore")}>Fermer la soirée</Second>}
+                  <Second disabled={!calme && etape !== "podium"} onClick={sur("rejouer")}>Nouvelle soirée</Second>
+                </Paire>
+                {enCours && <p className="pt-[12px] text-brume">Finis ou annule d&apos;abord la partie.</p>}
+              </Loin>
+            )}
+            {fin !== null && !enCours && etape !== "bilan" && (
+              <Paire>
+                <Second disabled={!ouvert} onClick={faire({ type: "passer", partie: partie.id, instant })}>Passer à la suite</Second>
+                <Second onClick={faire({ type: pause === null ? "pause" : "reprendre", partie: partie.id })}>{pause === null ? "Mettre en pause" : "Reprendre"}</Second>
+              </Paire>
+            )}
+            <Paire>
+              {etape !== "podium" && <Second onClick={() => ouvrir({ nom: "joueurs" })}>Gérer les joueurs</Second>}
+              {etape !== "podium" && <Second onClick={() => ouvrir({ nom: "scores" })}>Gérer les scores</Second>}
+              <Second onClick={() => ouvrir({ nom: "place" })}>Montrer le QR code</Second>
+              <Second onClick={() => ouvrir({ nom: "moi" })}>Ouvrir ton menu</Second>
+            </Paire>
+            {courrier && etape === "libre" && <Second onClick={() => ouvrir({ nom: "courrier" })}>Régler les enveloppes</Second>}
+            <Second onClick={faire({ type: "resync" })}>Resynchroniser tout le monde</Second>
+            {minuit}
+            {calme && <Bouton onClick={() => ouvrir({ nom: "suite" })}>Lancer une partie</Bouton>}
+          </div>
+        )}
+        {page.nom === "suite" && (
+          <Centre className="!gap-[16px]">
+            {minuit}
+            {menu.finale && <Bouton onClick={faire({ type: "lancer", partie: partie.id, jeu: "finale" })}>{LANCER.finale}</Bouton>}
+            {menu.finale ? <Second onClick={faire({ type: "lancer", partie: partie.id, jeu: "pov" })}>{LANCER.pov}</Second> : <Bouton disabled={!menu.pov} onClick={faire({ type: "lancer", partie: partie.id, jeu: "pov" })}>{LANCER.pov}</Bouton>}
+            <Second onClick={() => ouvrir({ nom: "reglages", jeu: "pov" })}>Régler Partage ou Vol</Second>
+            {menu.finale && <Second onClick={() => ouvrir({ nom: "reglages", jeu: "finale" })}>Régler la Grande Finale</Second>}
+          </Centre>
+        )}
+        {page.nom === "reglages" && <PageReglages key={page.jeu} jeu={page.jeu} fermer={fermer} />}
+        {page.nom === "scores" && (
+          <div className="flex flex-1 flex-col gap-[12px]">
+            <Loin>
+              <div className="space-y-[8px]">
+                <Second disabled={!calme} onClick={sur("zero")}>Remettre tout à zéro</Second>
+                <Second disabled={!calme || !partie.derniere} onClick={sur("annuler-points")}>Annuler les points de la dernière partie</Second>
+              </div>
+              {!calme && <p className="pt-[12px] text-brume">Finis ou annule d&apos;abord la partie.</p>}
+            </Loin>
+            <Second onClick={() => ouvrir({ nom: "joueurs" })}>Corriger un score</Second>
+          </div>
+        )}
+        {page.nom === "courrier" && courrier && (
           <div className="flex flex-1 flex-col justify-center gap-[16px]">
             <p className="pb-[8px] text-brume">
               {courrier.mode === "pause" ? "Le facteur est en pause." : `Une vague toutes les ${courrier.mode === "rare" ? "10 à 16" : "5 à 8"} minutes.`} {courrier.reste ? `Il reste ${courrier.reste} lettres.` : "Il ne reste plus de lettre."}
@@ -168,23 +368,26 @@ export function Guichet({ fermer }: { fermer: () => void }) {
             {courrier.mode !== "pause" && <Second onClick={() => v.agir({ type: "courrier", mode: courrier.mode === "rare" ? "normal" : "rare" })}>{courrier.mode === "rare" ? "Revenir au rythme normal" : "Envoyer moins souvent"}</Second>}
           </div>
         )}
-        {vue.nom === "repetition" && (
+        {page.nom === "repetition" && (
           <>
             <Centre><Consigne aide="Tout est vrai : le vote, le compte à rebours et les points. Fais-le avant la soirée.">Faire sonner minuit dans 2 minutes&nbsp;?</Consigne></Centre>
             <Sceller onScelle={faire({ type: "simuler" })}>Simuler minuit</Sceller>
           </>
         )}
-        {vue.nom === "fin" && (
+        {question && (question.sceau ? (
           <>
-            <Centre><Consigne aide="Les scores se figent, plus aucun jeu ne se lance.">On ferme et on passe au podium&nbsp;?</Consigne></Centre>
-            <Sceller onScelle={faire({ type: "clore" })}>Finir la soirée</Sceller>
+            <Centre><Consigne aide={question.perdu}>{question.titre.replace(" ?", "\u00a0?")}</Consigne></Centre>
+            <Sceller onScelle={confirmer}>{question.bouton}</Sceller>
           </>
-        )}
-        {vue.nom === "joueurs" && (
+        ) : (
+          // Le bouton est au milieu : le pouce, en bas, ne trouve que le retour.
+          <div className="flex flex-1 flex-col gap-[24px] pt-[12%]"><Consigne aide={question.perdu}>{question.titre.replace(" ?", "\u00a0?")}</Consigne><Bouton onClick={confirmer}>{question.bouton}</Bouton></div>
+        ))}
+        {page.nom === "joueurs" && (
           <Liste pas="3em" label="Joueurs">
-            {v.vue.joueurs.map((j, i) => (
+            {joueurs.map((j, i) => (
               <li key={j.siege} className="h-[3em]">
-                <button type="button" onClick={() => setPage({ nom: "joueur", siege: j.siege })} className="flex h-[2.8em] touche w-full items-center gap-[0.6em] rounded-lettre border-2 border-trait-nuit px-[0.7em] text-left">
+                <button type="button" onClick={() => ouvrir({ nom: "joueur", siege: j.siege })} className="flex h-[2.8em] touche w-full items-center gap-[0.6em] rounded-lettre border-2 border-trait-nuit px-[0.7em] text-left">
                   <span className="min-w-0 flex-1 truncate font-medium">{j.nom}</span>
                   {(j.retire || v.absents.includes(i)) && <span className="shrink-0 text-brume">{j.retire ? "parti" : "absent"}</span>}
                   <span className="shrink-0 font-semibold tabular-nums">{j.points}</span>
@@ -193,8 +396,9 @@ export function Guichet({ fermer }: { fermer: () => void }) {
             ))}
           </Liste>
         )}
-        {joueur && (
-          <>
+        {page.nom === "joueur" && joueur && (
+          <div className="flex min-h-0 flex-1 flex-col gap-[8px]">
+            {!joueur.retire && joueur.siege !== mon.siege && <div className="border-b-2 border-trait-nuit pb-[16px]"><Second onClick={sur({ retirer: joueur.siege })}>Retirer de la soirée</Second></div>}
             <Centre>
               <h2 className={corps(joueur.nom)}>{joueur.nom}</h2>
               <div className="flex items-center gap-[0.8em]">
@@ -204,10 +408,30 @@ export function Guichet({ fermer }: { fermer: () => void }) {
                 <p className="order-2 min-w-[3em] text-center"><span className="chiffres block text-[3.2em]" role="status">{joueur.points}</span><span className="text-brume">points</span></p>
               </div>
             </Centre>
-            {!joueur.retire && joueur.siege !== v.vue.joueurs[moi].siege && <Sceller onScelle={() => { v.agir({ type: "retirer", siege: joueur.siege }); setPage({ nom: "joueurs" }); }}>Retirer de la soirée</Sceller>}
-          </>
+            {joueur.retire ? <Bouton onClick={() => v.agir({ type: "ramener", siege: joueur.siege })}>Faire revenir</Bouton> : (
+              <Paire>
+                <Second onClick={() => ouvrir({ nom: "renommer", siege: joueur.siege })}>Changer son prénom</Second>
+                {joueur.siege !== mon.siege && <Second onClick={() => ouvrir({ nom: "code", siege: joueur.siege })}>Donner un code de reprise</Second>}
+                {joueur.siege !== mon.siege && <div className="col-span-2"><Second onClick={sur({ confier: joueur.siege })}>Confier le rôle d&apos;hôte</Second></div>}
+              </Paire>
+            )}
+          </div>
         )}
-        {vue.nom === "place" && (
+        {page.nom === "renommer" && <PageNom siege={page.siege} fini={() => setPile((l) => l.slice(0, -1))} />}
+        {page.nom === "code" && <PageCode siege={page.siege} />}
+        {page.nom === "moi" && (
+          <div className="flex flex-1 flex-col gap-[12px]">
+            <Loin>
+              <Second disabled={hote && joueurs.filter((j) => !j.retire).length > 1} onClick={sur("quitter")}>Quitter la soirée</Second>
+              {hote && <p className="pt-[12px] text-brume">Pour partir, confie d&apos;abord le rôle d&apos;hôte.</p>}
+            </Loin>
+            <Second disabled={(enCours && !hote) || etape === "podium"} onClick={() => ouvrir({ nom: "renommer", siege: mon.siege })}>{enCours && !hote ? "Changer de prénom après la partie" : "Changer ton prénom"}</Second>
+            <Second onClick={() => ouvrir({ nom: "place" })}>Changer de téléphone</Second>
+            <Second onClick={() => { couperSon(!muet); setMuet(!muet); }}>{muet ? "Remettre le son" : "Couper le son"}</Second>
+            <Second onClick={regles}>Relire les règles du jeu</Second>
+          </div>
+        )}
+        {page.nom === "place" && (
           <div className="flex min-h-0 flex-1 flex-col gap-[0.6em]">
             <div className="flex items-center gap-[0.8em]">
               <Qr code={v.vue.code} className="w-[7em] shrink-0" />
@@ -215,13 +439,13 @@ export function Guichet({ fermer }: { fermer: () => void }) {
             </div>
             <Lettre className="flex-1" repos={<p>Changer de téléphone&nbsp;? Garde le doigt ici, et note ton code.</p>}>
               <p>Ton code de reprise</p>
-              <p className="consigne py-[0.25em] tracking-[0.04em]">{v.reprise.slice(0, 4)} {v.reprise.slice(4)}</p>
+              <Code>{v.reprise}</Code>
               <p>À garder pour toi.</p>
             </Lettre>
           </div>
         )}
       </div>
-      <footer className="shrink-0 pt-[16px]"><Second onClick={retour ?? fermer}>{retour ? "Revenir en arrière" : etape === "salon" ? "Revenir au salon" : etape === "libre" ? "Revenir à la soirée" : "Revenir au jeu"}</Second></footer>
+      <footer className="shrink-0 pt-[12px]"><Second onClick={retour ?? fermer}>{retour ? "Revenir en arrière" : etape === "salon" ? "Revenir au salon" : enCours ? "Revenir au jeu" : etape === "podium" ? "Revenir au podium" : "Revenir à la soirée"}</Second></footer>
     </div>
   );
 }

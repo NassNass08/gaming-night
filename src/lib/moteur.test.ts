@@ -1,10 +1,13 @@
 import { describe, expect, test } from "vitest";
-import { actifs, agir, AVANCE, avancer, coeursPurs, echeance, etatInitial, FINALE, GRACE, instant, mancheEnCours, Refus, total, type Action, type Soiree } from "./moteur";
+import { actifs, agir as agirVraiment, AVANCE, avancer, coeursPurs, echeance, etatInitial, FINALE, GRACE, instant, mancheEnCours, Refus, total, type Action, type Soiree } from "./moteur";
 import { gains, resultatPari } from "./regles";
 import { hasard, tirerPaires, type Paires } from "./tirage";
 import { vuePour } from "./vue";
 
 const T0 = 1_000_000;
+/** Un téléphone à jour : il joint à chaque action l'identifiant de la dernière partie. */
+type Sans<A> = A extends { partie: number } ? Omit<A, "partie"> : A;
+const agir = (s: Soiree, siege: number, a: Sans<Action>, t: number) => agirVraiment(s, siege, { partie: s.etat.compteur, ...a } as Action, t);
 function soiree(n: number, graine = "g"): Soiree {
   const joueurs = Array.from({ length: n }, (_, i) => ({ siege: i + 1, nom: `J${i + 1}`, retire: false, vu: T0 }));
   const s: Soiree = { code: "BCDF", version: 1, etat: etatInitial(graine), joueurs, points: [] };
@@ -59,7 +62,7 @@ describe.each([8, 9, 10, 11, 12, 13, 14, 15, 16])("%i joueurs", (n) => {
     jouer(s, "pov", decide);
     expect(s.etat.manches.map((m) => m.cagnotte)).toEqual([2, 2, 4, 4]);
     expect(s.points.some((l) => l.motif === "Cœur pur")).toBe(false);
-    expect(vuePour(s, 1).menu).toEqual({ pov: false, finale: true });
+    expect(vuePour(s, 1).menu).toEqual({ pov: true, finale: true });
 
     const rangs = actifs(s).sort((a, b) => total(s, b) - total(s, a) || a - b);
     const dejaParieurs = s.etat.manches.map((m) => m.parieur);
@@ -81,7 +84,7 @@ describe.each([8, 9, 10, 11, 12, 13, 14, 15, 16])("%i joueurs", (n) => {
       }
       expect(total(s, j)).toBe(attenduPoints);
     }
-    expect(vuePour(s, 1).menu).toEqual({ pov: false, finale: false });
+    expect(vuePour(s, 1).menu).toEqual({ pov: true, finale: true });
     agir(s, 1, { type: "clore" }, s.etat.debut);
     expect(s.etat.etape).toBe("moments");
     jusqua(s, "podium");
@@ -209,7 +212,7 @@ test("tout le monde a répondu : la révélation n'attend pas la fin du chrono",
 test("passer deux fois le même instant ne saute qu'une étape, et prévient 2 s avant un duel", () => {
   const s = soiree(8);
   agir(s, 1, { type: "lancer", jeu: "pov" }, T0);
-  const a: Action = { type: "passer", instant: instant(s.etat) };
+  const a: Sans<Action> = { type: "passer", instant: instant(s.etat) };
   agir(s, 1, a, T0 + 10);
   agir(s, 1, a, T0 + 20);
   expect(s.etat.etape).toBe("nego");

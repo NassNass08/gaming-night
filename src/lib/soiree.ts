@@ -75,7 +75,41 @@ export type Minuit = {
   gele: number | null;
 };
 
+/** Ce que l'hôte peut régler sans changer les règles : par défaut, celles de docs/JEUX.md. */
+export type Reglages = { manches: 1 | 2 | 3 | 4; nego: 30 | 60 | 90 };
+export const REGLAGES: Reglages = { manches: 4, nego: 60 };
+
+/** Un jeu lancé dans la soirée. Annulé, il garde ses manches ici : rien ne se supprime. */
+export type PartieLancee = {
+  id: number;
+  jeu: Jeu;
+  reglages: Reglages;
+  statut: "en-cours" | "finie" | "arretee" | "annulee";
+  /** Sa part de `manches` commence ici. */
+  premiere: number;
+  /** Sa part du journal des points. `au` : null tant qu'elle dure. */
+  du: number;
+  au: number | null;
+  /** Manches qui ne comptent plus. */
+  ecartees: Manche[];
+  /** Ses points sont déjà partis dans une remise à zéro. */
+  soldee?: true;
+};
+
+/** De quoi revenir en arrière pendant 30 s. `ici` : l'instant exact où la partie s'est arrêtée. */
+export type Retour = {
+  fin: number;
+  quoi: "partie" | "scores";
+  statut: PartieLancee["statut"];
+  ici: null | Pick<Etat, "etape" | "debut" | "fin" | "ouvert" | "pause">;
+  coeurTombe: boolean;
+  /** Nombre de manches à remettre. */
+  manches: number;
+  lignes: Ligne[];
+};
+
 export type Etat = {
+  /** Numéro de la soirée : il change quand on repart de zéro avec les mêmes joueurs. */
   partie: number;
   graine: string;
   hote: number;
@@ -86,7 +120,25 @@ export type Etat = {
   ouvert: boolean;
   /** Heure de mise en pause. */
   pause: number | null;
+  /** Les manches qui comptent, toutes parties confondues. */
   manches: Manche[];
+  parties: PartieLancee[];
+  /** Identifiant de la dernière partie lancée. Il ne repart jamais de zéro : une action en retard se reconnaît. */
+  compteur: number;
+  reglages: Reglages;
+  retour: Retour | null;
+  /** Longueur du journal des points quand la soirée a été fermée. */
+  fermeture: number;
+  /** Les soirées précédentes de cette table. */
+  archives: { soiree: number; parties: PartieLancee[]; manches: Manche[] }[];
+  /** La dernière action de l'hôte, en une phrase, pour tous les écrans. */
+  avis: { n: number; texte: string; t: number };
+  /** Change quand l'hôte demande à tous les écrans de repartir de ce que dit le serveur. */
+  resync: number;
+  /** Sièges partis d'eux-mêmes : ils reviennent quand ils veulent. */
+  partis: number[];
+  /** Par siège : empreinte d'un code de reprise donné par l'hôte. */
+  codes: Record<number, string>;
   coeurTombe: boolean;
   /** Vote de minuit : B, la Grande Finale vaut 10. */
   vote: AB | null;
@@ -116,12 +168,20 @@ export const MINUIT = Date.UTC(2026, 11, 31, 23);
 
 const courrierNeuf = (vus: string[]): Courrier => ({ mode: "normal", n: 0, prochaine: null, vus, servis: [], connus: [], perdants: [], rangees: [], vague: null, missions: [], differes: [], record: 0 });
 /** Tout ce qui repart de zéro quand on rejoue. Les textes déjà lus restent exclus. */
-export const partieNeuve = (vus: string[] = []) => ({ manches: [], coeurTombe: false, vote: null, libre: { cumul: 0, depuis: null }, courrier: courrierNeuf(vus), annonce: null, apres: null }) satisfies Partial<Etat>;
+export const partieNeuve = (vus: string[] = []) => ({ manches: [], parties: [], retour: null, fermeture: 0, coeurTombe: false, vote: null, libre: { cumul: 0, depuis: null }, courrier: courrierNeuf(vus), annonce: null, apres: null }) satisfies Partial<Etat>;
 export const minuitNeuf = (heure: number | null = MINUIT, simule = false): Minuit => ({ heure, simule, etat: heure === null ? "passe" : "attend", debut: 0, fin: 0, voix: {}, gele: null });
-export const etatInitial = (graine: string): Etat => ({ partie: 1, graine, hote: 1, etape: "salon", debut: 0, fin: null, ouvert: true, pause: null, ...partieNeuve(), minuit: minuitNeuf() });
+export const etatInitial = (graine: string): Etat => ({ partie: 1, graine, hote: 1, etape: "salon", debut: 0, fin: null, ouvert: true, pause: null, compteur: 0, reglages: REGLAGES, archives: [], avis: { n: 0, texte: "", t: 0 }, resync: 0, partis: [], codes: {}, ...partieNeuve(), minuit: minuitNeuf() });
 
 export const actifs = (s: Soiree) => s.joueurs.filter((j) => !j.retire).map((j) => j.siege);
 export const mancheEnCours = (s: Soiree): Manche | undefined => s.etat.manches.at(-1);
+/** La dernière partie qui compte encore, en cours ou finie. */
+export const dernierePartie = (e: Etat) => e.parties.findLast((p) => p.statut !== "annulee");
+export const manchesDe = (e: Etat, p: PartieLancee) => (p === dernierePartie(e) ? e.manches.slice(p.premiere) : []);
+/** Les points que cette partie a distribués. */
+export const lignesDe = (s: Soiree, p: PartieLancee) => s.points.slice(p.du, p.au ?? undefined).filter((l) => (p.jeu === "finale" ? /^(Grande Finale|Cœur pur)/ : /^(Partage ou Vol|Manche arrêtée)/).test(l.motif));
+/** Une manche est finie quand son dernier duel est ouvert. */
+export const mancheFinie = (m: Manche) => m.ordre.length > 0 && m.revelees === m.ordre.length;
+export const manchesFinies = (e: Etat, p: PartieLancee) => manchesDe(e, p).filter(mancheFinie).length;
 export const participants = (m: Manche) => [...m.paires.flat(), ...(m.parieur === null ? [] : [m.parieur])];
 
 /**
