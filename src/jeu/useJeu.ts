@@ -7,8 +7,9 @@ import type { Partie } from "@/lib/partie";
 import type { Motif } from "@/components/Timbre";
 import type { Phase, PhaseId } from "@/lib/phases";
 import type { Vue } from "@/lib/vue";
+import { NOCTURNES } from "@/lib/village";
 
-export type Reponse = { t: number; absents: number[]; vue?: Vue; reprise?: string; code?: string };
+export type Reponse = { t: number; absents: number[]; tv: boolean; vue?: Vue; reprise?: string; code?: string };
 export type Statut = "charge" | "dehors" | "dedans";
 
 const EN_JEU = 1000;
@@ -36,6 +37,7 @@ const PHASES: Record<Etape, (finale: boolean) => { id: PhaseId; chapitre: string
   nego: (f) => ({ id: f ? "fin-nego" : "pv-nego", chapitre: "Négociation" }),
   choix: (f) => ({ id: f ? "fin-choix" : "pv-choix", chapitre: "Choix" }),
   revel: (f) => ({ id: f ? "fin-revel" : "pv-revel", chapitre: "Révélation" }),
+  loup: () => ({ id: "lg-jour", chapitre: "Loup-Garou" }),
   bilan: () => ({ id: "pv-bilan", chapitre: "Fin de la partie" }),
   bonus: () => ({ id: "pod-bonus", chapitre: "Podium" }),
   moments: () => ({ id: "pod-moments", chapitre: "Podium" }),
@@ -61,12 +63,18 @@ function sceneDe(vue: Vue, t: number): Scene {
       if (v.table.includes(vue.moi) && !vue.attente && t < v.fin) return { id: "env-arrivee", debut: v.debut, fin: v.fin, reponse: true, ...lettres };
     }
   }
+  if (vue.loup) {
+    // La nuit, toute feuille ouverte se ferme : rien ne doit éclairer un visage.
+    const { phase, action } = vue.loup;
+    const nuit = NOCTURNES.includes(phase);
+    return { id: nuit ? "lg-nuit" : "lg-jour", chapitre: "Loup-Garou", motif: "loup", debut: vue.debut + action, fin: vue.fin, ...(nuit || phase === "tir" ? { reponse: true as const } : {}) };
+  }
   const { id, chapitre } = PHASES[vue.etape](vue.manche?.finale ?? false);
   const jeu = /^(pv|fin)-/.test(id);
   return {
     id,
     chapitre: jeu && vue.etape !== "bilan" ? (vue.manche?.finale ? "Grande Finale" : "Partage ou Vol") : chapitre,
-    motif: jeu ? "partage" : "poste",
+    motif: vue.etape === "bilan" && vue.partie.derniere === "loup" ? "loup" : jeu ? "partage" : "poste",
     debut: vue.debut,
     fin: vue.fin,
     ...(vue.etape === "choix" ? { reponse: true as const } : {}),
@@ -81,13 +89,14 @@ const minuitDabord = (vue: Vue, t: number) => vue.minuit.avertir !== null && t >
 function battement(vue: Vue, t: number) {
   const s = sceneDe(vue, t);
   const m = vue.poche.mission;
-  return [s.id, s.fin === null || (vue.pause !== null && !s.id.startsWith("minuit")) ? "" : Math.ceil((s.fin - t) / 1000), minuitDabord(vue, t), s.id === "libre" && m?.fin ? Math.ceil((m.fin - t) / 1000) : "", vue.retour ? Math.max(0, Math.ceil((vue.retour.fin - t) / 1000)) : ""].join();
+  return [s.id, vue.loup?.action ? t >= s.debut : "", s.fin === null || (vue.pause !== null && !s.id.startsWith("minuit")) ? "" : Math.ceil((s.fin - t) / 1000), minuitDabord(vue, t), s.id === "libre" && m?.fin ? Math.ceil((m.fin - t) / 1000) : "", vue.retour ? Math.max(0, Math.ceil((vue.retour.fin - t) / 1000)) : ""].join();
 }
 
 /** Relit la partie sur le serveur et la présente aux écrans. `tv` : code de la soirée à suivre sans y jouer. */
 export function useJeu(tv?: string) {
   const [recu, setRecu] = useState<{ vue: Vue; reprise: string } | null>(null);
   const [absents, setAbsents] = useState<number[]>([]);
+  const [tvLa, setTvLa] = useState(false);
   const [statut, setStatut] = useState<Statut>("charge");
   const [reseauPerdu, setReseauPerdu] = useState(false);
   const [refus, setRefus] = useState("");
@@ -111,6 +120,7 @@ export function useJeu(tv?: string) {
       ecart.current = mesures.current.reduce((a, b) => (b.trajet < a.trajet ? b : a)).ecart;
     }
     setAbsents((a) => (a.join() === r.absents.join() ? a : r.absents));
+    setTvLa(r.tv);
     setReseauPerdu(false);
     // Une réponse lente ne fait jamais reculer la partie. Une autre soirée remplace tout.
     if (r.vue && (!vueRef.current || vueRef.current.code !== r.vue.code || r.vue.v >= vueRef.current.v)) {
@@ -169,7 +179,8 @@ export function useJeu(tv?: string) {
       clearTimeout(minuteur);
       if (!vivant || document.hidden) return;
       const vue = vueRef.current;
-      const calme = vue?.etape === "libre" && !vue.vague && !vue.annonce && !vue.temoin && !vue.minuit.vote && vue.poche.mission?.reste == null;
+      // La TV est seule à relire souvent : elle doit parler dès qu'on le lui demande.
+      const calme = !tv && vue?.etape === "libre" && !vue.vague && !vue.annonce && !vue.temoin && !vue.minuit.vote && vue.poche.mission?.reste == null;
       let delai = calme && !echec ? TEMPS_LIBRE : EN_JEU;
       // L'heure de la suite est connue : on est là pile au moment où elle tombe.
       if (vue?.relire && !echec) delai = Math.min(delai, Math.max(60, vue.relire - maintenant() + 25));
@@ -259,7 +270,7 @@ export function useJeu(tv?: string) {
         : ([`${prefixe}-choix`, `${vue.code}:${vue.partie.id}:${m?.numero}`, m?.monChoix] as const);
     const choix = note ?? (scelle?.cle === cle ? scelle.valeur : null);
     partie = {
-      vrai: { vue, absents: vue.joueurs.flatMap((j, i) => (absents.includes(j.siege) ? [i] : [])), reprise: recu.reprise, reseauPerdu, minuitDabord: minuitDabord(vue, t), maintenant, avis: avis?.texte ?? "", agir },
+      vrai: { vue, absents: vue.joueurs.flatMap((j, i) => (absents.includes(j.siege) ? [i] : [])), reprise: recu.reprise, reseauPerdu, minuitDabord: minuitDabord(vue, t), maintenant, avis: avis?.texte ?? "", tv: tvLa, agir },
       pire: false,
       // « Léa B. » ne se coupe jamais avant son initiale.
       joueurs: vue.joueurs.map((j) => j.nom.replace(/ (?=\p{L}\.?$)/u, "\u00a0")),
@@ -287,21 +298,29 @@ export function useJeu(tv?: string) {
       nommer: () => {},
     };
   }
-  return { partie, statut, refus, entrer };
+  return { partie, statut, refus, entrer, maintenant };
 }
 
-/** L'écran reste allumé pendant un jeu : un téléphone qui s'endort raterait son choix. */
+/** L'écran reste allumé pendant un jeu : un téléphone qui s'endort raterait son choix. Rend vrai si le téléphone refuse. */
 export function useEcranAllume(actif: boolean) {
+  const [refuse, setRefuse] = useState(false);
   useEffect(() => {
-    if (!actif || !("wakeLock" in navigator)) return;
+    if (!actif) return;
+    if (!("wakeLock" in navigator)) {
+      const h = setTimeout(() => setRefuse(true));
+      return () => clearTimeout(h);
+    }
     let verrou: WakeLockSentinel | undefined;
     let vivant = true;
     const demander = async () => {
       if (document.hidden) return;
       try {
         verrou = await navigator.wakeLock.request("screen");
+        setRefuse(false);
         if (!vivant) void verrou.release();
-      } catch {}
+      } catch {
+        setRefuse(true);
+      }
     };
     void demander();
     document.addEventListener("visibilitychange", demander);
@@ -311,4 +330,5 @@ export function useEcranAllume(actif: boolean) {
       void verrou?.release().catch(() => {});
     };
   }, [actif]);
+  return refuse;
 }

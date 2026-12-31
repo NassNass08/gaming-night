@@ -35,6 +35,7 @@ Nass a déjà un autre projet personnel sur ses comptes Supabase et Vercel. **Il
 - Commandes de l'hôte : `agir` dans `moteur.ts`, menus dans `src/ecrans/Guichet.tsx`. On n'efface rien : une partie annulée garde son statut et ses manches (`ecartees`), les points se corrigent par une ligne inverse (`contrePasser`). Toute commande laisse une phrase pour tous (`aviser`).
 - Le téléphone relit l'état (`src/jeu/useJeu.ts`), jamais Supabase Realtime. Une seule variable : `DATABASE_URL`, secrète.
 - Les écrans servent aux maquettes et au vrai jeu : `partie.vrai` n'existe que dans le vrai jeu.
+- Loup-Garou : `src/lib/loup.ts` (personnages, composition), `src/lib/village.ts` (déroulé, pouvoirs, `vueLoup`), `src/loup/` (écrans, `conteur.ts` pour la voix). Phrases et durées : `src/lib/voix.json`, un mp3 par phrase dans `public/voix`. Un personnage de plus : une ligne dans `loup.ts` et `PRETS`, sa place dans `ORDRE`, son écran dans `Pouvoir`. Joueurs simulés et interrupteur du jeu : cinq appuis sur « Gérer la soirée ». Captures : `scripts/captures-village.cjs`, base locale seulement.
 - Tests : `npm test`, puis `npm run e2e` sur une base Postgres locale (migration dans `supabase/migrations`).
 
 ## Univers

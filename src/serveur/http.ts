@@ -21,6 +21,16 @@ const manche = z.number().int().min(1).max(5);
 const vague = z.number().int().min(1).max(9999);
 const partie = z.number().int().min(0).max(9999);
 const reglages = z.object({ manches: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]), nego: z.union([z.literal(30), z.literal(60), z.literal(90)]) });
+const cartes = z.number().int().min(0).max(30);
+const loup = z.object({
+  mode: z.enum(["exact", "mystere"]),
+  reserve: z.object({ loup: cartes, villageois: cartes, voyante: cartes, sorciere: cartes, chasseur: cartes, cupidon: cartes, salvateur: cartes, "petite-fille": cartes }),
+  loups: z.object({ min: cartes, max: cartes }),
+  debat: z.number().int().min(60).max(600).multipleOf(30),
+  nuit: z.union([z.literal(15), z.literal(20), z.literal(30)]),
+  reveler: z.boolean(),
+  voix: z.enum(["tv", "hote"]),
+});
 const ab = z.enum(["A", "B"]);
 const code = z.string().trim().toUpperCase().regex(/^[A-Z]{4}$/, "Le code fait 4 lettres.");
 const nom = z.string().max(80).transform(nettoyer).pipe(z.string().min(1, "Écris ton prénom pour entrer.").max(36, "Ce nom est trop long."));
@@ -38,7 +48,11 @@ export const ActionRecue = z.object({
     z.object({ type: z.literal("sceller"), vague, valeur: ab }),
     z.object({ type: z.literal("temoin"), mission: z.string().max(8), oui: z.boolean() }),
     z.object({ type: z.literal("voter"), valeur: ab }),
-    z.object({ type: z.literal("lancer"), partie, jeu: z.enum(["pov", "finale"]), reglages: reglages.optional() }),
+    z.object({ type: z.literal("lancer"), partie, jeu: z.enum(["pov", "finale", "loup"]), reglages: reglages.optional(), loup: loup.optional() }),
+    z.object({ type: z.literal("loup"), partie, n: z.number().int().min(0).max(9999), cible: siege.nullable(), geste: z.enum(["pret", "regarder", "viser", "devorer", "sauver", "empoisonner", "tirer", "commencer", "prolonger", "voter", "designer", "egalite", "corriger", "voix", "repeter"]) }),
+    z.object({ type: z.literal("essai"), ou: z.enum(["tv", "hote"]) }),
+    z.object({ type: z.literal("simules"), combien: z.number().int().min(0).max(15) }),
+    z.object({ type: z.literal("interrupteur"), oui: z.boolean() }),
     z.object({ type: z.enum(["pause", "reprendre", "recommencer", "arreter", "annuler-points"]), partie }),
     z.object({ type: z.literal("annuler"), partie, reglages: z.boolean().optional() }),
     z.object({ type: z.literal("passer"), partie, instant: z.string().max(60) }),

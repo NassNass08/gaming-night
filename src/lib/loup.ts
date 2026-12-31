@@ -1,4 +1,6 @@
 /** Le Loup-Garou : les personnages et la composition d'une partie. Fait foi : docs/LOUP-GAROU.md, sections 2 et 3. */
+import { melanger } from "./tirage";
+
 export type Personnage = "loup" | "villageois" | "voyante" | "sorciere" | "chasseur" | "cupidon" | "salvateur" | "petite-fille";
 export type Mode = "exact" | "mystere";
 export type Fourchette = { min: number; max: number };
@@ -15,6 +17,14 @@ export const PERSONNAGES: Record<Personnage, { nom: string; camp: "Loups" | "Vil
   "petite-fille": { nom: "Petite Fille", camp: "Village", texte: "Entrouvre les yeux quand les loups chassent." },
 };
 export const TOUS = Object.keys(PERSONNAGES) as Personnage[];
+/** Les personnages terminés : les autres n'apparaissent pas dans la grille, un Villageois les remplace. */
+export const PRETS: Personnage[] = ["loup", "villageois", "voyante", "sorciere", "chasseur"];
+
+export const JOUEURS_MIN = 8;
+/** `voix` : qui parle, la TV ou le téléphone de l'hôte. Les durées sont en secondes. */
+export type ReglagesLoup = { mode: Mode; reserve: Reserve; loups: Fourchette; debat: number; nuit: 15 | 20 | 30; reveler: boolean; voix: "tv" | "hote" };
+export const LOUPS_EN_PLUS = 15;
+export const parDefaut = (joueurs: number): ReglagesLoup => ({ mode: "exact", ...proposer(joueurs, "exact"), debat: 240, nuit: 20, reveler: true, voix: "tv" });
 
 export const MYSTERE_EN_PLUS = 3;
 export const total = (r: Reserve) => TOUS.reduce((n, p) => n + r[p], 0);
@@ -24,6 +34,7 @@ export function proposer(joueurs: number, mode: Mode): { reserve: Reserve; loups
   const rang = joueurs <= 9 ? 0 : joueurs <= 11 ? 1 : joueurs <= 15 ? 2 : 3;
   const loup = (mode === "exact" ? [2, 2, 3, 4] : [2, 3, 4, 5])[rang];
   const r: Reserve = { loup, villageois: 0, voyante: 1, sorciere: 1, chasseur: 1, cupidon: rang > 0 ? 1 : 0, salvateur: rang > 1 ? 1 : 0, "petite-fille": rang > 2 ? 1 : 0 };
+  for (const p of TOUS) if (!PRETS.includes(p)) r[p] = 0;
   r.villageois = joueurs + (mode === "mystere" ? MYSTERE_EN_PLUS : 0) - total(r);
   return { reserve: r, loups: [{ min: 2, max: 2 }, { min: 2, max: 3 }, { min: 2, max: 4 }, { min: 3, max: 5 }][rang] };
 }
@@ -45,4 +56,23 @@ export function blocage(joueurs: number, mode: Mode, r: Reserve, loups: Fourchet
   // Sans assez d'autres cartes, le tirage prend forcément plus de loups que le maximum.
   const forces = joueurs - (n - r.loup);
   return forces > loups.max ? `Il sortirait au moins ${forces} loups.` : null;
+}
+
+/**
+ * Distribue une carte par joueur. En mode mystère, on tire dans la réserve et on recommence jusqu'à respecter la fourchette.
+ * Le reste est écarté, sans le dire à personne.
+ */
+export function distribuer(joueurs: number, { mode, reserve, loups }: Pick<ReglagesLoup, "mode" | "reserve" | "loups">, alea: () => number): { cartes: Personnage[]; ecartees: Personnage[] } {
+  const paquet = TOUS.flatMap((p) => Array<Personnage>(reserve[p]).fill(p));
+  for (let essai = 0; essai < 20_000; essai++) {
+    const melange = melanger(paquet, alea);
+    const cartes = melange.slice(0, joueurs);
+    const n = cartes.filter((c) => c === "loup").length;
+    if (mode === "exact" || (n >= loups.min && n <= loups.max)) return { cartes, ecartees: melange.slice(joueurs) };
+  }
+  // Réglage possible mais presque jamais tiré : on prend le nombre de loups permis le plus proche, puis le sort fait le reste.
+  const autres = melanger(paquet.filter((p) => p !== "loup"), alea);
+  const n = Math.min(reserve.loup, loups.max, Math.max(loups.min, joueurs - autres.length));
+  const cartes = melanger([...Array<Personnage>(n).fill("loup"), ...autres.slice(0, joueurs - n)], alea);
+  return { cartes, ecartees: [...Array<Personnage>(reserve.loup - n).fill("loup"), ...autres.slice(joueurs - n)] };
 }

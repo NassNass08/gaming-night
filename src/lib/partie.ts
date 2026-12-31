@@ -25,6 +25,10 @@ export type Vrai = {
   maintenant: () => number;
   /** La dernière action de l'hôte, en une phrase. Vide au bout de quelques secondes. */
   avis: string;
+  /** La TV est ouverte en ce moment. */
+  tv: boolean;
+  /** Ce téléphone a refusé de garder son écran allumé. */
+  sEteint?: boolean;
   /** Rend null si le serveur a refusé. */
   agir: (a: Action) => Promise<{ code?: string } | null>;
 };
@@ -86,8 +90,10 @@ function simuler(p: Partie, id: PhaseId, j: number): string {
 
 /** Réponse d'un joueur, ou null s'il réfléchit encore. */
 export function lire(p: Partie, id: PhaseId, j: number): string | null {
+  if (id === "lg-jour") return p.vrai?.vue.loup?.prets.includes(j) ? "fait" : null;
   if (p.vrai && j !== p.manuel) {
     const { manche, vague, minuit } = p.vrai.vue;
+
     return (id === "env-lettre" ? vague : id === "minuit-vote" ? minuit.vote : manche)?.repondu.includes(j) ? "fait" : null;
   }
   const dite = p.reponses[`${id}:${j}`];
@@ -110,6 +116,7 @@ export function attendus(p: Partie): number[] {
   if (!p.vrai) return tous;
   const { vue } = p.vrai;
   if (p.phase.id === "env-lettre") return vue.vague?.table.filter((j) => !vue.joueurs[j].retire) ?? [];
+  if (p.phase.id === "lg-jour" && vue.loup) return tous.filter((j) => vue.loup!.dansLeJeu[j] && !vue.joueurs[j].retire);
   if (p.phase.id === "minuit-vote") return tous.filter((j) => !vue.joueurs[j].retire);
   const enJeu = [...(vue.manche?.paires.flat() ?? []), vue.manche?.parieur];
   return tous.filter((j) => enJeu.includes(j) && !vue.joueurs[j].retire);

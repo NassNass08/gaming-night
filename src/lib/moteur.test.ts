@@ -62,7 +62,7 @@ describe.each([8, 9, 10, 11, 12, 13, 14, 15, 16])("%i joueurs", (n) => {
     jouer(s, "pov", decide);
     expect(s.etat.manches.map((m) => m.cagnotte)).toEqual([2, 2, 4, 4]);
     expect(s.points.some((l) => l.motif === "Cœur pur")).toBe(false);
-    expect(vuePour(s, 1).menu).toEqual({ pov: true, finale: true });
+    expect(vuePour(s, 1).menu).toEqual({ pov: true, finale: true, loup: true });
 
     const rangs = actifs(s).sort((a, b) => total(s, b) - total(s, a) || a - b);
     const dejaParieurs = s.etat.manches.map((m) => m.parieur);
@@ -84,7 +84,7 @@ describe.each([8, 9, 10, 11, 12, 13, 14, 15, 16])("%i joueurs", (n) => {
       }
       expect(total(s, j)).toBe(attenduPoints);
     }
-    expect(vuePour(s, 1).menu).toEqual({ pov: true, finale: true });
+    expect(vuePour(s, 1).menu).toEqual({ pov: true, finale: true, loup: true });
     agir(s, 1, { type: "clore" }, s.etat.debut);
     expect(s.etat.etape).toBe("moments");
     jusqua(s, "podium");

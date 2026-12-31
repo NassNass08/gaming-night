@@ -4,6 +4,8 @@ import { ciblesDe, LECTURE, nomDe, VOTE_AVANT } from "./enveloppes";
 import { actifs, affiches, coeursPurs, echeancePublique, FINALE, heureLibre, sousPli, instant, mainsRevelees, mancheEnCours, participants, dernierePartie, enCours, lignesDe, manchesFinies, peutFinale, resultat, total, type AB, type Annonce, type Courrier, type Etape, type Jeu, type Reglages, type Soiree } from "./moteur";
 import type { Main } from "./regles";
 import { hasard } from "./tirage";
+import type { ReglagesLoup } from "./loup";
+import { vueLoup, type VueLoup } from "./village";
 
 export type Vue = {
   v: number;
@@ -29,7 +31,12 @@ export type Vue = {
   resync: number;
   /** Réservé à l'hôte : ce qu'il peut encore rétablir, et jusqu'à quand. */
   retour: null | { fin: number; quoi: "partie" | "scores" };
-  menu: { pov: boolean; finale: boolean };
+  menu: { pov: boolean; finale: boolean; loup: boolean };
+  loup: VueLoup | null;
+  /** « Vous m'entendez ? » : `ici`, c'est cet écran qui le dit. */
+  essai: { n: number; ici: boolean };
+  /** Réservé à l'hôte : la composition de la dernière partie, les joueurs simulés, l'interrupteur. */
+  village: null | { reglages: ReglagesLoup | null; simules: number; ferme: boolean };
   manche: null | {
     numero: number;
     finale: boolean;
@@ -185,7 +192,10 @@ export function vuePour(s: Soiree, siege: number | null): Vue {
     avis: { n: e.avis.n, texte: e.avis.texte },
     resync: e.resync,
     retour: siege === e.hote && e.retour && e.etape === "libre" ? { fin: e.retour.fin, quoi: e.retour.quoi } : null,
-    menu: { pov: actifs(s).length >= 2, finale: peutFinale(s) && actifs(s).length >= 2 },
+    menu: { pov: actifs(s).length >= 2, finale: peutFinale(s) && actifs(s).length >= 2, loup: !e.sansLoup },
+    loup: vueLoup(s, siege, liste.map((j) => j.siege)),
+    essai: { n: e.essai.n, ici: siege === null ? e.essai.ou === 0 : siege === e.essai.ou },
+    village: siege === e.hote ? { reglages: e.reglagesLoup, simules: e.robots.filter((j) => actifs(s).includes(j)).length, ferme: e.sansLoup } : null,
     manche: enJeu ? {
       numero: m.numero,
       finale: m.numero === FINALE,

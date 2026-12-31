@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 import { Obliteration } from "@/components/Timbre";
 import { Bouton, Centre, Consigne, Ecran, Gain, Liste, PAS_RANG, Rang, Second } from "@/components/ui";
 import { cagnotte, classement, coeursPurs, main, paires, pointsFinaux, tientLeGuichet, useMoi, usePartie, type Partie } from "@/lib/partie";
-import { PiedDeSalle, useVrai, type Page } from "./Guichet";
+import { PiedDeSalle, reglagesDe, useVrai, type Page } from "./Guichet";
 import type { Classe } from "@/lib/regles";
 
 /** Bonus de fin : cœur pur, puis points gardés sous pli. */
@@ -56,13 +56,13 @@ export function Bilan({ guichet }: { guichet: (page?: Page) => void }) {
     <Ecran sansChrono action={<PiedDeSalle attente="L'hôte choisit la suite." hote={
       <div className="space-y-[8px]">
         <Bouton onClick={() => v.agir({ type: "lancer", partie: partie.id, jeu })}>Rejouer</Bouton>
-        <Second onClick={() => guichet({ nom: "reglages", jeu })}>Rejouer avec d&apos;autres réglages</Second>
+        <Second onClick={() => guichet(reglagesDe(jeu))}>Rejouer avec d&apos;autres réglages</Second>
         <Second onClick={() => guichet({ nom: "suite" })}>Choisir un autre jeu</Second>
         <Second onClick={() => v.agir({ type: "passer", partie: partie.id, instant })}>Revenir à la soirée</Second>
       </div>
     } />}>
       <Centre>
-        <Consigne aide={place && (place === 1 ? "Tu es en tête de la soirée." : `Tu es ${place}e de la soirée.`)}>{gains.length ? "Voilà ton butin." : "Zéro point. Joli geste."}</Consigne>
+        <Consigne aide={place && (place === 1 ? "Tu es en tête de la soirée." : `Tu es ${place}e de la soirée.`)}>{gains.length ? "Voilà ton butin." : jeu === "loup" ? "Pas de points cette fois." : "Zéro point. Joli geste."}</Consigne>
         <ul className="w-full space-y-[0.6em]">
           {gains.map((b, i) => (
             <Gain key={b.nom} nom={b.nom} points={b.points} retard={400 + i * 400} />

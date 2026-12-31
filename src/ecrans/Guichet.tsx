@@ -8,6 +8,9 @@ import type { Action, Jeu } from "@/lib/moteur";
 import { nettoyer } from "@/lib/noms";
 import { couperSon, estMuet } from "@/lib/son";
 import type { Vue } from "@/lib/vue";
+import { Compteur } from "@/loup/ecrans";
+import { PreparerLoup } from "@/loup/Reglages";
+import { useVoix } from "@/loup/Telephone";
 import { Qr } from "./Affiche";
 import { Poche } from "./Soiree";
 
@@ -110,10 +113,12 @@ export function Pause({ guichet }: { guichet: () => void }) {
   const v = useVrai();
   const moi = useMoi();
   const hote = tientLeGuichet(p, moi);
+  const voix = useVoix();
+  const reprendre = () => v.agir({ type: "reprendre", partie: v.vue.partie.id });
   return (
     <div className="absolute inset-0 z-20 bg-nuit">
-      <Ecran sansChrono action={<PiedDeSalle hote={<div className="space-y-[12px]"><Second onClick={guichet}>{v.vue.partie.jeu ? "Gérer la partie" : "Gérer la soirée"}</Second><Bouton onClick={() => v.agir({ type: "reprendre", partie: v.vue.partie.id })}>Reprendre la partie</Bouton></div>} />}>
-        <Centre><Consigne corps="affiche" aide={hote ? "Les chronos t'attendent." : "Les chronos sont arrêtés."}>Pause.</Consigne></Centre>
+      <Ecran sansChrono action={<PiedDeSalle hote={<div className="space-y-[12px]"><Second onClick={guichet}>{v.vue.partie.jeu ? "Gérer la partie" : "Gérer la soirée"}</Second>{voix.perdue ? <Bouton onClick={async () => { if (await voix.prendre()) void reprendre(); }}>Prendre la voix et repartir</Bouton> : <Bouton onClick={reprendre}>Reprendre la partie</Bouton>}</div>} />}>
+        <Centre><Consigne corps="affiche" aide={voix.perdue ? "L'appareil qui parle ne répond plus." : hote ? "Les chronos t'attendent." : "Les chronos sont arrêtés."}>Pause.</Consigne></Centre>
       </Ecran>
     </div>
   );
@@ -132,14 +137,17 @@ export function Sorti({ sortir }: { sortir: () => void }) {
 }
 
 export type Page =
-  | { nom: "partie" | "soiree" | "suite" | "joueurs" | "scores" | "courrier" | "repetition" | "moi" | "place" }
+  | { nom: "partie" | "soiree" | "suite" | "joueurs" | "scores" | "courrier" | "repetition" | "moi" | "place" | "village" }
   | { nom: "reglages"; jeu: Jeu }
   | { nom: "joueur" | "renommer" | "code"; siege: number }
   | { nom: "confirmer"; quoi: Question };
 type Question = "passer" | "recommencer" | "annuler" | "reglages" | "arreter" | "annuler-points" | "zero" | "rejouer" | "clore" | "quitter" | { retirer: number } | { confier: number };
 
-const TITRES: Record<Page["nom"], string> = { partie: "Gérer la partie", soiree: "Gérer la soirée", suite: "La suite", joueurs: "Les joueurs", scores: "Les scores", courrier: "Le courrier", repetition: "La répétition", moi: "Ton menu", place: "Ta place", reglages: "Les réglages", joueur: "Son dossier", renommer: "Le registre", code: "Son code", confirmer: "Une seconde" };
-const LANCER: Record<Jeu, string> = { pov: "Lancer Partage ou Vol", finale: "Lancer la Grande Finale" };
+const TITRES: Record<Page["nom"], string> = { partie: "Gérer la partie", soiree: "Gérer la soirée", suite: "La suite", joueurs: "Les joueurs", scores: "Les scores", courrier: "Le courrier", repetition: "La répétition", moi: "Ton menu", place: "Ta place", reglages: "Les réglages", joueur: "Son dossier", renommer: "Le registre", code: "Son code", confirmer: "Une seconde", village: "Le village" };
+const LANCER: Record<Jeu, string> = { pov: "Lancer Partage ou Vol", finale: "Lancer la Grande Finale", loup: "Lancer le Loup-Garou" };
+const JEUX: Record<Jeu, string> = { pov: "Partage ou Vol", finale: "la Grande Finale", loup: "Loup-Garou" };
+/** La page où l'on règle ce jeu. */
+export const reglagesDe = (jeu: Jeu): Page => (jeu === "loup" ? { nom: "village" } : { nom: "reglages", jeu });
 const combien = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
 /** Ce qui sera perdu, en une phrase, puis un bouton qui dit ce qu'il fait. `sceau` : les décisions les plus lourdes. */
@@ -154,12 +162,12 @@ function demander(vue: Vue, q: Question): { titre: string; perdu: string; bouton
       : { titre: `Confier la soirée à ${nom} ?`, perdu: "Tu perds toutes tes commandes d'hôte. Seul le nouvel hôte pourra te les rendre.", bouton: "Confier le rôle d'hôte", action: { type: "confier", siege } };
   }
   switch (q) {
-    case "passer": return { titre: "Passer cette étape ?", perdu: { rencontre: "Le temps de se retrouver est perdu. La négociation commence tout de suite.", nego: "Le reste de la négociation est perdu. Tout le monde choisit tout de suite.", choix: "Ceux qui n'ont pas encore choisi partagent." }[etape as string] ?? "La fin de ce duel est perdue. La suite arrive tout de suite.", bouton: "Passer cette étape", action: { type: "passer", partie: partie.id, instant } };
+    case "passer": return { titre: "Passer cette étape ?", perdu: { rencontre: "Le temps de se retrouver est perdu. La négociation commence tout de suite.", nego: "Le reste de la négociation est perdu. Tout le monde choisit tout de suite.", choix: "Ceux qui n'ont pas encore choisi partagent.", loup: "La fin de ce moment est perdue. Le village passe à la suite." }[etape as string] ?? "La fin de ce duel est perdue. La suite arrive tout de suite.", bouton: "Passer cette étape", action: { type: "passer", partie: partie.id, instant } };
     case "recommencer": return { titre: "Recommencer la partie ?", perdu: `${points} Mêmes joueurs, nouveau tirage.`, bouton: "Recommencer la partie", action: { type: "recommencer", partie: partie.id } };
     case "annuler": return { titre: "Annuler la partie ?", perdu: `${points} Tout le monde retourne en temps libre.`, bouton: "Annuler la partie", action: { type: "annuler", partie: partie.id } };
     case "reglages": return { titre: "Changer les réglages ?", perdu: `La partie en cours s'arrête. ${points}`, bouton: "Changer les réglages", action: { type: "annuler", partie: partie.id, reglages: true } };
     case "arreter": return { titre: "Arrêter ici ?", perdu: `${partie.finies > 1 ? `Les ${partie.finies} manches finies comptent` : "La manche finie compte"}. La manche en cours est perdue.`, bouton: "Compter les points", action: { type: "arreter", partie: partie.id } };
-    case "annuler-points": return { titre: "Annuler ces points ?", perdu: `Les ${partie.points} points de la dernière partie, ${partie.derniere === "finale" ? "la Grande Finale" : "Partage ou Vol"}, sont retirés.`, bouton: "Annuler les points", action: { type: "annuler-points", partie: partie.id } };
+    case "annuler-points": return { titre: "Annuler ces points ?", perdu: `Les ${partie.points} points de la dernière partie, ${JEUX[partie.derniere ?? "pov"]}, sont retirés.`, bouton: "Annuler les points", action: { type: "annuler-points", partie: partie.id } };
     case "quitter": return { titre: "Quitter la soirée ?", perdu: "Tu ne joues plus, mais ton score est gardé. Tu peux revenir sous le même nom.", bouton: "Quitter la soirée", action: { type: "quitter" } };
     case "zero": return { titre: "Tout remettre à zéro ?", perdu: "Tous les scores tombent à 0, lettres sous pli comprises. Les joueurs restent.", bouton: "Remettre à zéro", action: { type: "zero" }, sceau: true };
     case "rejouer": return { titre: "Ouvrir une nouvelle soirée ?", perdu: "Le classement actuel est perdu. Le code et les téléphones restent les mêmes.", bouton: "Ouvrir une nouvelle soirée", action: { type: "rejouer" }, sceau: true };
@@ -268,6 +276,7 @@ export function Guichet({ fermer, depart, regles }: { fermer: () => void; depart
   useEffect(() => { if (!boite.current?.contains(document.activeElement)) boite.current?.focus({ preventScroll: true }); }, [page.nom]);
 
   // Réglage caché, pour la répétition : cinq appuis sur le titre.
+  const voix = useVoix();
   const appuis = useRef(0);
   const compter = () => { if (++appuis.current >= 5) { appuis.current = 0; ouvrir({ nom: "repetition" }); } };
   const [muet, setMuet] = useState(estMuet);
@@ -278,13 +287,16 @@ export function Guichet({ fermer, depart, regles }: { fermer: () => void; depart
   const confirmer = async () => {
     if (page.nom !== "confirmer") return;
     const { quoi } = page;
-    if (quoi === "reglages") return (await v.agir(question!.action)) ? setPile([{ nom: "reglages", jeu: partie.jeu ?? "pov" }]) : undefined;
+    if (quoi === "reglages") return (await v.agir(question!.action)) ? setPile([reglagesDe(partie.jeu ?? "pov")]) : undefined;
     void v.agir(question!.action);
     if (typeof quoi === "object" && "retirer" in quoi) setPile([{ nom: "joueurs" }]);
     else fermer();
   };
   const calme = etape === "libre" || etape === "bilan";
   const minuit = v.minuitDabord && <Bouton onClick={faire({ type: "minuit" })}>Minuit d&apos;abord</Bouton>;
+
+  // Trois écrans pleins, aux couleurs du village.
+  if (page.nom === "village") return <div ref={boite} tabIndex={-1} role="dialog" aria-label={TITRES.village} onKeyDown={(e) => e.key === "Escape" && fermer()} className="village h-full bg-noirceur outline-none"><PreparerLoup retour={retour ?? fermer} fini={fermer} /></div>;
 
   return (
     <div ref={boite} tabIndex={-1} role="dialog" aria-label={TITRES[page.nom]} onKeyDown={(e) => e.key === "Escape" && fermer()} className="flex h-full flex-col bg-nuit px-[24px] pb-[calc(24px+env(safe-area-inset-bottom))] outline-none">
@@ -299,9 +311,10 @@ export function Guichet({ fermer, depart, regles }: { fermer: () => void; depart
                 <Second onClick={sur("reglages")}>Changer les réglages</Second>
                 {partie.jeu === "pov" && <Second disabled={!partie.finies} onClick={sur("arreter")}>Arrêter et compter</Second>}
               </Paire>
-              <p className="pt-[12px] text-brume">{partie.jeu === "finale" ? "La Grande Finale se joue en une manche." : `${partie.finies ? `${combien(partie.finies, "manche")} finie${partie.finies > 1 ? "s" : ""}` : "Aucune manche finie"} sur ${v.vue.reglages.manches}.`}</p>
+              <p className="pt-[12px] text-brume">{v.vue.loup ? `Nuit ${Math.max(1, v.vue.loup.nuit)}. ${v.vue.loup.vivants.filter(Boolean).length} vivants sur ${v.vue.loup.dansLeJeu.filter(Boolean).length}.` : partie.jeu === "finale" ? "La Grande Finale se joue en une manche." : `${partie.finies ? `${combien(partie.finies, "manche")} finie${partie.finies > 1 ? "s" : ""}` : "Aucune manche finie"} sur ${v.vue.reglages.manches}.`}</p>
             </Loin>
             {minuit}
+            {v.vue.loup && <Paire><Second onClick={() => { void voix.repeter(); fermer(); }}>Répéter la phrase</Second>{voix.ailleurs ? <Second onClick={() => void voix.prendre()}>Prendre la voix</Second> : <Second disabled={!v.tv} onClick={() => void voix.rendre()}>Rendre la voix à la TV</Second>}</Paire>}
             <Second onClick={() => ouvrir({ nom: "soiree" })}>Gérer la soirée</Second>
             <Second disabled={!ouvert} onClick={sur("passer")}>Passer cette étape</Second>
             <Bouton onClick={faire({ type: pause === null ? "pause" : "reprendre", partie: partie.id })}>{pause === null ? "Mettre en pause" : "Reprendre la partie"}</Bouton>
@@ -341,6 +354,7 @@ export function Guichet({ fermer, depart, regles }: { fermer: () => void; depart
             {minuit}
             {menu.finale && <Bouton onClick={faire({ type: "lancer", partie: partie.id, jeu: "finale" })}>{LANCER.finale}</Bouton>}
             {menu.finale ? <Second onClick={faire({ type: "lancer", partie: partie.id, jeu: "pov" })}>{LANCER.pov}</Second> : <Bouton disabled={!menu.pov} onClick={faire({ type: "lancer", partie: partie.id, jeu: "pov" })}>{LANCER.pov}</Bouton>}
+            {menu.loup && <Second onClick={() => ouvrir({ nom: "village" })}>Préparer un Loup-Garou</Second>}
             <Second onClick={() => ouvrir({ nom: "reglages", jeu: "pov" })}>Régler Partage ou Vol</Second>
             {menu.finale && <Second onClick={() => ouvrir({ nom: "reglages", jeu: "finale" })}>Régler la Grande Finale</Second>}
           </Centre>
@@ -370,6 +384,12 @@ export function Guichet({ fermer, depart, regles }: { fermer: () => void; depart
         )}
         {page.nom === "repetition" && (
           <>
+            {v.vue.village && (
+              <div className="space-y-[12px] border-b-2 border-trait-nuit pb-[16px]">
+                <div><p className="pb-[4px] font-semibold">Joueurs simulés</p>{calme ? <Compteur nom="Joueurs simulés" valeur={v.vue.village.simules} max={15} onChange={(n) => void v.agir({ type: "simules", combien: n })} /> : <p className="text-brume">Ouvre la soirée, sans partie en cours.</p>}</div>
+                <Second onClick={() => v.agir({ type: "interrupteur", oui: v.vue.village!.ferme })}>{v.vue.village.ferme ? "Remettre le Loup-Garou au menu" : "Retirer le Loup-Garou du menu"}</Second>
+              </div>
+            )}
             <Centre><Consigne aide="Tout est vrai : le vote, le compte à rebours et les points. Fais-le avant la soirée.">Faire sonner minuit dans 2 minutes&nbsp;?</Consigne></Centre>
             <Sceller onScelle={faire({ type: "simuler" })}>Simuler minuit</Sceller>
           </>

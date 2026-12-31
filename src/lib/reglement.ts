@@ -47,6 +47,26 @@ export const REGLEMENT: Chapitre[] = [
     conseil: "Suspect, aie l'air normal. C'est de loin le plus difficile.",
   },
   {
+    motif: "loup",
+    nom: "Loup-Garou",
+    accroche: "Le village dort. Pas tout le monde. Au matin, il manque quelqu'un, et chacun jure que ce n'est pas lui.",
+    etapes: [
+      "Garde le doigt sur ta carte pour la lire. Ne la montre à personne.",
+      "La nuit, pose ton téléphone et ferme les yeux. La voix appelle chaque personnage : si c'est toi, joue en silence.",
+      "Au matin, on découvre qui est mort. Puis on débat, et on accuse.",
+      "Un, deux, trois : tout le monde pointe son coupable du doigt. L'hôte note le verdict.",
+    ],
+    points: [["Chaque membre du camp vainqueur, même mort", "+5"]],
+    bon: [
+      "Le Village gagne quand il n'y a plus de loup. Les Loups gagnent dès qu'ils sont au moins aussi nombreux que les autres.",
+      "Loups : tous d'accord, on scelle. Sinon la majorité décide, et une égalité sauve tout le monde.",
+      "Voyante : une carte chaque nuit. Sorcière : une potion de vie, une de mort, une seule fois chacune.",
+      "Chasseur : quand il meurt, il a 20 secondes pour emporter quelqu'un.",
+      "En mode mystère, des cartes sont écartées sans le dire. La voix les appelle quand même.",
+    ],
+    conseil: "Si on t'accuse, reste calme. Si on ne t'accuse pas, inquiète-toi.",
+  },
+  {
     motif: "partage",
     nom: "Partage ou Vol",
     accroche: "Promets de partager, les yeux dans les yeux. Ensuite, fais ce que tu veux.",

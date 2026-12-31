@@ -6,8 +6,10 @@ export const estMuet = () => { try { return localStorage.getItem(MUET) === "1"; 
 /** Coupe ou remet le son et la vibration de ce téléphone. */
 export const couperSon = (oui: boolean) => { try { localStorage.setItem(MUET, oui ? "1" : "0"); } catch {} };
 
-function audio() {
-  if (typeof window === "undefined" || estMuet()) return null;
+const audio = () => (estMuet() ? null : contexte());
+/** Même coupé par son propriétaire, un téléphone qui prête sa voix au conteur doit s'entendre. */
+export function contexte() {
+  if (typeof window === "undefined") return null;
   try {
     ctx ??= new AudioContext();
     // Avant le premier vrai toucher, le navigateur refuse : le geste reste valable, en silence.

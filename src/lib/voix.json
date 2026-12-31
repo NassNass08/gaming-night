@@ -1,0 +1,198 @@
+{
+ "essai": {
+  "texte": "Vous m'entendez ?",
+  "ms": 1698
+ },
+ "distribution": {
+  "texte": "Le village se remplit. Prenez vos téléphones.",
+  "ms": 3971
+ },
+ "nuit-1": {
+  "texte": "La nuit tombe. Fermez les yeux, et posez vos téléphones devant vous.",
+  "ms": 5433
+ },
+ "nuit-2": {
+  "texte": "Le village s'endort. Fermez les yeux, et posez vos téléphones devant vous.",
+  "ms": 5773
+ },
+ "nuit-3": {
+  "texte": "Il se fait tard. Fermez les yeux, et posez vos téléphones devant vous.",
+  "ms": 5407
+ },
+ "voyante-1": {
+  "texte": "La Voyante se réveille.",
+  "ms": 2090
+ },
+ "voyante-2": {
+  "texte": "La Voyante ouvre les yeux.",
+  "ms": 2220
+ },
+ "voyante-3": {
+  "texte": "C'est l'heure de la Voyante.",
+  "ms": 2168
+ },
+ "voyante-dort-1": {
+  "texte": "La Voyante se rendort.",
+  "ms": 2064
+ },
+ "voyante-dort-2": {
+  "texte": "La Voyante referme les yeux.",
+  "ms": 2299
+ },
+ "voyante-dort-3": {
+  "texte": "La Voyante retourne à ses rêves.",
+  "ms": 2456
+ },
+ "loup-1": {
+  "texte": "Les Loups-Garous se réveillent.",
+  "ms": 2299
+ },
+ "loup-2": {
+  "texte": "Les Loups-Garous ouvrent les yeux.",
+  "ms": 2586
+ },
+ "loup-3": {
+  "texte": "C'est l'heure des Loups-Garous.",
+  "ms": 1959
+ },
+ "loup-dort-1": {
+  "texte": "Les Loups-Garous se rendorment.",
+  "ms": 2377
+ },
+ "loup-dort-2": {
+  "texte": "Les Loups-Garous referment les yeux.",
+  "ms": 2717
+ },
+ "loup-dort-3": {
+  "texte": "Les Loups-Garous retournent dans l'ombre.",
+  "ms": 3056
+ },
+ "sorciere-1": {
+  "texte": "La Sorcière se réveille.",
+  "ms": 2351
+ },
+ "sorciere-2": {
+  "texte": "La Sorcière ouvre les yeux.",
+  "ms": 2664
+ },
+ "sorciere-3": {
+  "texte": "C'est l'heure de la Sorcière.",
+  "ms": 2116
+ },
+ "sorciere-dort-1": {
+  "texte": "La Sorcière se rendort.",
+  "ms": 2299
+ },
+ "sorciere-dort-2": {
+  "texte": "La Sorcière referme les yeux.",
+  "ms": 2377
+ },
+ "sorciere-dort-3": {
+  "texte": "La Sorcière range ses potions.",
+  "ms": 2351
+ },
+ "aube-1": {
+  "texte": "Le soleil se lève. Ouvrez les yeux.",
+  "ms": 3500
+ },
+ "aube-2": {
+  "texte": "Le jour revient. Ouvrez les yeux.",
+  "ms": 3370
+ },
+ "aube-3": {
+  "texte": "Voilà le matin. Ouvrez les yeux.",
+  "ms": 3265
+ },
+ "mort-1": {
+  "texte": "Quelqu'un manque à l'appel.",
+  "ms": 2168
+ },
+ "mort-2": {
+  "texte": "Une fenêtre s'est éteinte cette nuit.",
+  "ms": 2586
+ },
+ "mort-3": {
+  "texte": "Le village a perdu quelqu'un.",
+  "ms": 2377
+ },
+ "morts": {
+  "texte": "Deux fenêtres se sont éteintes cette nuit.",
+  "ms": 2664
+ },
+ "personne": {
+  "texte": "Personne n'est mort cette nuit.",
+  "ms": 2220
+ },
+ "debat-1": {
+  "texte": "Parlez. L'un de vous ment.",
+  "ms": 2821
+ },
+ "debat-2": {
+  "texte": "Le débat est ouvert.",
+  "ms": 1933
+ },
+ "debat-3": {
+  "texte": "Regardez-vous bien. Et parlez.",
+  "ms": 3291
+ },
+ "minute": {
+  "texte": "Il reste une minute.",
+  "ms": 2116
+ },
+ "dix": {
+  "texte": "Plus que dix secondes.",
+  "ms": 2038
+ },
+ "vote": {
+  "texte": "Le temps est écoulé. À trois, désignez votre coupable. Un. Deux. Trois.",
+  "ms": 8176
+ },
+ "vote-avance": {
+  "texte": "Passons au vote. À trois, désignez votre coupable. Un. Deux. Trois.",
+  "ms": 7889
+ },
+ "verdict": {
+  "texte": "Le village a choisi.",
+  "ms": 1933
+ },
+ "verdict-personne": {
+  "texte": "Le village n'a choisi personne.",
+  "ms": 2586
+ },
+ "egalite": {
+  "texte": "Égalité. Personne n'est éliminé.",
+  "ms": 3474
+ },
+ "carte": {
+  "texte": "Voyons qui c'était.",
+  "ms": 1855
+ },
+ "elimine": {
+  "texte": "Une fenêtre s'éteint.",
+  "ms": 2011
+ },
+ "chasseur": {
+  "texte": "C'était le Chasseur. Il lui reste une balle.",
+  "ms": 3892
+ },
+ "tir": {
+  "texte": "Le coup est parti.",
+  "ms": 1855
+ },
+ "tir-personne": {
+  "texte": "Le Chasseur a baissé son arme.",
+  "ms": 2482
+ },
+ "victoire-village": {
+  "texte": "Le dernier loup est tombé. Le village a gagné.",
+  "ms": 4075
+ },
+ "victoire-loups": {
+  "texte": "Les loups sont chez eux, maintenant. Ils ont gagné.",
+  "ms": 4153
+ },
+ "victoire-personne": {
+  "texte": "Plus personne. Le village est vide.",
+  "ms": 3605
+ }
+}

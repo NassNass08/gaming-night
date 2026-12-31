@@ -4,6 +4,8 @@ import { classer, gains, ordreRevelation, resultatPari, type Main } from "./regl
 import { actifs, arreterHorloge, compter, dernierePartie, etatInitial, exiger, FINALE, GRACE, heureLibre, lignesDe, mainsRevelees, mancheEnCours, mancheFinie, manchesDe, manchesFinies, MINUIT, minuitNeuf, participants, partieNeuve, REGLAGES, SOUS_PLI, sousPli, total, type AB, type Annonce, type Etape, type Etat, type Jeu, type Ligne, type Manche, type PartieLancee, type Reglages, type Soiree } from "./soiree";
 import { memePrenom } from "./noms";
 import { hasard, tirerFinale, tirerPaires } from "./tirage";
+import type { ReglagesLoup } from "./loup";
+import { agirVillage, finVillage, gagnants, NOCTURNES, ouvrirVillage, quitterVillage, suiteVillage, verifierReglages, type Geste } from "./village";
 
 export * from "./soiree";
 
@@ -38,12 +40,13 @@ export const coeursPurs = (s: Soiree) => actifs(s).filter((j) => {
   return mains.length > 0 && mains.every((m) => m === "partage");
 });
 
-const enJeu = (e: Etat) => ["rencontre", "nego", "choix", "revel", "bilan"].includes(e.etape);
+const enJeu = (e: Etat) => ["rencontre", "nego", "choix", "revel", "bilan", "loup"].includes(e.etape);
 
 /** Heure à laquelle le jeu ou le podium avance tout seul. */
 function finDuJeu(e: Etat): number | null {
   if (e.pause !== null) return null;
   if (!e.ouvert) return e.debut;
+  if (e.etape === "loup") return finVillage(e);
   return e.fin === null ? null : e.fin + (e.etape === "choix" ? GRACE : 0);
 }
 
@@ -193,7 +196,21 @@ function demarrer(s: Soiree, jeu: Jeu, t: number) {
   if (actifs(s).length < 2) return entrer(e, "libre", t);
   e.retour = null;
   e.parties.push({ id: ++e.compteur, jeu, reglages: e.reglages, statut: "en-cours", premiere: e.manches.length, du: s.points.length, au: null, ecartees: [] });
+  if (jeu === "loup") {
+    arreterHorloge(e, t);
+    return ouvrirVillage(s, e.reglagesLoup!, t);
+  }
   nouvelleManche(s, jeu === "finale" ? FINALE : 1, t);
+}
+
+/** La partie est jouée : 5 points pour chaque membre du camp vainqueur, morts compris. */
+function finirVillage(s: Soiree, t: number) {
+  const l = s.etat.loup!;
+  const presents = actifs(s);
+  for (const siege of gagnants(l)) if (presents.includes(siege)) s.points.push({ siege, points: 5, motif: "Loup-Garou" });
+  enCours(s.etat)!.village = l;
+  finir(s, "finie", t);
+  s.etat.loup = null;
 }
 
 function finir(s: Soiree, statut: "finie" | "arretee", t: number) {
@@ -216,17 +233,19 @@ function contrePasser(s: Soiree, lignes: Ligne[], motif: string): Ligne[] {
 function ecarter(s: Soiree, p: PartieLancee, t: number) {
   const e = s.etat;
   const joue = p.statut === "en-cours";
-  const { etape, debut, fin, ouvert, pause, coeurTombe } = e;
+  const { etape, debut, fin, ouvert, pause, coeurTombe, loup } = e;
   const lignes = lignesDe(s, p);
-  e.retour = { fin: t + RETABLIR, quoi: "partie", statut: p.statut, ici: joue ? { etape, debut, fin, ouvert, pause: pause ?? t } : null, coeurTombe, manches: e.manches.length - p.premiere, lignes: contrePasser(s, lignes, "Partie annulée") };
+  e.retour = { fin: t + RETABLIR, quoi: "partie", statut: p.statut, ici: joue ? { etape, debut, fin, ouvert, pause: pause ?? t, loup } : null, coeurTombe, manches: e.manches.length - p.premiere, lignes: contrePasser(s, lignes, "Partie annulée") };
   if (lignes.some((l) => l.motif === "Cœur pur")) e.coeurTombe = false;
   p.ecartees.push(...e.manches.splice(p.premiere));
   p.au ??= s.points.length;
   p.statut = "annulee";
+  if (loup) p.village = loup;
+  e.loup = null;
 }
 
 const aviser = (e: Etat, texte: string, t: number) => { e.avis = { n: e.avis.n + 1, texte, t }; };
-export const LIEU: Record<Jeu, string> = { pov: "Partage ou Vol", finale: "Grande Finale" };
+export const LIEU: Record<Jeu, string> = { pov: "Partage ou Vol", finale: "Grande Finale", loup: "Loup-Garou" };
 
 /** Le temps libre reprend. Si minuit passe en ce moment, son horloge attend encore. */
 function liberer(e: Etat, t: number) {
@@ -249,6 +268,7 @@ export function revenir(s: Soiree, siege: number, t: number) {
 function sortir(s: Soiree, siege: number, t: number) {
   const j = s.joueurs.find((x) => x.siege === siege)!;
   if (j.retire) return;
+  quitterVillage(s, siege, t);
   j.retire = true;
   oublier(s);
   if (s.etat.courrier.vague) clorePlusTot(s, t);
@@ -331,6 +351,7 @@ function suite(s: Soiree, debut: number, saute: boolean) {
       if (m!.numero < enCours(e)!.reglages.manches) return nouvelleManche(s, m!.numero + 1, debut);
       if (m!.numero === FINALE) coeurs(s);
       return finir(s, "finie", debut);
+    case "loup": return suiteVillage(s, debut) ? finirVillage(s, debut) : undefined;
     case "bilan": return entrer(e, "libre", debut);
     case "bonus": return entrer(e, "moments", debut);
     case "moments": return entrer(e, "podium", debut + AVANCE, false);
@@ -338,6 +359,24 @@ function suite(s: Soiree, debut: number, saute: boolean) {
       e.ouvert = true;
       return;
   }
+}
+
+/** Au-delà, l'appareil qui parle est considéré comme parti. */
+export const SILENCE = 12_000;
+export function voixPerdue(s: Soiree, t: number) {
+  const l = s.etat.loup;
+  if (!l) return false;
+  const vu = l.voix === 0 ? s.etat.tv : (s.joueurs.find((j) => j.siege === l.voix && !j.retire)?.vu ?? 0);
+  return t - vu > SILENCE;
+}
+const entendre = (e: Etat, r: ReglagesLoup, t: number) => exiger(r.voix === "hote" || t - e.tv <= SILENCE, "La TV ne répond pas. Fais parler ton téléphone.");
+/** La voix s'est tue : la partie s'arrête plutôt que de se jouer dans le silence. */
+export function veiller(s: Soiree, t: number): boolean {
+  const e = s.etat;
+  if (e.etape !== "loup" || e.pause !== null || e.minuit.gele !== null || e.loup?.phase === "fin" || !voixPerdue(s, t)) return false;
+  e.pause = t;
+  aviser(e, "La voix s'est tue. La partie est en pause.", t);
+  return true;
 }
 
 /** Avance si l'échéance est passée. Une seule étape à la fois, et jamais deux fois la même. */
@@ -358,7 +397,7 @@ function decaler(e: Etat, ms: number) {
 }
 
 /** Désigne l'instant exact du jeu : une action en retard ne touche pas l'instant suivant. */
-export const instant = (e: Etat) => `${e.partie}:${e.compteur}:${e.etape}:${e.manches.length}:${e.manches.at(-1)?.revelees ?? 0}:${Number(e.ouvert)}`;
+export const instant = (e: Etat) => `${e.partie}:${e.compteur}:${e.etape}:${e.manches.length}:${e.manches.at(-1)?.revelees ?? 0}:${Number(e.ouvert)}${e.loup ? `:${e.loup.n}` : ""}`;
 
 export type Action =
   | { type: "ouvrir" | "clore" | "rouvrir" | "rejouer" | "guichet" | "quitter" | "revenir" | "resync" | "zero" | "retablir" }
@@ -369,7 +408,12 @@ export type Action =
   | { type: "temoin"; mission: string; oui: boolean }
   | { type: "voter"; valeur: AB }
   /** `partie` : la dernière partie connue de ce téléphone. Si le serveur en est à une autre, l'action arrive trop tard. */
-  | { type: "lancer"; partie: number; jeu: Jeu; reglages?: Reglages }
+  | { type: "lancer"; partie: number; jeu: Jeu; reglages?: Reglages; loup?: ReglagesLoup }
+  /** `n` : la phase vue par ce téléphone. */
+  | { type: "loup"; partie: number; geste: Geste; n: number; cible: number | null }
+  | { type: "essai"; ou: "tv" | "hote" }
+  | { type: "simules"; combien: number }
+  | { type: "interrupteur"; oui: boolean }
   | { type: "pause" | "reprendre" | "recommencer" | "arreter" | "annuler-points"; partie: number }
   | { type: "annuler"; partie: number; reglages?: boolean }
   | { type: "passer"; partie: number; instant: string }
@@ -390,7 +434,7 @@ export function agir(s: Soiree, siege: number, a: Action, maintenant: number) {
   exiger(moi && !moi.retire, "Tu n'es plus dans la soirée.");
 
   // Une action d'une partie annulée ou remplacée arrive trop tard : sans un mot, le téléphone se remet à jour.
-  const dePartie = ["pause", "reprendre", "passer", "annuler", "recommencer", "arreter", "choisir", "ecouter"].includes(a.type);
+  const dePartie = ["pause", "reprendre", "passer", "annuler", "recommencer", "arreter", "choisir", "ecouter", "loup"].includes(a.type);
   if ("partie" in a && a.partie !== e.compteur) return;
   if (dePartie && e.etape === "libre" && e.parties.at(-1)?.statut === "annulee") return;
   exiger(e.etape !== "podium" || !e.ouvert || ["guichet", "rejouer", "rouvrir", "confier", "resync", "quitter"].includes(a.type), "La soirée est fermée. L'hôte peut la rouvrir.");
@@ -416,10 +460,14 @@ export function agir(s: Soiree, siege: number, a: Action, maintenant: number) {
       e.hote = siege;
       return aviser(e, `${moi!.nom} devient l'hôte.`, maintenant);
     }
+    case "loup":
+      if (!e.loup) return;
+      return agirVillage(s, siege, a.geste, a.n, a.cible, maintenant);
     case "quitter":
       exiger(siege !== e.hote || actifs(s).length === 1, "Confie d'abord le rôle d'hôte.");
+      sortir(s, siege, maintenant);
       e.partis.push(siege);
-      return sortir(s, siege, maintenant);
+      return;
     case "renommer":
       if (a.siege !== siege) break;
       exiger(siege === e.hote || !enCours(e), "Attends la fin de la partie.");
@@ -473,10 +521,19 @@ export function agir(s: Soiree, siege: number, a: Action, maintenant: number) {
       exiger((e.etape === "libre" || e.etape === "bilan") && !e.apres, "Une partie est déjà en cours.");
       exiger(actifs(s).length >= 2, "Il faut être au moins deux.");
       exiger(a.jeu !== "finale" || peutFinale(s), "Joue d'abord un Partage ou Vol.");
+      if (a.jeu === "loup") {
+        exiger(!e.sansLoup, "Le village est fermé ce soir.");
+        const r = a.loup ?? e.reglagesLoup;
+        exiger(r, "Choisis d'abord les personnages.");
+        verifierReglages(r!, actifs(s).length);
+        entendre(e, r!, maintenant);
+        e.reglagesLoup = r!;
+      }
       if (a.reglages) e.reglages = a.reglages;
       return apresLeCourrier(s, a.jeu, maintenant);
     case "passer": {
       if (a.instant !== instant(e) || !e.ouvert || e.fin === null) return;
+      exiger(!e.loup || !NOCTURNES.includes(e.loup.phase), "La nuit va jusqu'au bout. Tu peux la mettre en pause.");
       const enPause = e.pause !== null;
       if (enCours(e)) aviser(e, "L'hôte passe à la suite.", maintenant);
       suite(s, maintenant, true);
@@ -489,6 +546,10 @@ export function agir(s: Soiree, siege: number, a: Action, maintenant: number) {
       const p = enCours(e);
       if (!p) return;
       if (a.type === "recommencer") exiger(actifs(s).length >= 2, "Il faut être au moins deux.");
+      if (a.type === "recommencer" && p.jeu === "loup") {
+        verifierReglages(e.reglagesLoup!, actifs(s).length);
+        entendre(e, e.reglagesLoup!, maintenant);
+      }
       ecarter(s, p, maintenant);
       if (a.type === "recommencer") {
         aviser(e, "On recommence la partie. Aucun point pour la précédente.", maintenant);
@@ -501,6 +562,7 @@ export function agir(s: Soiree, siege: number, a: Action, maintenant: number) {
       const p = enCours(e);
       if (!p) return;
       exiger(p.jeu !== "finale", "La Grande Finale n'a qu'une manche.");
+      exiger(p.jeu !== "loup", "Au village, on va jusqu'au bout, ou on annule.");
       exiger(manchesFinies(e, p) > 0, "Aucune manche n'est finie. Annule plutôt la partie.");
       if (!mancheFinie(m!)) {
         contrePasser(s, lignesDe(s, p).filter((l) => l.motif.startsWith(`Partage ou Vol, manche ${m!.numero}`)), "Manche arrêtée");
@@ -552,6 +614,26 @@ export function agir(s: Soiree, siege: number, a: Action, maintenant: number) {
       Object.assign(e, r.ici);
       return aviser(e, "La partie est rétablie, en pause.", maintenant);
     }
+    case "essai":
+      e.essai = { n: e.essai.n + 1, ou: a.ou === "tv" ? 0 : siege };
+      return;
+    case "interrupteur":
+      e.sansLoup = !a.oui;
+      return;
+    case "simules": {
+      exiger(!enCours(e) && !e.apres && e.etape !== "podium", "Termine ou annule d'abord la partie.");
+      const la = e.robots.filter((j) => actifs(s).includes(j));
+      for (const j of la.slice(a.combien)) s.joueurs.find((x) => x.siege === j)!.retire = true;
+      const places = Math.min(a.combien - la.length, MAX_JOUEURS - actifs(s).length);
+      for (let i = 0; i < places; i++) {
+        const ancien = s.joueurs.find((x) => x.retire && e.robots.includes(x.siege));
+        if (ancien) { ancien.retire = false; continue; }
+        const j = s.joueurs.length + 1;
+        s.joueurs.push({ siege: j, nom: `Simulé ${e.robots.length + 1}`, retire: false, vu: maintenant });
+        e.robots.push(j);
+      }
+      return;
+    }
     case "resync":
       e.resync++;
       return aviser(e, "Tous les écrans sont remis à jour.", maintenant);
@@ -571,11 +653,13 @@ export function agir(s: Soiree, siege: number, a: Action, maintenant: number) {
     case "renommer":
       return renommer(s, a.siege, a.nom, maintenant);
     case "pause":
-      exiger(e.fin !== null || !e.ouvert, "Rien à mettre en pause.");
+      exiger(e.fin !== null || !e.ouvert || e.loup, "Rien à mettre en pause.");
       e.pause ??= maintenant;
       return;
     case "reprendre":
       if (e.pause === null) return;
+      // Repartir sans voix : la partie se remettrait en pause aussitôt.
+      exiger(!e.loup || !voixPerdue(s, maintenant), "La voix ne répond plus. Prends la voix sur ton téléphone.");
       decaler(e, maintenant - e.pause);
       e.pause = null;
       return;

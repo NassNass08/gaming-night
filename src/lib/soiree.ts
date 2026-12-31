@@ -1,9 +1,11 @@
 // Ce que contient une soirée, et les questions qu'on lui pose. Aucune horloge : l'heure est toujours un argument (ms).
 import type { Main } from "./regles";
+import type { ReglagesLoup } from "./loup";
 import type { Paires } from "./tirage";
+import type { Village } from "./village";
 
-export type Etape = "salon" | "libre" | "rencontre" | "nego" | "choix" | "revel" | "bilan" | "bonus" | "moments" | "podium";
-export type Jeu = "pov" | "finale";
+export type Etape = "salon" | "libre" | "rencontre" | "nego" | "choix" | "revel" | "bilan" | "loup" | "bonus" | "moments" | "podium";
+export type Jeu = "pov" | "finale" | "loup";
 export type AB = "A" | "B";
 
 export type Manche = Paires & {
@@ -94,6 +96,8 @@ export type PartieLancee = {
   ecartees: Manche[];
   /** Ses points sont déjà partis dans une remise à zéro. */
   soldee?: true;
+  /** Ce qui s'est passé au village. */
+  village?: Village;
 };
 
 /** De quoi revenir en arrière pendant 30 s. `ici` : l'instant exact où la partie s'est arrêtée. */
@@ -101,7 +105,7 @@ export type Retour = {
   fin: number;
   quoi: "partie" | "scores";
   statut: PartieLancee["statut"];
-  ici: null | Pick<Etat, "etape" | "debut" | "fin" | "ouvert" | "pause">;
+  ici: null | Pick<Etat, "etape" | "debut" | "fin" | "ouvert" | "pause" | "loup">;
   coeurTombe: boolean;
   /** Nombre de manches à remettre. */
   manches: number;
@@ -149,6 +153,18 @@ export type Etat = {
   /** Ce qui attend la fin du courrier en cours. */
   apres: Jeu | "minuit" | null;
   minuit: Minuit;
+  /** La partie de Loup-Garou en cours : tout y est secret. */
+  loup: Village | null;
+  /** Les réglages de la dernière, pour rejouer. */
+  reglagesLoup: ReglagesLoup | null;
+  /** L'interrupteur : le Loup-Garou disparaît du menu sans redéployer. */
+  sansLoup: boolean;
+  /** Joueurs simulés, pour essayer à quelques-uns. */
+  robots: number[];
+  /** Dernière fois que la TV a donné signe de vie. */
+  tv: number;
+  /** « Vous m'entendez ? » : 0, c'est la TV qui le dit ; sinon, ce siège. */
+  essai: { n: number; ou: number };
 };
 
 export type Joueur = { siege: number; nom: string; retire: boolean; vu: number };
@@ -168,9 +184,9 @@ export const MINUIT = Date.UTC(2026, 11, 31, 23);
 
 const courrierNeuf = (vus: string[]): Courrier => ({ mode: "normal", n: 0, prochaine: null, vus, servis: [], connus: [], perdants: [], rangees: [], vague: null, missions: [], differes: [], record: 0 });
 /** Tout ce qui repart de zéro quand on rejoue. Les textes déjà lus restent exclus. */
-export const partieNeuve = (vus: string[] = []) => ({ manches: [], parties: [], retour: null, fermeture: 0, coeurTombe: false, vote: null, libre: { cumul: 0, depuis: null }, courrier: courrierNeuf(vus), annonce: null, apres: null }) satisfies Partial<Etat>;
+export const partieNeuve = (vus: string[] = []) => ({ manches: [], parties: [], retour: null, fermeture: 0, coeurTombe: false, vote: null, libre: { cumul: 0, depuis: null }, courrier: courrierNeuf(vus), annonce: null, apres: null, loup: null }) satisfies Partial<Etat>;
 export const minuitNeuf = (heure: number | null = MINUIT, simule = false): Minuit => ({ heure, simule, etat: heure === null ? "passe" : "attend", debut: 0, fin: 0, voix: {}, gele: null });
-export const etatInitial = (graine: string): Etat => ({ partie: 1, graine, hote: 1, etape: "salon", debut: 0, fin: null, ouvert: true, pause: null, compteur: 0, reglages: REGLAGES, archives: [], avis: { n: 0, texte: "", t: 0 }, resync: 0, partis: [], codes: {}, ...partieNeuve(), minuit: minuitNeuf() });
+export const etatInitial = (graine: string): Etat => ({ partie: 1, graine, hote: 1, etape: "salon", debut: 0, fin: null, ouvert: true, pause: null, compteur: 0, reglages: REGLAGES, archives: [], avis: { n: 0, texte: "", t: 0 }, resync: 0, partis: [], codes: {}, ...partieNeuve(), minuit: minuitNeuf(), reglagesLoup: null, sansLoup: false, robots: [], tv: 0, essai: { n: 0, ou: 0 } });
 
 export const actifs = (s: Soiree) => s.joueurs.filter((j) => !j.retire).map((j) => j.siege);
 export const mancheEnCours = (s: Soiree): Manche | undefined => s.etat.manches.at(-1);
@@ -178,7 +194,7 @@ export const mancheEnCours = (s: Soiree): Manche | undefined => s.etat.manches.a
 export const dernierePartie = (e: Etat) => e.parties.findLast((p) => p.statut !== "annulee");
 export const manchesDe = (e: Etat, p: PartieLancee) => (p === dernierePartie(e) ? e.manches.slice(p.premiere) : []);
 /** Les points que cette partie a distribués. */
-export const lignesDe = (s: Soiree, p: PartieLancee) => s.points.slice(p.du, p.au ?? undefined).filter((l) => (p.jeu === "finale" ? /^(Grande Finale|Cœur pur)/ : /^(Partage ou Vol|Manche arrêtée)/).test(l.motif));
+export const lignesDe = (s: Soiree, p: PartieLancee) => s.points.slice(p.du, p.au ?? undefined).filter((l) => (p.jeu === "loup" ? /^Loup-Garou/ : p.jeu === "finale" ? /^(Grande Finale|Cœur pur)/ : /^(Partage ou Vol|Manche arrêtée)/).test(l.motif));
 /** Une manche est finie quand son dernier duel est ouvert. */
 export const mancheFinie = (m: Manche) => m.ordre.length > 0 && m.revelees === m.ordre.length;
 export const manchesFinies = (e: Etat, p: PartieLancee) => manchesDe(e, p).filter(mancheFinie).length;
@@ -201,7 +217,7 @@ export function compter(s: Soiree, siege: number, points: number, motif: string)
 }
 
 /** Tous ceux qui comptent encore : les présents, et les partis qui ont joué. */
-export const affiches = (s: Soiree) => s.joueurs.filter((j) => !j.retire || s.points.some((l) => l.siege === j.siege && l.motif !== SOUS_PLI) || s.etat.manches.some((m) => participants(m).includes(j.siege)));
+export const affiches = (s: Soiree) => s.joueurs.filter((j) => !j.retire || s.points.some((l) => l.siege === j.siege && l.motif !== SOUS_PLI) || s.etat.manches.some((m) => participants(m).includes(j.siege)) || s.etat.loup?.cartes[j.siege] !== undefined);
 
 export function mainsRevelees(s: Soiree, siege: number): Main[] {
   return s.etat.manches.flatMap((m) => m.ordre.slice(0, m.revelees).flatMap((i) => (m.paires[i].includes(siege) ? [m.choix[siege] as Main] : [])));

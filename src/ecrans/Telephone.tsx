@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState, type ReactNode } from "react";
 import { MoiCtx, PartieCtx, attendus, enPause, usePartie, type Partie } from "@/lib/partie";
 import type { PhaseId } from "@/lib/phases";
+import { LoupVrai } from "@/loup/Telephone";
 import { Decompte, VoteMinuit, Voeux } from "./Minuit";
 import { Choix, Negociation, Rencontre, ResultatPaires } from "./PartageOuVol";
 import { Guichet, type Page, LibreVrai, MinuitDabord, Pause, PodiumArrive, SalonVrai, Sorti, Spectateur } from "./Guichet";
@@ -32,6 +33,7 @@ function ecran(id: PhaseId, rejouer: () => void): ReactNode {
     case "tr-libre": return <Interrogatoire />;
     case "tr-essai": return <Essai />;
     case "tr-revel": return <ReglePublique />;
+    case "lg-jour": case "lg-nuit": return null;
     case "minuit-vote": return <VoteMinuit />;
     case "minuit-decompte": return <Decompte />;
     case "minuit-voeux": return <Voeux />;
@@ -50,6 +52,7 @@ function ecranVrai(p: Partie, joueur: number, rejouer: () => void, guichet: (pag
   const { vue } = p.vrai!;
   if (!vue.joueurs[joueur] || vue.joueurs[joueur].retire) return <Sorti sortir={sortir} />;
   if (/^(minuit|env)-/.test(p.phase.id)) return ecran(p.phase.id, rejouer);
+  if (vue.loup) return <LoupVrai />;
   if (vue.etape === "salon") return <SalonVrai />;
   if (vue.etape === "libre") return vue.temoin ? <Temoin /> : <LibreVrai guichet={guichet} />;
   if (p.phase.id === "pv-bilan") return <Bilan guichet={guichet} />;
@@ -72,7 +75,7 @@ export function Telephone({ joueur, rejouer, sortir = () => {} }: { joueur: numb
   const p = usePartie();
   // Changer de rôle ou de scénario remonte l'écran ; ouvrir sa lettre avant les autres ne le remonte pas deux fois.
   const vue = p.vrai?.vue;
-  const cle = `${p.phase.id}-${p.pire}-${p.phase.id.startsWith("tr-") ? p.roleManuel : ""}-${vue ? `${vue.manche?.numero}-${vue.etape === "podium" && vue.ouvert}-${p.phase.id === "libre" && vue.temoin?.mission}` : ""}`;
+  const cle = `${p.phase.id}-${p.pire}-${p.phase.id.startsWith("tr-") ? p.roleManuel : ""}-${vue ? `${vue.manche?.numero}-${vue.etape === "podium" && vue.ouvert}-${p.phase.id === "libre" && vue.temoin?.mission}-${vue.loup?.n}` : ""}`;
   // Le règlement et le guichet restent ouverts pendant que la partie avance, mais s'effacent dès qu'il faut répondre.
   const [feuille, setFeuille] = useState<{ nom: "regles" | "guichet" | "minuit"; a: PhaseId; page?: Page; n?: number } | null>(null);
   const ouvert = feuille !== null && (feuille.a === p.phase.id || !p.phase.reponse);
@@ -86,6 +89,8 @@ export function Telephone({ joueur, rejouer, sortir = () => {} }: { joueur: numb
     setFeuille({ nom: "minuit", a: p.phase.id });
   }
   const minuit = p.phase.id === "minuit-decompte" || p.phase.id === "minuit-voeux";
+  // La nuit, un téléphone ne montre que son écran : ni bouton, ni bandeau clair, ni rien qui éclaire un visage.
+  const noir = p.phase.id === "lg-nuit" && !enPause(p);
   const ouvrir = (nom: "regles" | "guichet", page?: Page) => setFeuille({ nom, a: p.phase.id, page, n: ++ouvertures });
   const sorti = vue && (!vue.joueurs[joueur] || vue.joueurs[joueur].retire);
   return (
@@ -100,13 +105,13 @@ export function Telephone({ joueur, rejouer, sortir = () => {} }: { joueur: numb
             </motion.div>
           </AnimatePresence>
           {enPause(p) && !sorti && <Pause guichet={() => ouvrir("guichet")} />}
-          {!(vue && minuit) && <Rond label="Lire les règles" onClick={() => ouvrir("regles")} className="right-[20px] z-20">?</Rond>}
-          {vue && !sorti && !minuit && (
+          {!(vue && minuit) && !noir && <Rond label="Lire les règles" onClick={() => ouvrir("regles")} className="right-[20px] z-20">?</Rond>}
+          {vue && !sorti && !minuit && !noir && (
             <Rond label={vue.hote === joueur ? "Ouvrir le guichet" : "Ouvrir ton menu"} onClick={() => ouvrir("guichet")} className="right-[68px] z-20">
               <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" aria-hidden><path d="M4 19V11a8 8 0 0 1 16 0v8M2 19h20M9 19v-5h6v5" /></svg>
             </Rond>
           )}
-          {p.vrai?.reseauPerdu && !minuit && <p role="status" className="clac absolute inset-x-0 top-0 z-20 flex h-[64px] items-center bg-papier px-[24px] font-semibold text-encre">Réseau perdu. On réessaie…</p>}
+          {p.vrai?.reseauPerdu && !minuit && <p role="status" className={`clac absolute inset-x-0 top-0 z-20 flex h-[64px] items-center px-[24px] font-semibold ${noir ? "text-brume" : "bg-papier text-encre"}`}>Réseau perdu. On réessaie…</p>}
           </div>
           <AnimatePresence>
             {feuille && ouvert && !(sorti && feuille.nom !== "regles") && (
@@ -116,7 +121,7 @@ export function Telephone({ joueur, rejouer, sortir = () => {} }: { joueur: numb
             )}
           </AnimatePresence>
           {/* Sous l'en-tête : le chrono et les boutons restent libres. */}
-          {p.vrai?.avis && !minuit && <p role="status" className={`clac pointer-events-none absolute inset-x-[24px] ${feuille ? "top-[4px]" : "top-[64px]"} z-40 rounded-lettre bg-papier px-[0.8em] py-[0.6em] font-semibold leading-tight text-encre`}>{p.vrai.avis}</p>}
+          {p.vrai?.avis && !minuit && !noir && <p role="status" className={`clac pointer-events-none absolute inset-x-[24px] ${feuille ? "top-[4px]" : "top-[64px]"} z-40 rounded-lettre bg-papier px-[0.8em] py-[0.6em] font-semibold leading-tight text-encre`}>{p.vrai.avis}</p>}
         </div>
       </div>
     </MoiCtx.Provider>

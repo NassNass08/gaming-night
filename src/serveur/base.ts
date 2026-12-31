@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { Pool, type PoolClient } from "pg";
-import { agir, avancer, completer, echeance, etatInitial, MAX_JOUEURS, Refus, revenir, type Action, type Etat, type Joueur, type Ligne, type Soiree } from "@/lib/moteur";
+import { agir, avancer, completer, echeance, etatInitial, MAX_JOUEURS, Refus, revenir, SILENCE, veiller, type Action, type Etat, type Joueur, type Ligne, type Soiree } from "@/lib/moteur";
 import { memePrenom, nomExact } from "@/lib/noms";
 import { vuePour, type Vue } from "@/lib/vue";
 
@@ -89,6 +89,8 @@ async function enregistrer(c: PoolClient, { id, s }: Chargee, avant: ReturnType<
     const a = avant.joueurs.find((x) => x.siege === j.siege);
     if (a && (a.nom !== j.nom || a.retire !== j.retire)) await c.query("update public.joueurs set nom = $3, retire = $4 where soiree_id = $1 and siege = $2", [id, j.siege, j.nom, j.retire]);
   }
+  // Des joueurs simulés viennent d'arriver. Leur jeton n'est connu de personne : aucun téléphone ne peut prendre leur place.
+  for (const j of s.joueurs.slice(avant.joueurs.length)) await c.query("insert into public.joueurs (soiree_id, siege, nom, jeton, reprise) values ($1, $2, $3, $4, $5)", [id, j.siege, j.nom, empreinte(nouveauJeton()), empreinte(nouveauJeton())]);
   await c.query("update public.soirees set etat = $2, version = $3, echeance = $4 where id = $1", [id, JSON.stringify(s.etat), s.version, echeance(s.etat)]);
 }
 
@@ -100,35 +102,40 @@ async function premiereFois(c: PoolClient, action: string, soiree: string, siege
   return rowCount === 1;
 }
 
-export type Reponse = { t: number; absents: number[]; vue?: Vue; reprise?: string; /** Code de reprise d'un autre joueur, montré à l'hôte qui vient de le demander. */ code?: string };
+export type Reponse = { t: number; absents: number[]; /** La TV est ouverte en ce moment. */ tv: boolean; vue?: Vue; reprise?: string; /** Code de reprise d'un autre joueur, montré à l'hôte qui vient de le demander. */ code?: string };
 
-const absentsDe = (l: Chargee) => l.s.joueurs.filter((j) => !j.retire && l.maintenant - j.vu >= 30_000).map((j) => j.siege);
-const reponse = (l: Chargee, siege: number | null, jeton?: string): Reponse => ({ t: l.maintenant, absents: absentsDe(l), vue: vuePour(l.s, siege), ...(jeton ? { reprise: codeDeReprise(jeton) } : {}) });
+const absentsDe = (l: Chargee) => l.s.joueurs.filter((j) => !j.retire && !l.s.etat.robots.includes(j.siege) && l.maintenant - j.vu >= 30_000).map((j) => j.siege);
+const reponse = (l: Chargee, siege: number | null, jeton?: string): Reponse => ({ t: l.maintenant, absents: absentsDe(l), tv: l.maintenant - l.s.etat.tv <= SILENCE, vue: vuePour(l.s, siege), ...(jeton ? { reprise: codeDeReprise(jeton) } : {}) });
 
 /** La lecture d'un téléphone (jeton) ou de la TV (code). Minuscule quand rien n'a changé. */
 export async function lire(qui: { jeton: string } | { code: string }, version: number): Promise<Reponse | null> {
   const jeton = "jeton" in qui ? qui.jeton : undefined;
+  // Pas de colonne pour la TV : son passage est noté dans l'état, sans changer la version.
+  if ("code" in qui) await base().query(`update public.soirees set etat = jsonb_set(etat, '{tv}', to_jsonb(floor(${HEURE}))) where code = $1 and coalesce((etat->>'tv')::float8, 0) < ${HEURE} - 4000`, [qui.code]);
   const { rows: [r] } = await base().query(
     `with s as (${jeton
-      ? "select s.id, s.version, s.echeance, j.siege, j.vu_le from public.joueurs j join public.soirees s on s.id = j.soiree_id where j.jeton = $1"
-      : "select s.id, s.version, s.echeance, null::int as siege, null::timestamptz as vu_le from public.soirees s where s.code = $1"}),
+      ? "select s.id, s.version, s.echeance, s.etat, j.siege, j.vu_le from public.joueurs j join public.soirees s on s.id = j.soiree_id where j.jeton = $1"
+      : "select s.id, s.version, s.echeance, s.etat, null::int as siege, null::timestamptz as vu_le from public.soirees s where s.code = $1"}),
     vu as (update public.joueurs j set vu_le = now() from s where j.soiree_id = s.id and j.siege = s.siege and s.vu_le < now() - interval '5 seconds')
     select s.id, s.version, s.siege, s.echeance::float8 as echeance, ${HEURE} as maintenant,
-      (select coalesce(json_agg(siege), '[]') from public.joueurs where soiree_id = s.id and not retire and siege is distinct from s.siege and vu_le < now() - interval '30 seconds') as absents
+      ${HEURE} - coalesce((s.etat->>'tv')::float8, 0) <= ${SILENCE} as tv,
+      s.etat->>'etape' = 'loup' and s.etat->>'pause' is null and ${HEURE} - ${SILENCE} > case when (s.etat->'loup'->>'voix')::int = 0 then coalesce((s.etat->>'tv')::float8, 0)
+        else coalesce((select extract(epoch from vu_le) * 1000 from public.joueurs where soiree_id = s.id and siege = (s.etat->'loup'->>'voix')::int and not retire), 0) end as silence,
+      (select coalesce(json_agg(siege), '[]') from public.joueurs where soiree_id = s.id and not retire and siege is distinct from s.siege and not coalesce(s.etat->'robots', '[]') @> to_jsonb(siege) and vu_le < now() - interval '30 seconds') as absents
     from s`,
     [jeton ? empreinte(jeton) : "code" in qui ? qui.code : ""],
   );
   if (!r) return null;
-  if (r.echeance !== null && r.maintenant >= r.echeance) {
+  if (r.silence || (r.echeance !== null && r.maintenant >= r.echeance)) {
     const l = await transaction(async (c) => {
       const l = await verrouiller(c, r.id);
       const avant = photo(l.s);
-      if (avancer(l.s, l.maintenant)) await enregistrer(c, l, avant);
+      if (veiller(l.s, l.maintenant) || avancer(l.s, l.maintenant)) await enregistrer(c, l, avant);
       return l;
     });
     if (l.s.version !== version) return reponse(l, r.siege, jeton);
   } else if (r.version !== version) return reponse(await charger(base(), r.id), r.siege, jeton);
-  return { t: Math.floor(r.maintenant), absents: r.absents };
+  return { t: Math.floor(r.maintenant), absents: r.absents, tv: r.tv };
 }
 
 export async function jouer(jeton: string, id: string, action: Action): Promise<Reponse | null> {

@@ -7,6 +7,7 @@ import { Attente, Centre, Chrono, GrandChrono, Rang } from "@/components/ui";
 import { avecRole, cagnotte, classement, duelEnCours, enPause, paires, pointsFinaux, usePartie } from "@/lib/partie";
 import type { PhaseId } from "@/lib/phases";
 import { sonEnveloppe } from "@/lib/son";
+import { LoupTv } from "@/loup/Tele";
 import { Decompte, Voeux } from "./Minuit";
 import { Affiche } from "./Affiche";
 import { PodiumArrive } from "./Guichet";
@@ -181,10 +182,11 @@ export function Television() {
   useEffect(() => {
     if (arrive) sonEnveloppe();
   }, [arrive]);
+  const loup = p.phase.id.startsWith("lg-");
   return (
     <div className="relative h-[1080px] w-[1920px] overflow-hidden bg-nuit [container-type:size]">
-      <div key={`${p.phase.id}-${p.pire}-${p.vrai?.vue.manche?.numero}-${p.vrai?.vue.ouvert || p.phase.id.endsWith("-revel")}-${p.phase.id === "env-annonce" && annonceEnCours(p)}`} className="clac h-full" style={{ fontSize: 40 }}>{enPause(p) ? <Cadre sansChrono><Centre><Titre grand>Pause.</Titre><Aide>Les chronos sont arrêtés.</Aide></Centre></Cadre> : vue(p)}</div>
-      {p.vrai?.avis && !p.phase.id.startsWith("minuit") && <p role="status" className="clac absolute bottom-[54px] left-[96px] max-w-[1400px] rounded-lettre bg-papier px-[1em] py-[0.6em] font-semibold text-encre" style={{ fontSize: 44 }}>{p.vrai.avis}</p>}
+      <div key={loup ? "loup" : `${p.phase.id}-${p.pire}-${p.vrai?.vue.manche?.numero}-${p.vrai?.vue.ouvert || p.phase.id.endsWith("-revel")}-${p.phase.id === "env-annonce" && annonceEnCours(p)}`} className={`${loup ? "" : "clac"} h-full`} style={{ fontSize: 40 }}>{loup ? <LoupTv /> : enPause(p) ? <Cadre sansChrono><Centre><Titre grand>Pause.</Titre><Aide>Les chronos sont arrêtés.</Aide></Centre></Cadre> : vue(p)}</div>
+      {p.vrai?.avis && !p.phase.id.startsWith("minuit") && p.phase.id !== "lg-nuit" && <p role="status" className="clac absolute bottom-[54px] left-[96px] max-w-[1400px] rounded-lettre bg-papier px-[1em] py-[0.6em] font-semibold text-encre" style={{ fontSize: 44 }}>{p.vrai.avis}</p>}
     </div>
   );
 }
