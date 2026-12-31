@@ -15,6 +15,7 @@ import { Jeton } from "@/components/Jeton";
 import { Papier } from "@/components/Papier";
 import { Pastille } from "@/components/Pastille";
 import { PileDeJetons } from "@/components/PileDeJetons";
+import { Timbre } from "@/components/Timbre";
 import { Verre } from "@/components/Verre";
 import { PreparerLoup } from "@/loup/Reglages";
 import { useVoix } from "@/loup/Telephone";
@@ -94,7 +95,7 @@ export function LibreVrai({ guichet }: { guichet: (page?: Page) => void }) {
       demasquer={() => guichet({ nom: "demasquer" })}
     >
       {retour && encore > 0 && <Second onClick={() => v.agir({ type: "retablir" })}>{retour.quoi === "partie" ? "Rétablir la partie" : "Rétablir les scores"} ({encore} s)</Second>}
-      {(hote || v.absents.includes(v.vue.hote)) && <PiedDeSalle hote={<Bouton onClick={() => guichet({ nom: "suite" })}>Lancer la suite</Bouton>} />}
+      {(hote || v.absents.includes(v.vue.hote)) && <PiedDeSalle hote={<Bouton onClick={() => guichet({ nom: "suite" })}>Choisir un jeu<span className="block text-[15px] font-medium">{v.vue.menu.loup ? "Partage ou Vol, Loup-Garou" : "Partage ou Vol"}{v.vue.menu.finale && ", Finale"}</span></Bouton>} />}
     </EnAttendant>
   );
 }
@@ -271,22 +272,21 @@ function ChoixDuJeu({ lancer, regler, minuit }: { lancer: (jeu: "pov" | "finale"
     pov: { nom: "Partage ou Vol", texte: "Promets de partager, les yeux dans les yeux. Puis fais ce que tu veux.", mesure: `${combien(reglages.manches, "manche")}, ${reglages.nego} s pour négocier`, or: 4 },
     finale: { nom: "Grande Finale", texte: "Un dernier duel, face à ton voisin de classement.", mesure: `${resultat === "B" ? 10 : 6} points à se disputer`, or: resultat === "B" ? 10 : 6 },
   };
-  const ligne = "touche filet flex min-h-[76px] w-full items-center gap-[16px] text-left";
+  const ligne = "touche filet flex min-h-[60px] w-full items-center gap-[16px] text-left";
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-[14px]">
       {/* La finale et minuit ajoutent deux lignes : sur un petit écran, le haut défile, jamais les boutons. */}
       <div className="-mx-[20px] flex min-h-0 flex-1 flex-col gap-[14px] overflow-y-auto overscroll-contain px-[20px] [scrollbar-width:none]">
-      <Papier className="flex shrink-0 flex-col gap-[8px] px-[22px] pb-[18px] pt-[20px]">
-        <div className="flex items-end gap-[14px] pb-[4px]"><PileDeJetons valeur={jeux[jeu].or} taille={3} /><h2 className="titre text-[1.65em]">{jeux[jeu].nom}</h2></div>
+      <Papier className="flex shrink-0 flex-col gap-[6px] px-[22px] pb-[14px] pt-[16px]">
+        <div className="flex items-end gap-[14px] pb-[4px]"><PileDeJetons valeur={jeux[jeu].or} taille={2.2} /><h2 className="titre text-[1.65em]">{jeux[jeu].nom}</h2></div>
         <p className="leading-[1.3] text-encre-douce">{jeux[jeu].texte}</p>
         <p className="font-semibold">{jeux[jeu].mesure}</p>
       </Papier>
-      {(menu.finale || menu.loup) && (
         <Verre className="shrink-0 px-[18px] py-[2px]">
           {menu.finale && <button type="button" onClick={() => setChoisi(autre)} className={ligne}><Jeton taille={2.6} /><span><b className="block">{jeux[autre].nom}</b><span className="text-[15px] text-brume">{jeux[autre].mesure}</span></span></button>}
           {menu.loup && <button type="button" aria-label="Préparer un Loup-Garou" onClick={() => regler("loup")} className={ligne}><span className="lune h-[2.6em] w-[2.6em] shrink-0 rounded-full" /><span><b className="block">Loup-Garou</b><span className="text-[15px] text-brume">Choisir les personnages</span></span></button>}
+          <p className="filet flex min-h-[60px] items-center gap-[16px] opacity-60"><span className="w-[2.6em] shrink-0 [&>svg]:mx-auto"><Timbre motif="regle" taille={32} /></span><span><b className="block">Trouve la règle</b><span className="text-[15px] text-brume">Bientôt</span></span></p>
         </Verre>
-      )}
       </div>
       <div className="shrink-0 space-y-[12px]">
         {minuit}
@@ -402,7 +402,7 @@ export function Guichet({ fermer, depart, regles }: { fermer: () => void; depart
             </Paire>
             {courrier && etape === "libre" && <Second onClick={() => ouvrir({ nom: "courrier" })}>Régler les enveloppes</Second>}
             {minuit}
-            {calme && <Bouton onClick={() => ouvrir({ nom: "suite" })}>Lancer une partie</Bouton>}
+            {calme && <Bouton onClick={() => ouvrir({ nom: "suite" })}>Choisir un jeu</Bouton>}
           </div>
         )}
         {page.nom === "suite" && (

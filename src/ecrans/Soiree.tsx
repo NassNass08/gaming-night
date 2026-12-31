@@ -152,13 +152,12 @@ export function EnAttendant({ poche, courrier, demasquer, children }: { poche: R
   const rangs = classement(p);
   const place = maPlace(rangs, moi);
   return (
-    <Ecran titre="Temps libre" className="!pb-0">
+    <Ecran titre="Temps libre">
       <Lettre
         className="flex-1"
-        pli="240px"
-        deborde="100px"
-        haut="calc(240px + 13.5em)"
-        sceau={96}
+        pli="146px"
+        haut="calc(146px + 13.5em)"
+        sceau={78}
         repos={
           <div className="flex min-h-0 flex-1 flex-col gap-[12px] pt-[6px]">
             <Verre className="flex shrink-0 items-center gap-[16px] px-[18px] py-[14px]">
@@ -176,7 +175,7 @@ export function EnAttendant({ poche, courrier, demasquer, children }: { poche: R
               ))}
             </div>
             {children}
-            <p className="mt-auto shrink-0 pb-[10px] text-center text-[15px] text-brume">Garde le doigt pour ouvrir ta poche</p>
+            <p className="mt-auto shrink-0 pb-[8px] text-center text-[15px] text-brume"><b className="text-papier">Ta poche secrète.</b> Garde le doigt dessus.</p>
           </div>
         }
       >

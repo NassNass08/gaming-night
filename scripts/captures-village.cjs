@@ -50,7 +50,7 @@ if (!/@localhost[:/]/.test(process.env.DATABASE_URL ?? "")) throw new Error("Bas
   await dodo(1200);
   await hote.click("[aria-label='Ouvrir le guichet']"); for (let i = 0; i < 5; i++) await hote.click("text=Gérer la soirée");
   await voir("01-repetition", [vues[0]]);
-  await hote.keyboard.press("Escape"); await hote.click("text=Lancer la suite"); await voir("02-suite", [vues[0]]);
+  await hote.keyboard.press("Escape"); await hote.click("text=Choisir un jeu"); await voir("02-suite", [vues[0]]);
   await hote.click("text=Préparer un Loup-Garou"); await voir("03-personnages", [vues[0]]);
   await hote.click("text=Mystère"); await voir("04-mystere", [vues[0]]);
   await hote.click("text=Régler les temps"); await voir("05-temps", [vues[0]]);

@@ -47,7 +47,7 @@ async function salle(browser: Parameters<typeof telephone>[0], noms: string[]) {
 /** Les trois écrans de l'hôte, avec les temps les plus courts. */
 async function preparer(hote: Joueur, total: number) {
   const { page } = hote;
-  await page.getByRole("button", { name: "Lancer la suite" }).click();
+  await page.getByRole("button", { name: "Choisir un jeu" }).click();
   await page.getByRole("button", { name: "Préparer un Loup-Garou" }).click();
   await expect(page.getByText(`${total} cartes pour ${total} joueurs`)).toBeVisible();
   // Une carte de moins : le bouton se ferme et dit pourquoi.

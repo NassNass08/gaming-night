@@ -68,7 +68,7 @@ const BASE = process.env.BASE ?? "http://localhost:3000";
   // Une page du guichet à la fois, sur le petit écran.
   const page = async (nom, ...clics) => { await hote.keyboard.press("Escape"); await dodo(250); await hote.click("[aria-label='Ouvrir le guichet']"); for (const c of clics) { await dodo(250); await hote.click(`[role=dialog] button:has-text("${c}")`); } await voir(nom); };
   const passer = async () => agir(hote, { type: "passer", instant: (await etat()).instant });
-  await page("30-soiree"); await page("31-suite", "Lancer une partie"); await page("32-reglages", "Lancer une partie", "Régler Partage"); await page("33-scores", "Gérer les scores"); await page("34-zero", "Gérer les scores", "Remettre tout");
+  await page("30-soiree"); await page("31-suite", "Choisir un jeu"); await page("32-reglages", "Choisir un jeu", "Régler Partage"); await page("33-scores", "Gérer les scores"); await page("34-zero", "Gérer les scores", "Remettre tout");
   await page("35-renommer", "Gérer les joueurs", "Marie-Charlotte", "Changer son"); await page("36-code", "Gérer les joueurs", "Karim", "Donner un code"); await page("37-confier", "Gérer les joueurs", "Karim", "Confier"); await page("38-retirer", "Gérer les joueurs", "Karim", "Retirer de la");
   await page("39-nouvelle", "Nouvelle soirée"); await page("40-fermer", "Fermer la soirée"); await page("41-menu-hote", "Ouvrir ton menu"); await hote.keyboard.press("Escape");
   await agir(hote, { type: "lancer", jeu: "pov" }); await dodo(4300);

@@ -7,7 +7,7 @@ const guichet = async (hote: Joueur, bouton: string) => {
   await hote.page.getByRole("dialog").getByRole("button", { name: bouton }).click();
 };
 const lancer = async (hote: Joueur, bouton: string) => {
-  await hote.page.getByRole("button", { name: "Lancer la suite" }).click();
+  await hote.page.getByRole("button", { name: "Choisir un jeu" }).click();
   await hote.page.getByRole("dialog").getByRole("button", { name: bouton }).click();
 };
 /** Une commande de la partie qui demande confirmation : une phrase, puis un bouton au verbe précis. */
@@ -203,7 +203,8 @@ test("une enveloppe, puis minuit en plein jeu et sans réseau", async ({ browser
   const texte = vraies[0].vue.vague!.lettre!.texte;
   await vraies[0].page.reload();
   await expect.poll(() => vraies[0].vue.vague?.lettre?.texte).toBe(texte);
-  for (const j of joueurs) if (j !== vraies[0]) expect(JSON.stringify(j.vue)).not.toContain(JSON.stringify(texte));
+  // Une lettre de groupe est la même pour tout le groupe ; personne d'autre ne la voit.
+  for (const j of joueurs) if (!vraies.includes(j) || j.vue.vague!.lettre!.texte !== texte) expect(JSON.stringify(j.vue)).not.toContain(JSON.stringify(texte));
   await Promise.all(joueurs.map((j) => sceller(j.page, "B")));
   await expect.poll(() => joueurs.every((j) => j.vue.annonce)).toBeTruthy();
   await expect(ecran.getByText(hote.vue.annonce!.textes[0].titre)).toBeVisible();
@@ -346,7 +347,7 @@ test("double appui, changement de téléphone et reprise du guichet", async ({ b
   await c.page.waitForTimeout(20_000);
   await expect(c.page.getByRole("button", { name: "Tenir le guichet" })).toBeHidden();
   await c.page.getByRole("button", { name: "Tenir le guichet" }).click({ timeout: 25_000 });
-  await expect(c.page.getByRole("button", { name: "Lancer la suite" })).toBeVisible();
+  await expect(c.page.getByRole("button", { name: "Choisir un jeu" })).toBeVisible();
   expect([...a.fuites, ...b.fuites, ...c.fuites]).toEqual([]);
   await b.contexte.close();
   await c.contexte.close();

@@ -6,9 +6,9 @@ import { EnveloppeOuvrante } from "./Enveloppe";
 /**
  * Un secret. Doigt posé sur l'enveloppe : le rabat pivote, la lettre monte ; tout se replie au relâchement.
  * Enveloppe et lettre ont la même taille pour tous, que la lettre soit vide ou pas.
- * `pli` : hauteur de l'enveloppe. `deborde` : ce qui en sort de l'écran, en bas. `haut` : hauteur maximale de la lettre.
+ * `pli` : hauteur de l'enveloppe. `haut` : hauteur maximale de la lettre.
  */
-export function Lettre({ children, repos, className = "", pli = "7.4em", deborde = "0px", haut = "100%", sceau = 76 }: { children: ReactNode; repos?: ReactNode; className?: string; pli?: string; deborde?: string; haut?: string; sceau?: number }) {
+export function Lettre({ children, repos, className = "", pli = "7.4em", haut = "100%", sceau = 76 }: { children: ReactNode; repos?: ReactNode; className?: string; pli?: string; haut?: string; sceau?: number }) {
   const [ouverte, setOuverte] = useState(false);
   const doigt = useRef<number | null>(null);
 
@@ -28,7 +28,7 @@ export function Lettre({ children, repos, className = "", pli = "7.4em", deborde
   }
 
   return (
-    <div className={`lettre relative flex min-h-0 flex-col ${className}`} data-ouverte={ouverte} style={{ "--pli": pli, "--haut": haut, marginBottom: `calc(-1 * ${deborde})` } as CSSProperties}>
+    <div className={`lettre relative flex min-h-0 flex-col ${className}`} data-ouverte={ouverte} style={{ "--pli": pli, "--haut": haut } as CSSProperties}>
       <div className="repos flex min-h-0 flex-1 flex-col justify-center">{repos}</div>
       <EnveloppeOuvrante sceau={sceau} />
       <div className="lettre-fente" aria-hidden={!ouverte} aria-live="polite">
