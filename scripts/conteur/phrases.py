@@ -83,4 +83,4 @@ P = {
 }
 JOUEES = {f"{k}-{i + 1}" if len(v) > 1 else k: t for k, v in P.items() for i, t in enumerate(v)}
 """Ce que l'écran affiche, et ce que la reconnaissance vocale doit entendre."""
-TOUTES = {k: " ".join(re.sub(r"\[[^]]*\]", " ", t).split()) for k, t in JOUEES.items()}
+TOUTES = {k: re.sub(r" ([!?])", "\u00a0\\1", " ".join(re.sub(r"\[[^]]*\]", " ", t).split())) for k, t in JOUEES.items()}
