@@ -88,8 +88,8 @@ const minuitDabord = (vue: Vue, t: number) => vue.minuit.avertir !== null && t >
 /** Tout ce qui change à l'écran sans que le serveur parle. */
 function battement(vue: Vue, t: number) {
   const s = sceneDe(vue, t);
-  const m = vue.poche.mission;
-  return [s.id, vue.loup?.action ? t >= s.debut : "", s.fin === null || (vue.pause !== null && !s.id.startsWith("minuit")) ? "" : Math.ceil((s.fin - t) / 1000), minuitDabord(vue, t), s.id === "libre" && m?.fin ? Math.ceil((m.fin - t) / 1000) : "", vue.retour ? Math.max(0, Math.ceil((vue.retour.fin - t) / 1000)) : ""].join();
+  const secondes = [vue.poche.mission, vue.poche.pacte].map((x) => (x?.fin ? Math.ceil((x.fin - t) / 1000) : ""));
+  return [s.id, vue.loup?.action ? t >= s.debut : "", s.fin === null || (vue.pause !== null && !s.id.startsWith("minuit")) ? "" : Math.ceil((s.fin - t) / 1000), minuitDabord(vue, t), s.id === "libre" ? secondes.join() : "", vue.retour ? Math.max(0, Math.ceil((vue.retour.fin - t) / 1000)) : ""].join();
 }
 
 /** Relit la partie sur le serveur et la présente aux écrans. `tv` : code de la soirée à suivre sans y jouer. */
@@ -180,7 +180,7 @@ export function useJeu(tv?: string) {
       if (!vivant || document.hidden) return;
       const vue = vueRef.current;
       // La TV est seule à relire souvent : elle doit parler dès qu'on le lui demande.
-      const calme = !tv && vue?.etape === "libre" && !vue.vague && !vue.annonce && !vue.temoin && !vue.minuit.vote && vue.poche.mission?.reste == null;
+      const calme = !tv && vue?.etape === "libre" && !vue.vague && !vue.annonce && !vue.temoin && !vue.minuit.vote && !vue.poche.mission?.attend && !vue.poche.pacte;
       let delai = calme && !echec ? TEMPS_LIBRE : EN_JEU;
       // L'heure de la suite est connue : on est là pile au moment où elle tombe.
       if (vue?.relire && !echec) delai = Math.min(delai, Math.max(60, vue.relire - maintenant() + 25));
@@ -214,8 +214,6 @@ export function useJeu(tv?: string) {
     if (r.ok) {
       recevoir(r.reponse);
       relancer.current();
-      // Même bandeau qu'un refus : de loin, rien ne dit qui a une mission.
-      if (action.type === "mission") setRefus("C'est transmis. On attend sa réponse.");
       return { code: r.reponse.code };
     }
     setScelle(null);
