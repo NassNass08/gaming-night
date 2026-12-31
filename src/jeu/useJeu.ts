@@ -91,7 +91,7 @@ export function useJeu(tv?: string) {
   const [statut, setStatut] = useState<Statut>("charge");
   const [reseauPerdu, setReseauPerdu] = useState(false);
   const [refus, setRefus] = useState("");
-  const [avis, setAvis] = useState("");
+  const [avis, setAvis] = useState<Vue["avis"] | null>(null);
   const [scelle, setScelle] = useState<{ cle: string; valeur: string } | null>(null);
   const [, battre] = useState(0);
 
@@ -117,7 +117,7 @@ export function useJeu(tv?: string) {
       const avant = vueRef.current;
       if (avant?.code === r.vue.code) {
         // Un téléphone resté sans réseau apprend en revenant ce que l'hôte a fait.
-        if (avant.avis.n !== r.vue.avis.n) setAvis(r.vue.avis.texte);
+        if (avant.avis.n !== r.vue.avis.n) setAvis(r.vue.avis);
         if (avant.resync !== r.vue.resync) {
           mesures.current = mesures.current.slice(-1);
           setScelle(null);
@@ -214,13 +214,14 @@ export function useJeu(tv?: string) {
 
   useEffect(() => {
     if (!avis) return;
-    const h = setTimeout(() => setAvis(""), 5000);
+    // Une phrase plus récente a pu arriver à l'instant : la minuterie de l'ancienne ne l'efface pas.
+    const h = setTimeout(() => setAvis((a) => (a === avis ? null : a)), 5000);
     return () => clearTimeout(h);
   }, [avis]);
 
   useEffect(() => {
     if (!refus) return;
-    const h = setTimeout(() => setRefus(""), 3500);
+    const h = setTimeout(() => setRefus((r) => (r === refus ? "" : r)), 3500);
     return () => clearTimeout(h);
   }, [refus]);
 
@@ -258,7 +259,7 @@ export function useJeu(tv?: string) {
         : ([`${prefixe}-choix`, `${vue.code}:${vue.partie.id}:${m?.numero}`, m?.monChoix] as const);
     const choix = note ?? (scelle?.cle === cle ? scelle.valeur : null);
     partie = {
-      vrai: { vue, absents: vue.joueurs.flatMap((j, i) => (absents.includes(j.siege) ? [i] : [])), reprise: recu.reprise, reseauPerdu, minuitDabord: minuitDabord(vue, t), maintenant, avis, agir },
+      vrai: { vue, absents: vue.joueurs.flatMap((j, i) => (absents.includes(j.siege) ? [i] : [])), reprise: recu.reprise, reseauPerdu, minuitDabord: minuitDabord(vue, t), maintenant, avis: avis?.texte ?? "", agir },
       pire: false,
       // « Léa B. » ne se coupe jamais avant son initiale.
       joueurs: vue.joueurs.map((j) => j.nom.replace(/ (?=\p{L}\.?$)/u, "\u00a0")),
