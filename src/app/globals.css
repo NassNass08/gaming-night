@@ -312,10 +312,10 @@ button {
 .rev-pli { perspective: 1100px; }
 .rev-bascule { transform-style: preserve-3d; animation: rev-bascule 600ms var(--ease-pli) calc(0ms - var(--avance, 0ms)) both; }
 @keyframes rev-bascule { from { transform: rotateX(-64deg) scale(0.86); opacity: 0; } }
-.rev-tourne { position: relative; transform-style: preserve-3d; animation: rev-tourne 480ms var(--ease-pli) calc(var(--ouvre) - var(--avance, 0ms)) both; }
-.rev-tourne > * { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.rev-tourne > .rev-dos { transform: rotateX(180deg); }
-@keyframes rev-tourne { from { transform: rotateX(180deg); } to { transform: none; } }
+.rev-face { position: relative; transform-style: preserve-3d; animation: rev-face 480ms var(--ease-pli) calc(var(--ouvre) - var(--avance, 0ms)) both; }
+.rev-face > * { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.rev-face > .rev-dos { transform: rotateX(180deg); }
+@keyframes rev-face { from { transform: rotateX(180deg); } to { transform: none; } }
 .rev-suspense { animation: rev-disparait 90ms linear calc(2300ms - var(--avance, 0ms)) both; }
 .rev-verdict { animation: rev-claque 180ms var(--ease-claquement) calc(2620ms - var(--avance, 0ms)) both; }
 @keyframes rev-disparait { to { opacity: 0; } }
@@ -333,7 +333,7 @@ button {
 }
 
 /* Les 2 s avant l'heure dite : on ne voit que l'adresse, rien à lire. */
-.rev-attente .rev-tourne { animation: none; transform: rotateX(180deg); }
+.rev-attente .rev-face { animation: none; transform: rotateX(180deg); }
 .rev-attente :is(.rev-bascule, .rev-suspense) { animation: none; }
 
 /* ---------- Divers ---------- */
@@ -354,8 +354,8 @@ button {
   .retourne { transition: none; }
   .rev-bascule, .rev-verdict, .clac, .oblitere, .monte, .tombe { animation-name: apparait; }
   /* Même durée, mais on arrive à destination sans trajet. */
-  .rev-tourne, .rev-roule { animation-timing-function: step-end; }
-  .rev-tourne > * { animation: none; }
+  .rev-face, .rev-roule { animation-timing-function: step-end; }
+  .rev-face > * { animation: none; }
   .rev-roule .jeton { animation: none; }
   .rev-perdue { animation-name: rev-disparait; }
   .pli-rabat { transition: none; }

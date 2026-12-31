@@ -30,7 +30,7 @@ function Pli({ camp, position }: { camp: Camp; position: "haut" | "bas" }) {
   return (
     <div className={`rev-pli rev-${position} min-h-0 max-h-[11em] flex-1`}>
       <div className="rev-bascule h-full">
-        <div className="rev-tourne h-full">
+        <div className="rev-face h-full">
           <div className="papier flex flex-col justify-between rounded-carte px-[1.4em] py-[1.2em]">
             <Qui camp={camp} />
             <span className="titre text-[3.2em]">{MOTS[camp.main]}</span>
