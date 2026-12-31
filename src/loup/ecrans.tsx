@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Bouton, Clair, Second } from "@/components/Bouton";
 import { Cachet } from "@/components/Cachet";
+import { Lettre } from "@/components/Lettre";
 import { Pastille } from "@/components/Pastille";
 import { Compteur, Segments } from "@/components/Reglage";
 import { Empreinte } from "@/components/Sceau";
@@ -13,7 +14,7 @@ import { Carte, Encres, Portrait, useAppui } from "./Carte";
 import { Village } from "./Village";
 
 /** La nuit en cours, et les fenêtres encore allumées. */
-export const VillageCtx = createContext<{ nuit: number; vivants: boolean[] }>({ nuit: 1, vivants: Array<boolean>(13).fill(true) });
+export const VillageCtx = createContext<{ nuit: number; vivants: boolean[]; /** Qui j'aime, depuis la lettre de Cupidon. */ amour?: string }>({ nuit: 1, vivants: Array<boolean>(13).fill(true) });
 
 /** Gabarit des écrans de réglage et de carte : la question en haut, l'action en bas. */
 export const Page = ({ children, action, className = "" }: { children: ReactNode; action?: ReactNode; className?: string }) => (
@@ -116,11 +117,12 @@ export function MaCarte({ qui, onVue }: { qui: Personnage; onVue: () => void }) 
 /** Le jour : ma carte dépasse du bas de l'écran, face cachée. Elle s'ouvre en grand par-dessus. */
 export function PetiteCarte({ qui, montree = false, className = "" }: { qui: Personnage; montree?: boolean; className?: string }) {
   const { tenu, gestes } = useAppui();
+  const { amour } = useContext(VillageCtx);
   return (
     <>
       <button {...gestes} aria-label="Relire ma carte" className={`shrink-0 ${className}`}><Carte qui={qui} visible={montree} /></button>
       <div className={`pointer-events-none absolute inset-0 z-30 grid place-items-center bg-noirceur ${tenu ? "" : "invisible"}`}>
-        {tenu && <div className="clac w-[min(290px,78%)]"><Carte qui={qui} visible /></div>}
+        {tenu && <div className="clac w-[min(290px,78%)]"><Carte qui={qui} visible />{amour && <p className="pt-[14px] text-center font-semibold leading-[1.2]">Tu aimes {amour}.</p>}</div>}
       </div>
     </>
   );
@@ -149,6 +151,20 @@ const Noir = ({ children }: { children: ReactNode }) => (
 export const Endormi = () => <section className="h-full" role="img" aria-label="C'est la nuit. Ferme les yeux."><Noir><span className="titre text-[27px]">Garde les yeux fermés</span></Noir></section>;
 export const Murmure = ({ children }: { children: ReactNode }) => <Noir><h1 className="titre text-[27px]">{children}</h1></Noir>;
 export const FermeLesYeux = () => <Murmure>C&apos;est fait. Ferme les yeux.</Murmure>;
+
+/** La lettre de Cupidon : même enveloppe et même lettre pour tous. */
+export const Billet = ({ amour }: { amour: string | null }) => (
+  <Page>
+    <div className="pt-[max(56px,9cqh)] text-center">
+      <h1 className="affiche">Une lettre</h1>
+      <p className="pt-[6px] text-[18px] text-brume">Garde le doigt pour la lire</p>
+    </div>
+    <Lettre className="flex-1">
+      <p className={`titre leading-[1.1] ${(amour?.length ?? 0) > 20 ? "text-[1.5em]" : "text-[1.9em]"}`}>{amour ? `Tu aimes ${amour}.` : "Personne ne t'aime ce soir."}</p>
+      <p className="pt-[10px] text-[18px] leading-[1.25]">{amour ? "Si l'un de vous meurt, l'autre meurt aussi." : "Dors bien. Et ne regarde pas les autres."}</p>
+    </Lettre>
+  </Page>
+);
 
 /** L'écran d'un pouvoir : le village au loin, le chrono en haut, le geste en bas. `serre` : le village remonte sur un petit écran. */
 function Scene({ s, jour = false, serre = false, compte, titre, children }: { s?: number; jour?: boolean; serre?: boolean; compte?: string; titre?: string; children: ReactNode }) {

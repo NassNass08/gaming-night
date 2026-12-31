@@ -201,6 +201,6 @@ Le jeu a son propre thème, posé sur les mêmes composants, le même sceau et l
 
 **Étape B, partie jouable.** Loup-Garou, Villageois, Voyante, Sorcière, Chasseur ; modes exact et mystère ; débats réglables ; voix ; victoires ; tests. Déploie. **STOP :** test avec 4 téléphones et des joueurs simulés pour compléter la table.
 
-**Étape C, compléments.** Petite Fille (faite le 31/12 : l'hôte la choisit, proposée d'office à 16). Restent Cupidon et Amoureux, Capitaine, Salvateur, film de la partie. Un par un, chacun testé et déployé. **STOP.** Tant qu'un personnage n'est pas terminé, il n'apparaît pas dans la grille, et les compositions proposées le remplacent par un Villageois.
+**Étape C, compléments.** Petite Fille (faite le 31/12 : l'hôte la choisit, proposée d'office à 16), Cupidon et Amoureux (faits le 31/12 : Cupidon scelle deux noms, l'un après l'autre, avec 10 s de plus ; un seul nom scellé ne lie personne ; des amoureux de camps opposés ne gagnent qu'à deux). Restent Capitaine, Salvateur, film de la partie. Un par un, chacun testé et déployé. **STOP.** Tant qu'un personnage n'est pas terminé, il n'apparaît pas dans la grille, et les compositions proposées le remplacent par un Villageois.
 
 **Joueurs simulés :** un réglage caché ajoute des joueurs automatiques, pour tester à 2 ou 3 personnes. Jamais visible en soirée.

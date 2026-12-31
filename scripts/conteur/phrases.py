@@ -12,6 +12,12 @@ P = {
         "[slow and suspenseful] Un à un, les volets se ferment. [pause] [low, calm] Posez vos téléphones. Fermez les yeux. [whispers] Et respirez. Tant que vous le pouvez.",
         "[slow and suspenseful] Le vent se lève. On souffle les bougies. [pause] [low, calm] Posez vos téléphones. Fermez les yeux. [whispers] Bonne nuit. À ceux qui en reviendront.",
     ],
+    "cupidon": ["[mysterious, warm] Un battement d'ailes, au-dessus des toits. [pause] [low, amused] Cupidon se réveille."],
+    "cupidon-dort": ["[soft, amused] La flèche est partie. [pause] [slowly] Cupidon se rendort."],
+    "amoureux": ["[soft, inviting] Tout le monde ouvre les yeux, et regarde son téléphone. [pause] [whispers] En secret. Une lettre vous attend."],
+    "amoureux-dort": ["[low, calm] Refermez la lettre. Refermez les yeux. [whispers] Et ne rougissez pas."],
+    "chagrin": ["[grave, slowly] Un cœur s'est arrêté. [pause] [sad, low] L'autre n'a pas voulu continuer seul."],
+    "victoire-amoureux": ["[warm, tender] Il ne reste plus qu'eux deux. [pause] [slowly] Contre les loups. Contre le village. [triumphant] Les Amoureux ont gagné !"],
     "voyante": [
         "[mysterious, soft] Là-bas, derrière un rideau, une lueur. [pause] [low, intrigued] La Voyante se réveille.",
         "[mysterious, soft] Il y a quelqu'un, ici, à qui l'on ne peut rien cacher. [pause] Voyante, ouvre les yeux.",

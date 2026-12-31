@@ -1,6 +1,6 @@
 // Une partie de Loup-Garou (docs/LOUP-GAROU.md), en fonctions pures. L'heure est toujours un argument (ms).
 // Tout ce que contient `Village` est secret : seule `vueLoup` décide de ce qui sort.
-import { blocage, distribuer, estLoup, JOUEURS_MIN, LOUPS_EN_PLUS, loupsDe, NOIR_EN_PLUS, PRETS, TOUS, type Personnage, type ReglagesLoup } from "./loup";
+import { blocage, CUPIDON_EN_PLUS, distribuer, estLoup, JOUEURS_MIN, LOUPS_EN_PLUS, loupsDe, NOIR_EN_PLUS, PRETS, TOUS, type Personnage, type ReglagesLoup } from "./loup";
 import { actifs, exiger, type Etat, type Soiree } from "./soiree";
 import { hasard, melanger } from "./tirage";
 import phrases from "./voix.json";
@@ -8,12 +8,12 @@ import phrases from "./voix.json";
 export type Phrase = keyof typeof phrases;
 export const PHRASES: Record<Phrase, { texte: string; ms: number }> = phrases;
 
-export type PhaseLoup = "distribution" | "tombee" | "appel" | "repos" | "aube" | "annonce" | "tir" | "relire" | "debat" | "vote" | "designation" | "verdict" | "fin";
+export type PhaseLoup = "distribution" | "tombee" | "appel" | "repos" | "amoureux" | "aube" | "annonce" | "tir" | "relire" | "debat" | "vote" | "designation" | "verdict" | "fin";
 /** Pendant ces phases, les téléphones sont noirs et muets : rien ne s'ouvre, personne ne sort. */
-export const NOCTURNES: PhaseLoup[] = ["tombee", "appel", "repos", "aube"];
-export type Camp = "village" | "loups" | "personne";
+export const NOCTURNES: PhaseLoup[] = ["tombee", "appel", "repos", "amoureux", "aube"];
+export type Camp = "village" | "loups" | "amoureux" | "personne";
 /** L'ordre des appels. Un personnage de plus, c'est une ligne dans loup.ts, une ici et son écran. */
-export const ORDRE: Personnage[] = ["voyante", "loup", "sorciere"];
+export const ORDRE: Personnage[] = ["cupidon", "voyante", "loup", "sorciere"];
 
 export type Nuit = { visee: number | null; vu: { siege: number; qui: Personnage } | null; sauve: boolean; poison: number | null; /** Le Loup Noir a répondu ; sa victime change de camp. */ noirDit?: boolean; infecte?: boolean };
 export type Village = {
@@ -43,7 +43,7 @@ export type Village = {
   nuits: Nuit[];
   /** Ceux qu'on annonce en ce moment. */
   annonces: number[];
-  cause: "nuit" | "vote" | "tir" | "idiot";
+  cause: "nuit" | "vote" | "tir" | "idiot" | "chagrin";
   /** Ce qui a ouvert la série d'annonces : après la nuit vient le débat, après le vote vient la nuit. */
   suite: "debat" | "nuit";
   /** Le Chasseur mort qui n'a pas encore tiré. */
@@ -54,6 +54,8 @@ export type Village = {
   relire?: boolean;
   /** L'Idiot du village a été gracié : sa carte est connue. */
   idiot?: number | null;
+  /** Les deux sièges liés par Cupidon ; un seul tant qu'il n'a pas fini. */
+  couple?: number[];
   prolonge: boolean;
   /** L'élu du vote. null : personne. */
   elu: number | null;
@@ -77,6 +79,8 @@ export const VERDICT = 8 * S;
 const ANNONCE = 8 * S;
 const FIN = 30 * S;
 const RELIRE = 8 * S;
+/** Le temps d'ouvrir la lettre de Cupidon, entre les deux phrases. */
+const LETTRE = 10 * S;
 /** Un choix posé à la dernière seconde a encore le temps d'arriver. */
 export const GRACE_NUIT = 1200;
 
@@ -104,6 +108,7 @@ export const DECORS: Record<string, { son: string; avant: number }> = {
   aube: { son: "aube", avant: 2000 },
   mort: { son: "mort", avant: 1200 },
   morts: { son: "mort", avant: 1200 },
+  chagrin: { son: "mort", avant: 1200 },
   personne: { son: "calme", avant: 700 },
   chasseur: { son: "chasseur", avant: 1300 },
   tir: { son: "tir", avant: 1000 },
@@ -112,6 +117,7 @@ export const DECORS: Record<string, { son: string; avant: number }> = {
   egalite: { son: "verdict", avant: 900 },
   dix: { son: "dix", avant: 0 },
   "victoire-village": { son: "victoire-village", avant: 1800 },
+  "victoire-amoureux": { son: "victoire-village", avant: 1800 },
   "victoire-loups": { son: "victoire-loups", avant: 1800 },
   "victoire-personne": { son: "victoire-personne", avant: 1800 },
 };
@@ -127,10 +133,11 @@ export function repliques(e: Etat): { id: Phrase; a: number }[] {
     case "tombee": return [dire("nuit", 600)];
     case "appel": return [dire(l.appels[l.rang])];
     case "repos": return [dire(`${l.appels[l.rang]}-dort`)];
+    case "amoureux": return [dire("amoureux"), dire("amoureux-dort", PHRASES.amoureux.ms + LETTRE)];
     case "aube": return [dire("aube", 200)];
     case "annonce":
       if (l.cause === "nuit") return [dire(dernier > 1 ? "morts" : dernier ? "mort" : "personne")];
-      if (l.cause === "idiot") return [dire("idiot")];
+      if (l.cause === "idiot" || l.cause === "chagrin") return [dire(l.cause)];
       if (l.cause === "tir") return [dire(dernier ? "tir" : "tir-personne")];
       return [dire(l.reglages.reveler ? "carte" : "elimine")];
     case "tir": return [dire("chasseur")];
@@ -156,6 +163,7 @@ function poser(e: Etat, phase: PhaseLoup, t: number, extra: Partial<Village> = {
     tombee: parle + 3 * S,
     appel: 0,
     repos: parle + PAUSE_NUIT,
+    amoureux: parle + PAUSE_NUIT,
     aube: Math.max(AUBE, parle + 2 * S),
     annonce: Math.max(ANNONCE, parle + 4 * S),
     tir: 0,
@@ -167,7 +175,7 @@ function poser(e: Etat, phase: PhaseLoup, t: number, extra: Partial<Village> = {
     fin: FIN,
   }[phase];
   if (phase === "appel" || phase === "tir") l.action = parle + 300;
-  const agir = phase === "tir" ? TIR : (l.reglages.nuit + (l.appels[l.rang] === "loup" ? LOUPS_EN_PLUS + (l.reglages.reserve["loup-noir"] ? NOIR_EN_PLUS : 0) : 0)) * S;
+  const agir = phase === "tir" ? TIR : (l.reglages.nuit + (l.appels[l.rang] === "loup" ? LOUPS_EN_PLUS + (l.reglages.reserve["loup-noir"] ? NOIR_EN_PLUS : 0) : l.appels[l.rang] === "cupidon" ? CUPIDON_EN_PLUS : 0)) * S;
   e.fin = duree === null ? null : t + (l.action ? l.action + agir : duree);
 }
 
@@ -202,7 +210,7 @@ function tomber(s: Soiree, t: number) {
   l.nuits.push({ visee: null, vu: null, sauve: false, poison: null });
   // Tout personnage de la réserve est appelé, même écarté. Il se tait seulement si sa carte a été montrée à tous.
   const montre = (p: Personnage) => l.publiques.some((j) => l.cartes[j] === p);
-  l.appels = ORDRE.filter((p) => (p === "loup" ? loupsDe(l.reglages.reserve) > 0 : l.reglages.reserve[p] > 0 && !montre(p)));
+  l.appels = ORDRE.filter((p) => (p === "loup" ? loupsDe(l.reglages.reserve) > 0 : l.reglages.reserve[p] > 0 && !montre(p) && (p !== "cupidon" || l.nuit === 1)));
   l.relire = l.reglages.reserve["loup-noir"] > 0 && !montre("loup-noir");
   l.rang = 0;
   poser(e, "tombee", t);
@@ -238,8 +246,17 @@ function resoudre(l: Village): number[] {
   return [...new Set([...(visee !== null && !sauve && !infecte ? [visee] : []), ...(poison !== null ? [poison] : [])])].sort((a, b) => a - b).filter((j) => mourir(l, j));
 }
 
+/** Deux amoureux de camps opposés forment leur propre camp. */
+const opposes = (l: Village) => l.couple?.length === 2 && estLoup(l.cartes[l.couple[0]]) !== estLoup(l.cartes[l.couple[1]]);
+/** Celui dont l'amour vient de mourir. */
+const veuf = (l: Village) => {
+  const restent = l.couple?.length === 2 ? l.couple.filter((j) => !l.morts.includes(j)) : [];
+  return restent.length === 1 ? restent[0] : null;
+};
+
 export function vainqueur(l: Village): Camp | null {
   const debout = vivants(l);
+  if (opposes(l) && l.couple!.every((j) => debout.includes(j))) return debout.length === 2 ? "amoureux" : null;
   const loups = enVie(l, "loup").length;
   if (!debout.length) return "personne";
   if (!loups) return "village";
@@ -253,10 +270,21 @@ function annoncer(e: Etat, morts: number[], cause: Village["cause"], t: number) 
   poser(e, "annonce", t, { annonces: morts });
 }
 
+/** Le chagrin d'amour passe avant le tir du Chasseur. Rend vrai s'il emporte quelqu'un. */
+function chagriner(e: Etat, t: number) {
+  const l = village(e);
+  const seul = veuf(l);
+  if (seul === null) return false;
+  mourir(l, seul);
+  annoncer(e, [seul], "chagrin", t);
+  return true;
+}
+
 /** Les conséquences sont finies : on regarde si un camp a gagné, sinon la partie continue. */
 function continuer(s: Soiree, t: number) {
   const e = s.etat;
   const l = village(e);
+  if (chagriner(e, t)) return;
   l.gagnant = vainqueur(l);
   if (l.gagnant) return poser(e, "fin", t);
   if (l.suite === "nuit") return tomber(s, t);
@@ -274,10 +302,14 @@ export function suiteVillage(s: Soiree, t: number): boolean {
     case "appel": {
       const n = nuitDe(l);
       if (l.appels[l.rang] === "loup" && !l.scelle) n.visee = victime(l);
+      // Un seul nom scellé : personne n'est amoureux.
+      if (l.appels[l.rang] === "cupidon" && l.couple?.length !== 2) l.couple = [];
       poser(e, "repos", t);
       break;
     }
     case "repos":
+    case "amoureux":
+      if (l.phase === "repos" && l.appels[l.rang] === "cupidon") { poser(e, "amoureux", t); break; }
       if (l.rang + 1 < l.appels.length) appeler(s, l.rang + 1, t);
       else poser(e, "aube", t);
       break;
@@ -286,6 +318,7 @@ export function suiteVillage(s: Soiree, t: number): boolean {
       annoncer(e, resoudre(l), "nuit", t);
       break;
     case "annonce":
+      if (chagriner(e, t)) break;
       if (l.chasseur !== null) {
         const tireur = l.chasseur;
         poser(e, "tir", t);
@@ -337,6 +370,7 @@ function jouerRobots(s: Soiree) {
   if (!robots.length || !moi.length || !moi.every((j) => robots.includes(j))) return;
   const n = nuitDe(l);
   const autres = vivants(l).filter((j) => appelDe(l.cartes[j]) !== qui);
+  if (qui === "cupidon") l.couple = melanger(vivants(l), hasard(`${s.etat.graine}:cupidon:${s.etat.compteur}`)).slice(0, 2);
   if (qui === "voyante") n.vu = { siege: auSort(s, autres), qui: l.cartes[auSort(s, autres)] };
   if (qui === "loup") {
     n.visee = auSort(s, autres);
@@ -350,7 +384,7 @@ function jouerRobots(s: Soiree) {
 }
 
 /* ---------- Ce que chacun peut faire ---------- */
-export type Geste = "pret" | "regarder" | "viser" | "devorer" | "infecter" | "sauver" | "empoisonner" | "tirer" | "commencer" | "prolonger" | "voter" | "designer" | "egalite" | "corriger" | "voix" | "repeter";
+export type Geste = "pret" | "regarder" | "viser" | "devorer" | "infecter" | "sauver" | "empoisonner" | "tirer" | "lier" | "commencer" | "prolonger" | "voter" | "designer" | "egalite" | "corriger" | "voix" | "repeter";
 const DE_L_HOTE: Geste[] = ["commencer", "prolonger", "voter", "designer", "egalite", "corriger", "voix", "repeter"];
 
 /** `cible` : un siège, ou null pour « personne ». Une action d'une autre phase arrive trop tard : on l'ignore sans un mot. */
@@ -411,6 +445,15 @@ export function agirVillage(s: Soiree, siege: number, geste: Geste, n: number, c
       const j = vise();
       exiger(j !== siege, "Tu connais déjà ta carte.");
       nuit.vu ??= { siege: j, qui: l.cartes[j] };
+      return;
+    }
+    // Un nom, puis l'autre ; il peut se choisir.
+    case "lier": {
+      exiger(appele === "cupidon", "Ce n'est pas ton tour.");
+      const j = vise();
+      const couple = l.couple ?? [];
+      if (couple.length === 2 || couple.includes(j)) return;
+      l.couple = [...couple, j];
       return;
     }
     case "viser":
@@ -475,13 +518,17 @@ export function quitterVillage(s: Soiree, siege: number, t: number) {
   if (l.elu === siege && l.phase === "verdict") l.elu = null;
   if (l.phase === "distribution" && vivants(l).every((j) => l.prets.includes(j))) e.fin = t + 2 * S;
   // Pendant une annonce ou un tir, les conséquences ne sont pas finies : on compte après.
-  if (["debat", "vote", "designation"].includes(l.phase) && vainqueur(l)) {
+  if (!["debat", "vote", "designation"].includes(l.phase)) return;
+  // Son amour ne lui survit pas : on l'annonce, puis le débat reprend du début.
+  l.suite = "debat";
+  l.relire = false;
+  if (!chagriner(e, t) && vainqueur(l)) {
     l.gagnant = vainqueur(l);
     poser(e, "fin", t);
   }
 }
 
-export const gagnants = (l: Village) => Object.keys(l.cartes).map(Number).filter((j) => (l.gagnant === "loups" ? estLoup(l.cartes[j]) : l.gagnant === "village" && !estLoup(l.cartes[j])));
+export const gagnants = (l: Village) => (l.gagnant === "amoureux" ? l.couple! : Object.keys(l.cartes).map(Number).filter((j) => !(opposes(l) && l.couple!.includes(j))).filter((j) => (l.gagnant === "loups" ? estLoup(l.cartes[j]) : l.gagnant === "village" && !estLoup(l.cartes[j]))));
 
 /* ---------- Ce qui sort du serveur ---------- */
 export type VueLoup = {
@@ -501,6 +548,10 @@ export type VueLoup = {
   cartes: (Personnage | null)[];
   ecartees: Personnage[];
   maCarte: Personnage | null;
+  /** Qui j'aime, une fois la lettre distribuée. */
+  amour: number | null;
+  /** Les deux amoureux, à la fin seulement. */
+  couple: number[];
   prets: number[];
   annonces: number[];
   cause: Village["cause"];
@@ -545,6 +596,10 @@ export function vueLoup(s: Soiree, siege: number | null, sieges: number[]): VueL
   const nuit = l.nuits.at(-1);
   const pouvoir: VueLoup["pouvoir"] = { aMoi, fait: false, vu: null, meute: [], visee: null, potions: null, vieDite: false, noir: false };
   if (aMoi && l.phase === "tir") pouvoir.fait = l.choix[siege!] !== undefined;
+  if (deNuit && appel === "cupidon") {
+    pouvoir.visee = l.couple?.length ? place(l.couple[0]) : null;
+    pouvoir.fait = l.couple?.length === 2;
+  }
   if (deNuit && appel === "voyante") {
     pouvoir.vu = nuit!.vu && { j: place(nuit!.vu.siege), qui: nuit!.vu.qui };
     pouvoir.fait = nuit!.vu !== null;
@@ -563,6 +618,8 @@ export function vueLoup(s: Soiree, siege: number | null, sieges: number[]): VueL
     pouvoir.fait = l.mortDite;
   }
   const pas = l.appels.length + 1;
+  // Pendant l'appel de Cupidon, personne n'apprend rien avant sa lettre.
+  const aime = siege !== null && appel !== "cupidon" && l.couple?.length === 2 && l.couple.includes(siege) ? l.couple.find((j) => j !== siege) : undefined;
   const vue: VueLoup = {
     phase: l.phase,
     n: l.n,
@@ -575,6 +632,8 @@ export function vueLoup(s: Soiree, siege: number | null, sieges: number[]): VueL
     cartes: sieges.map((j) => (fini || l.publiques.includes(j) ? (l.cartes[j] ?? null) : j === l.idiot && !l.morts.includes(j) ? "idiot" : null)),
     ecartees: fini ? l.ecartees : [],
     maCarte,
+    amour: aime === undefined ? null : place(aime),
+    couple: fini ? (l.couple ?? []).map(place) : [],
     prets: l.phase === "distribution" ? l.prets.map(place) : [],
     annonces: l.annonces.map(place),
     cause: l.cause,

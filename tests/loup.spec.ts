@@ -94,10 +94,28 @@ test("une partie de Loup-Garou, à 13 et une TV", async ({ browser }) => {
   const [voyante, sorciere, chasseur] = ["voyante", "sorciere", "chasseur"].map((c) => de(c)[0]);
   const [noir] = de("loup-noir");
   const loups = [...de("loup"), noir];
-  expect([loups.length, de("idiot").length, de("villageois").length, de("petite-fille").length]).toEqual([3, 1, 5, 1]);
+  expect([loups.length, de("idiot").length, de("villageois").length, de("petite-fille").length]).toEqual([3, 1, 4, 1]);
   await phase(joueurs, "tombee");
   await expect(ecran.getByText(/Fermez les yeux/)).toBeVisible();
   await expect(hote.page.getByRole("button", { name: "Ouvrir le guichet" })).toBeHidden();
+
+  // ---------- Cupidon lie le Chasseur et la Petite Fille ; tout le monde ouvre la même lettre ----------
+  const [cupidon, amour] = [de("cupidon")[0], de("petite-fille")[0]];
+  await phase(joueurs, "appel", "cupidon");
+  await viser(cupidon, chasseur.nom, `Choisir ${chasseur.nom}`);
+  await viser(cupidon, amour.nom, `Lier à ${amour.nom}`);
+  await expect(cupidon.page.getByText("C'est fait. Ferme les yeux.")).toBeVisible();
+  await phase(joueurs, "amoureux");
+  await Promise.all([[amour, `Tu aimes ${chasseur.nom}`], [chasseur, `Tu aimes ${amour.nom}`], [cupidon, "Personne ne t'aime ce soir."]].map(async ([j, texte]) => {
+    const { page } = j as Joueur;
+    await page.getByRole("button", { name: "Lire la lettre" }).focus();
+    await page.keyboard.down("Enter");
+    await expect(page.locator('.lettre[data-ouverte="true"]')).toContainText(texte as string);
+    await page.keyboard.up("Enter");
+  }));
+  await expect(ecran.getByText(/Une lettre vous attend/)).toBeVisible();
+  // La voix demande de refermer les yeux : tous les écrans redeviennent noirs.
+  await expect(amour.page.getByRole("img", { name: "C'est la nuit. Ferme les yeux." })).toBeVisible({ timeout: 25_000 });
 
   // ---------- La Voyante ; un rechargement en plein appel ----------
   await phase(joueurs, "appel", "voyante");
@@ -153,6 +171,8 @@ test("une partie de Loup-Garou, à 13 et une TV", async ({ browser }) => {
     await expect(p.getByRole("heading", { name: "manquent à l'appel" })).toContainText(chasseur.nom);
     await expect(p.getByRole("heading", { name: "manquent à l'appel" })).toContainText(loups[0].nom);
   }
+  // Son amour ne lui survit pas : le chagrin passe avant le tir.
+  await expect(ecran.getByText(`${amour.nom} meurt de chagrin.`)).toBeVisible({ timeout: 25_000 });
   await phase(joueurs, "tir");
   await expect(dormeur.page.getByText("Le Chasseur vise…")).toBeVisible();
   await viser(chasseur, loups[1].nom, `Tirer sur ${loups[1].nom}`);

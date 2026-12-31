@@ -39,6 +39,7 @@ export function LoupTv() {
               </li>
             ))}
           </ul>
+          {l.couple.length > 0 && <p className="text-[0.9em] text-brume">Les amoureux : {l.couple.map((j) => p.joueurs[j]).join(" et ")}.</p>}
           {l.ecartees.length > 0 && <p className="text-[0.9em] text-brume">Cartes écartées : {enumerer(l.ecartees)}.</p>}
       </div>
     );
@@ -53,7 +54,7 @@ export function LoupTv() {
         </div>
       )}
       {l.phase === "appel" && l.appel && <Portrait qui={l.appel} className="clac h-[6em] w-[6em] shrink-0" />}
-      {["tombee", "appel", "repos", "aube"].includes(l.phase) && <Dit>{dit}</Dit>}
+      {["tombee", "appel", "repos", "amoureux", "aube"].includes(l.phase) && <Dit>{dit}</Dit>}
       {l.phase === "annonce" && <Deces key={l.n} morts={l.annonces} cartes={l.annonces.map((j) => l.cartes[j])} titre={annonceDe(l, p.joueurs)} dit={dit} />}
       {l.phase === "tir" && (heure < l.action ? <Deces morts={[]} cartes={[]} titre="C'était le Chasseur." dit={dit} /> : <Dit>Le Chasseur vise…</Dit>)}
       {l.phase === "relire" && <Deces morts={[]} cartes={[]} titre="Relisez votre carte." dit={dit} />}

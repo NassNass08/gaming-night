@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { distribuer, estLoup, parDefaut, proposer, total as cartesDe, type Personnage, type ReglagesLoup } from "./loup";
 import { actifs, agir as agirVraiment, avancer, echeance, etatInitial, instant, MINUIT, RETABLIR, SILENCE, total, veiller, type Action, type Soiree } from "./moteur";
 import { hasard } from "./tirage";
-import { GRACE_NUIT, PAUSE_NUIT, PHRASES, vainqueur, type Geste, type PhaseLoup, type Village } from "./village";
+import { GRACE_NUIT, PAUSE_NUIT, PHRASES, quitterVillage, repliques, vainqueur, type Geste, type PhaseLoup, type Village } from "./village";
 import { vuePour } from "./vue";
 
 const T0 = MINUIT - 5 * 3_600_000;
@@ -12,7 +12,7 @@ const V = (s: Soiree): Village => s.etat.loup!;
 
 /** Une partie où l'on choisit qui reçoit quoi : `cartes[0]` va au siège 1, l'hôte. */
 function village(cartes: string, extra: Partial<ReglagesLoup> = {}, robots: number[] = []) {
-  const noms: Record<string, Personnage> = { L: "loup", V: "villageois", Y: "voyante", S: "sorciere", C: "chasseur", N: "loup-noir", I: "idiot", P: "petite-fille" };
+  const noms: Record<string, Personnage> = { L: "loup", V: "villageois", Y: "voyante", S: "sorciere", C: "chasseur", N: "loup-noir", I: "idiot", P: "petite-fille", U: "cupidon" };
   const n = cartes.length;
   const s: Soiree = { code: "BCDF", version: 1, etat: etatInitial("g"), joueurs: Array.from({ length: n }, (_, i) => ({ siege: i + 1, nom: `J${i + 1}`, retire: false, vu: T0 })), points: [] };
   s.etat.robots = robots;
@@ -79,7 +79,7 @@ describe("distribution", () => {
     const bon = { ...parDefaut(10), voix: "hote" as const };
     const lancer = (loup: ReglagesLoup) => () => agir(s, 1, { type: "lancer", jeu: "loup", loup }, T0 + 3000);
     expect(lancer({ ...bon, reserve: { ...bon.reserve, villageois: 0 } })).toThrow("Il manque");
-    expect(lancer({ ...bon, reserve: { ...bon.reserve, cupidon: 1, villageois: bon.reserve.villageois - 1 } })).toThrow("pas encore arrivé");
+    expect(lancer({ ...bon, reserve: { ...bon.reserve, salvateur: 1, villageois: bon.reserve.villageois - 1 } })).toThrow("pas encore arrivé");
     expect(lancer({ ...bon, voix: "tv" })).toThrow("La TV ne répond pas");
     agir(s, 1, { type: "interrupteur", oui: false }, T0);
     expect(vuePour(s, 2).menu.loup).toBe(false);
@@ -120,7 +120,7 @@ describe("la nuit", () => {
     expect(avec).toEqual(durees(village(CLASSIQUE), false));
     expect(avec).toHaveLength(6);
     // Voyante et Sorcière écartées : mêmes appels, mêmes durées.
-    const s = village("VLLVVVVVVV", { mode: "mystere", reserve: { ...proposer(10, "mystere").reserve }, loups: { min: 2, max: 3 } });
+    const s = village("VLLVVVVVVV", { mode: "mystere", reserve: { ...proposer(10, "mystere").reserve, cupidon: 0 }, loups: { min: 2, max: 3 } });
     expect(V(s).reglages.reserve.voyante).toBe(1);
     Object.assign(V(s).cartes, { 1: "villageois", 2: "loup", 3: "loup", ...Object.fromEntries([4, 5, 6, 7, 8, 9, 10].map((j) => [j, "villageois"])) });
     expect(durees(s, false)).toEqual(avec);
@@ -638,5 +638,155 @@ describe("un jeu qui attend la fin du courrier", () => {
     // L'hôte peut relancer aussitôt.
     agir(s, 1, { type: "lancer", jeu: "loup", loup: { ...parDefaut(actifs(s).length), voix: "hote" } }, s.etat.debut + 60_000);
     expect(s.etat.apres === "loup" || s.etat.etape === "loup").toBe(true);
+  });
+});
+
+describe("Cupidon et les Amoureux", () => {
+  /** Cupidon lie deux sièges, et tout le monde a lu sa lettre. */
+  const lier = (s: Soiree, a: number, b: number) => {
+    jusqua(s, "appel", "cupidon");
+    const c = Number(Object.keys(V(s).cartes).find((j) => V(s).cartes[Number(j)] === "cupidon"));
+    faire(s, c, "lier", a);
+    faire(s, c, "lier", b);
+    return s;
+  };
+  /** Le reste de la nuit : une victime, puis l'annonce. */
+  const tuer = (s: Soiree, victime: number) => {
+    jusqua(s, "appel", "loup");
+    const meute = Object.keys(V(s).cartes).map(Number).filter((j) => estLoup(V(s).cartes[j]) && !V(s).morts.includes(j));
+    for (const l of meute) faire(s, l, "viser", victime);
+    faire(s, meute[0], "devorer", victime);
+    jusqua(s, "annonce");
+  };
+  const annonce = (s: Soiree) => [V(s).phase, V(s).cause, V(s).annonces];
+
+  test("il est appelé la première nuit seulement, puis tout le monde reçoit la même lettre", () => {
+    const s = village("ULLYSCVVVV");
+    const suite: string[] = [];
+    for (const nuit of [1, 2]) {
+      jusqua(s, "tombee");
+      while (V(s).phase !== "aube") { tic(s); if (V(s).phase === "appel") suite.push(`${nuit}:${V(s).appels[V(s).rang]}`); else if (V(s).phase === "amoureux") suite.push("lettre"); }
+      if (nuit === 1) voter(s, null);
+    }
+    expect(suite).toEqual(["1:cupidon", "lettre", "1:voyante", "1:loup", "1:sorciere", "2:voyante", "2:loup", "2:sorciere"]);
+  });
+  test("écarté en mode mystère, il est appelé quand même et la lettre part, vide pour tous", () => {
+    const s = village("VLLVVVVVVV", { mode: "mystere", reserve: { ...proposer(10, "mystere").reserve, cupidon: 1 }, loups: { min: 2, max: 3 } });
+    Object.assign(V(s).cartes, { 1: "villageois", 2: "loup", 3: "loup", ...Object.fromEntries([4, 5, 6, 7, 8, 9, 10].map((j) => [j, "villageois"])) });
+    jusqua(s, "appel", "cupidon");
+    expect(s.etat.fin! - s.etat.debut - V(s).action).toBe(30_000);
+    jusqua(s, "amoureux");
+    for (let j = 1; j <= 10; j++) expect(vuePour(s, j).loup!.amour).toBeNull();
+  });
+  test("seuls les deux amoureux savent, après la lettre, et rien d'autre ne les distingue", () => {
+    const s = village("ULLYSCVVVV");
+    jusqua(s, "appel", "cupidon");
+    faire(s, 1, "lier", 7);
+    expect(vuePour(s, 1).loup!.pouvoir).toMatchObject({ visee: 6, fait: false });
+    faire(s, 1, "lier", 7); // deux fois le même : ignoré
+    faire(s, 1, "lier", 8);
+    faire(s, 1, "lier", 9); // trop tard
+    expect(V(s).couple).toEqual([7, 8]);
+    expect(vuePour(s, 7).loup!.amour).toBeNull();
+    for (const phase of ["amoureux", "debat"] as const) {
+      jusqua(s, phase);
+      const vues = [1, 7, 8, 9, 2].map((j) => vuePour(s, j).loup!);
+      expect(vues.map((v) => v.amour)).toEqual([null, 7, 6, null, null]);
+      expect(vues.every((v) => !v.couple.length)).toBe(true);
+      expect(new Set(vues.map((v) => JSON.stringify(v).length)).size).toBe(1);
+      expect(vuePour(s, null).loup).toMatchObject({ amour: null, couple: [] });
+    }
+  });
+  test("lui seul lie, il peut se choisir, et un seul nom ne lie personne", () => {
+    const s = village("ULLYSCVVVV");
+    jusqua(s, "appel", "cupidon");
+    expect(() => faire(s, 2, "lier", 7)).toThrow("Ce n'est pas ton tour.");
+    faire(s, 1, "lier", 1);
+    tic(s);
+    expect(V(s).couple).toEqual([]);
+    const t = lier(village("ULLYSCVVVV"), 1, 7);
+    expect(V(t).couple).toEqual([1, 7]);
+  });
+  test("chagrin : l'autre meurt juste après, la nuit comme au vote, et la partie continue", () => {
+    const s = lier(village("ULLYSCVVVV"), 7, 8);
+    tuer(s, 7);
+    expect(annonce(s)).toEqual(["annonce", "nuit", [7]]);
+    tic(s);
+    expect(annonce(s)).toEqual(["annonce", "chagrin", [8]]);
+    tic(s);
+    expect([V(s).phase, V(s).morts]).toEqual(["debat", [7, 8]]);
+    const v = lier(village("ULLYSCVVVV"), 7, 8);
+    voter(v, 8);
+    jusqua(v, "annonce"); tic(v);
+    expect(annonce(v)).toEqual(["annonce", "chagrin", [7]]);
+    tic(v);
+    expect(V(v).phase).toBe("tombee");
+  });
+  test("Chasseur amoureux : il meurt de chagrin, puis il tire ; et le tir peut briser un cœur", () => {
+    const s = lier(village("ULLYSCVVVV"), 6, 7);
+    tuer(s, 7);
+    tic(s);
+    expect(annonce(s)).toEqual(["annonce", "chagrin", [6]]);
+    tic(s);
+    expect(V(s).phase).toBe("tir");
+    faire(s, 6, "tirer", 2); tic(s);
+    expect(annonce(s)).toEqual(["annonce", "tir", [2]]);
+    const t = lier(village("ULLYSCVVVV"), 2, 7);
+    tuer(t, 6);
+    tic(t); faire(t, 6, "tirer", 7); tic(t); tic(t);
+    expect(annonce(t)).toEqual(["annonce", "chagrin", [2]]);
+  });
+  test("Chasseur dévoré dont l'amour a du chagrin : le chagrin d'abord, le tir ensuite", () => {
+    const s = lier(village("ULLYSCVVVV"), 6, 7);
+    tuer(s, 6);
+    tic(s);
+    expect(annonce(s)).toEqual(["annonce", "chagrin", [7]]);
+    tic(s);
+    expect(V(s).phase).toBe("tir");
+  });
+  test("camps opposés : l'égalité ne fait pas gagner les loups, et ils gagnent à deux", () => {
+    const s = lier(village("ULLYSCVV"), 2, 7);
+    V(s).morts = [1, 4, 5, 6]; // restent 2 et 3 (loups), 7 et 8
+    expect(vainqueur(V(s))).toBeNull();
+    V(s).morts = [1, 3, 4, 5, 6];
+    expect(vainqueur(V(s))).toBeNull();
+    V(s).morts = [1, 3, 4, 5, 6];
+    jusqua(s, "debat");
+    voter(s, 8); jusqua(s, "fin");
+    expect(V(s).gagnant).toBe("amoureux");
+    expect(vuePour(s, 1).loup!.couple).toEqual([1, 6]);
+    expect([1, 2, 3, 7].map((j) => vuePour(s, j).loup!.victoire)).toEqual([false, true, false, true]);
+    expect(repliques(s.etat).map((r) => r.id)).toEqual(["victoire-amoureux"]);
+    tic(s);
+    expect(s.joueurs.map((j) => total(s, j.siege))).toEqual([0, 5, 0, 0, 0, 0, 5, 0]);
+  });
+  test("camps opposés, l'un meurt : ils ne gagnent avec personne ; même camp : ils gagnent avec lui", () => {
+    const s = lier(village("ULVYSCVV"), 2, 7);
+    voter(s, 2); jusqua(s, "fin");
+    expect([V(s).gagnant, vuePour(s, 7).loup!.victoire, vuePour(s, 8).loup!.victoire]).toEqual(["village", false, true]);
+    const m = lier(village("ULVYSCVV"), 7, 8);
+    voter(m, 2); jusqua(m, "fin");
+    expect([V(m).gagnant, vuePour(m, 7).loup!.victoire]).toEqual(["village", true]);
+  });
+  test("un amoureux mordu change de camp : le couple devient opposé", () => {
+    const s = lier(village("ULNYSCVVVVVV"), 7, 8);
+    V(s).cartes[8] = "loup";
+    V(s).morts = [1, 2, 3, 4, 5, 6, 9, 10, 11, 12];
+    expect(vainqueur(V(s))).toBe("amoureux");
+  });
+  test("un amoureux quitte la soirée en plein débat : le chagrin est annoncé, puis on débat", () => {
+    const s = lier(village("ULNYSCVVVVVV"), 7, 8);
+    jusqua(s, "debat");
+    quitterVillage(s, 7, s.etat.debut + 1000);
+    expect(annonce(s)).toEqual(["annonce", "chagrin", [8]]);
+    tic(s);
+    expect([V(s).phase, V(s).morts]).toEqual(["debat", [7, 8]]);
+    expect(() => { const n = lier(village("ULLYSCVVVV"), 7, 8); jusqua(n, "amoureux"); quitterVillage(n, 7, n.etat.debut); }).toThrow("Attends le lever du jour.");
+  });
+  test("Cupidon simulé lie deux personnes tout seul", () => {
+    const s = village("ULLYSCVVVV");
+    s.etat.robots = [1];
+    jusqua(s, "amoureux");
+    expect(new Set(V(s).couple).size).toBe(2);
   });
 });

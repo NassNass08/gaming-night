@@ -10,7 +10,7 @@ import { reste, tientLeGuichet, useMoi, usePartie } from "@/lib/partie";
 import type { Geste, VueLoup } from "@/lib/village";
 import { useVrai } from "@/ecrans/Guichet";
 import { Carte } from "./Carte";
-import { Debat, Endormi, FermeLesYeux, Jour, MaCarte, Meute, Mordre, Murmure, Page, PotionsVides, Relire, Sorciere, VillageCtx, Viser, Vision } from "./ecrans";
+import { Billet, Debat, Endormi, FermeLesYeux, Jour, MaCarte, Meute, Mordre, Murmure, Page, PotionsVides, Relire, Sorciere, VillageCtx, Viser, Vision } from "./ecrans";
 
 const pluriel = (qui: Personnage, n: number) => (n > 1 ? `${n} ${{ loup: "Loups-Garous", villageois: "Villageois", "loup-noir": "Loups Noirs" }[qui as string] ?? `${PERSONNAGES[qui].nom}s`}` : PERSONNAGES[qui].nom);
 export const enumerer = (cartes: Personnage[]) => TOUS.filter((p) => cartes.includes(p)).map((p) => pluriel(p, cartes.filter((c) => c === p).length)).join(", ");
@@ -25,12 +25,13 @@ const point = (phrase: string) => phrase.replace(/\.*$/, ".");
 export const annonceDe = (l: VueLoup, joueurs: string[]) => {
   const noms = l.annonces.map((j) => joueurs[j]);
   if (l.cause === "vote") return point(`Le village a éliminé ${noms[0]}`);
+  if (l.cause === "chagrin") return `${noms[0]} meurt de chagrin.`;
   if (l.cause === "idiot") return `${noms[0]}, Idiot du village, reste parmi vous.`;
   if (l.cause === "tir") return noms.length ? point(`Le Chasseur emporte ${noms[0]}`) : "Le Chasseur a baissé son arme.";
   return noms.length ? `${et(noms)} ${noms.length > 1 ? "manquent" : "manque"} à l'appel.` : "Personne n'est mort cette nuit.";
 };
 export const verdictDe = (l: VueLoup, joueurs: string[]) => (l.egalite ? "Égalité. Personne n'est éliminé." : l.elu === null ? "Le village n'a choisi personne." : point(`Le village a choisi ${joueurs[l.elu]}`));
-export const CAMPS = { village: "Le Village a gagné.", loups: "Les Loups ont gagné.", personne: "Personne n'a gagné." };
+export const CAMPS = { village: "Le Village a gagné.", loups: "Les Loups ont gagné.", amoureux: "Les Amoureux ont gagné.", personne: "Personne n'a gagné." };
 
 /** L'hôte joue les yeux fermés : un appui d'une seconde, n'importe où sur l'écran noir, met en pause. Rien ne le montre aux autres. */
 function AppuiPause({ children }: { children: React.ReactNode }) {
@@ -56,7 +57,7 @@ export function LoupVrai() {
   const p = usePartie();
   const l = useVrai().vue.loup!;
   const vivants = p.joueurs.flatMap((_, j) => (l.dansLeJeu[j] ? [l.vivants[j]] : []));
-  return <VillageCtx.Provider value={{ nuit: l.nuit, vivants }}><Moment /></VillageCtx.Provider>;
+  return <VillageCtx.Provider value={{ nuit: l.nuit, vivants, amour: l.amour === null ? undefined : p.joueurs[l.amour] }}><Moment /></VillageCtx.Provider>;
 }
 
 function Moment() {
@@ -82,6 +83,8 @@ function Moment() {
     case "tombee": return <AppuiPause><Murmure>Pose ton téléphone. Ferme les yeux.</Murmure></AppuiPause>;
     case "repos": return <AppuiPause><Endormi /></AppuiPause>;
     case "appel": return parle || !l.pouvoir.aMoi ? <AppuiPause><Endormi /></AppuiPause> : <Pouvoir faire={(g, j) => faire(g, j === null ? null : siege(j))} noms={noms} s={s} />;
+    // Tout le monde ouvre la même lettre ; elle disparaît quand la voix demande de refermer les yeux.
+    case "amoureux": return l.maCarte && v.maintenant() < v.vue.debut + l.dits[1].a ? <Billet amour={l.amour === null ? null : p.joueurs[l.amour]} /> : <AppuiPause><Endormi /></AppuiPause>;
     case "aube": return <Jour leve titre="Ouvre les yeux." />;
     case "annonce":
       return (
@@ -143,6 +146,11 @@ function Pouvoir({ faire, noms, s }: { faire: (g: Geste, j: number | null) => vo
   // Mon doigt d'abord : l'écran n'attend pas le serveur pour marquer le nom touché.
   const [touche, setTouche] = useState<{ j: number; avant: number | null } | null>(null);
   const fini = <AppuiPause><FermeLesYeux /></AppuiPause>;
+  if (l.appel === "cupidon") {
+    if (fait) return fini;
+    const un = visee === null ? null : p.joueurs[visee];
+    return <Viser key={visee} titre={un ? `Qui aimera ${un}\u00a0?` : "Qui va tomber amoureux\u00a0?"} aide={un ? undefined : "Choisis deux personnes, toi compris si tu veux."} noms={noms((j) => j === visee)} s={s} sceau={(n) => (un ? `Lier à ${n.nom}` : `Choisir ${n.nom}`)} onScelle={(j) => faire("lier", j)} />;
+  }
   if (l.appel === "voyante") {
     if (ferme) return fini;
     return vu ? <Vision nom={p.joueurs[vu.j]} qui={vu.qui} onVu={() => setFerme(true)} /> : <Viser titre="Quelle carte veux-tu voir ?" noms={noms((j) => j === moi)} s={s} sceau={(n) => `Regarder ${n.nom}`} onScelle={(j) => faire("regarder", j)} />;
@@ -183,6 +191,7 @@ function Fin() {
           </li>
         ))}
       </Liste>
+      {l.couple.length > 0 && <p className="shrink-0 pt-[6px] text-[15px] leading-[1.25] text-brume">Les amoureux : {et(l.couple.map((j) => p.joueurs[j]))}.</p>}
       {l.ecartees.length > 0 && <p className="shrink-0 pt-[6px] text-[15px] leading-[1.25] text-brume">Cartes écartées : {enumerer(l.ecartees)}.</p>}
     </Jour>
   );

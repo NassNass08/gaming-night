@@ -19,6 +19,30 @@
   "texte": "Le vent se lève. On souffle les bougies. Posez vos téléphones. Fermez les yeux. Bonne nuit. À ceux qui en reviendront.",
   "ms": 9300
  },
+ "cupidon": {
+  "texte": "Un battement d'ailes, au-dessus des toits. Cupidon se réveille.",
+  "ms": 4966
+ },
+ "cupidon-dort": {
+  "texte": "La flèche est partie. Cupidon se rendort.",
+  "ms": 4384
+ },
+ "amoureux": {
+  "texte": "Tout le monde ouvre les yeux, et regarde son téléphone. En secret. Une lettre vous attend.",
+  "ms": 6219
+ },
+ "amoureux-dort": {
+  "texte": "Refermez la lettre. Refermez les yeux. Et ne rougissez pas.",
+  "ms": 4347
+ },
+ "chagrin": {
+  "texte": "Un cœur s'est arrêté. L'autre n'a pas voulu continuer seul.",
+  "ms": 4888
+ },
+ "victoire-amoureux": {
+  "texte": "Il ne reste plus qu'eux deux. Contre les loups. Contre le village. Les Amoureux ont gagné !",
+  "ms": 6788
+ },
  "voyante-1": {
   "texte": "Là-bas, derrière un rideau, une lueur. La Voyante se réveille.",
   "ms": 5537

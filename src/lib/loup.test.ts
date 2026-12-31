@@ -30,5 +30,5 @@ test("un réglage impossible est refusé avec sa raison", () => {
   expect(blocage(13, "mystere", m, { min: 0, max: 4 })).toBe("Le minimum est d'un loup.");
   expect(blocage(13, "mystere", m, { min: 4, max: 3 })).toBe("Le minimum dépasse le maximum.");
   expect(blocage(13, "mystere", m, { min: 5, max: 6 })).toBe("La réserve n'a que 4 loups.");
-  expect(blocage(13, "mystere", { ...m, loup: 7, villageois: 2 }, f)).toBe("Il sortirait au moins 7 loups.");
+  expect(blocage(13, "mystere", { ...m, cupidon: 0, loup: 7, villageois: 2 }, f)).toBe("Il sortirait au moins 7 loups.");
 });

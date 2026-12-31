@@ -23,7 +23,7 @@ export const estLoup = (p: Personnage) => PERSONNAGES[p].camp === "Loups";
 export const loupsDe = (r: Reserve) => r.loup + (r["loup-noir"] ?? 0);
 export const TOUS = Object.keys(PERSONNAGES) as Personnage[];
 /** Les personnages terminés : les autres n'apparaissent pas dans la grille, un Villageois les remplace. */
-export const PRETS: Personnage[] = ["loup", "villageois", "voyante", "sorciere", "chasseur", "petite-fille", "loup-noir", "idiot"];
+export const PRETS: Personnage[] = ["loup", "villageois", "voyante", "sorciere", "chasseur", "cupidon", "petite-fille", "loup-noir", "idiot"];
 
 export const JOUEURS_MIN = 8;
 /** `voix` : qui parle, la TV ou le téléphone de l'hôte. Les durées sont en secondes. */
@@ -31,6 +31,8 @@ export type ReglagesLoup = { mode: Mode; reserve: Reserve; loups: Fourchette; de
 export const LOUPS_EN_PLUS = 15;
 /** Le Loup Noir décide après la meute. La réserve est publique : ce délai ne trahit rien. */
 export const NOIR_EN_PLUS = 10;
+/** Cupidon scelle deux noms, pas un. */
+export const CUPIDON_EN_PLUS = 10;
 export const parDefaut = (joueurs: number): ReglagesLoup => ({ mode: "exact", ...proposer(joueurs, "exact"), debat: 240, nuit: 20, reveler: true, voix: "tv" });
 
 export const MYSTERE_EN_PLUS = 3;

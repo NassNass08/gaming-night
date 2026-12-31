@@ -58,7 +58,7 @@ export const ActionRecue = z.object({
     z.object({ type: z.literal("lancer"), partie, jeu: z.enum(["pov", "finale", "loup", "regle", "anonymes"]), reglages: reglages.optional(), loup: loup.optional(), regle: regle.optional() }),
     z.object({ type: z.literal("regle"), partie, n: z.number().int().min(0).max(9999), geste: z.enum(["ecrire", "entrer", "tenter", "renoncer", "trouve", "rate", "annuler", "reveler"]), texte: z.string().max(1000).optional() }),
     z.object({ type: z.literal("anonymes"), partie, n: z.number().int().min(0).max(9999), geste: z.enum(["sujets", "envoyer", "retirer", "voter", "suivante", "passer", "prolonger"]), cible: z.number().int().min(0).max(9999).optional(), sujet: z.number().int().min(0).max(99).optional(), texte: z.string().max(LONGUEUR * 5).optional() }),
-    z.object({ type: z.literal("loup"), partie, n: z.number().int().min(0).max(9999), cible: siege.nullable(), geste: z.enum(["pret", "regarder", "viser", "devorer", "infecter", "sauver", "empoisonner", "tirer", "commencer", "prolonger", "voter", "designer", "egalite", "corriger", "voix", "repeter"]) }),
+    z.object({ type: z.literal("loup"), partie, n: z.number().int().min(0).max(9999), cible: siege.nullable(), geste: z.enum(["pret", "regarder", "viser", "devorer", "infecter", "sauver", "empoisonner", "tirer", "lier", "commencer", "prolonger", "voter", "designer", "egalite", "corriger", "voix", "repeter"]) }),
     z.object({ type: z.literal("essai"), ou: z.enum(["tv", "hote"]) }),
     z.object({ type: z.literal("simules"), combien: z.number().int().min(0).max(15) }),
     z.object({ type: z.literal("interrupteur"), oui: z.boolean(), jeu: z.enum(["anonymes"]).optional() }),
