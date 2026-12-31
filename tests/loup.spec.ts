@@ -245,7 +245,8 @@ test("trois téléphones, des joueurs simulés, et la TV qui s'éteint", async (
   await hote.page.getByRole("button", { name: "Prendre la voix et repartir" }).click();
   await parle;
   await expect(joueurs[1].page.getByRole("heading", { name: "Pause." })).toBeHidden();
-  await phase(joueurs, "debat", undefined, 180_000);
+  // Cupidon et sa lettre rallongent la première nuit d'environ une minute.
+  await phase(joueurs, "debat", undefined, 270_000);
 
   // Un joueur part en plein jour : sa carte est montrée. Puis on annule tout, et on ferme le village.
   await joueurs[2].page.getByRole("button", { name: "Ouvrir ton menu" }).click();
