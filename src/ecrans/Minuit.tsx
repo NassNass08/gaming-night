@@ -57,13 +57,14 @@ export function Cadran({ s }: { s: number }) {
 /** Sur la TV, le chiffre suffit : il se lit du fond de la pièce. */
 export function Decompte({ tv = false }: { tv?: boolean }) {
   const s = reste(usePartie()) ?? 0;
-  const chiffre = <span key={s} className={`chiffres clac block ${tv ? "text-[13em]" : "text-[min(6.6em,17cqh)]"}`} role="timer">{s}</span>;
-  if (tv) return <section className="flex h-full flex-col items-center justify-center gap-[0.6em] text-center"><h1 className="titre text-[1.8em]">2026 s&apos;en va dans</h1>{chiffre}</section>;
+  const mot = s > 10 ? "Levez les yeux. Ça vient." : "Tous ensemble !";
+  const chiffre = <span key={s} className={`chiffres clac block ${tv ? "text-[11em]" : "text-[min(6.6em,17cqh)]"}`} role="timer">{s}</span>;
+  if (tv) return <section className="flex h-full flex-col items-center justify-center gap-[0.6em] text-center"><p className="text-[1.6em] font-semibold">2026 s&apos;en va dans</p>{chiffre}<h1 className="titre text-[1.8em]">{mot}</h1></section>;
   return (
     <section className="flex h-full flex-col items-center justify-center gap-[min(1.4em,3cqh)] px-[24px] text-center">
       <Cadran s={s} />
       {chiffre}
-      <h1 className="titre text-[1.5em]">{s > 10 ? "Lève les yeux, ça vient" : "Tous ensemble !"}</h1>
+      <h1 className="titre text-[1.5em]">{mot}</h1>
     </section>
   );
 }
