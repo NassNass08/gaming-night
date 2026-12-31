@@ -435,7 +435,7 @@ export function CarteTv({ qui }: { qui: Personnage }) {
 /** `sieges` : la position de chacun autour de la table. */
 export function DebatTv({ joueurs, sieges = joueurs.map((_, j) => j), vivants, s, dit = "Qui ment ?" }: { joueurs: string[]; sieges?: number[]; vivants: boolean[]; s: number; dit?: string }) {
   return (
-    <SceneTv jour vivants={vivants} haut={<div className="flex items-start justify-between gap-[1em]"><Dit>{dit}</Dit><span className={`chiffres shrink-0 text-[7.1em] ${s <= 5 ? "bat" : ""}`} role="timer">{s <= 5 ? s : minutes(s)}</span></div>}>
+    <SceneTv jour vivants={vivants} haut={<div className="flex items-start justify-between gap-[1em]"><div className="min-w-0 [&_h1]:text-[2em]"><Dit>{dit}</Dit></div><span className={`chiffres shrink-0 text-[7.1em] ${s <= 5 ? "bat" : ""}`} role="timer">{s <= 5 ? s : minutes(s)}</span></div>}>
       <ul className="grid w-full grid-cols-8 gap-y-[0.5em]">
         {joueurs.map((n, j) => <li key={n} aria-label={vivants[j] ? n : `${n}, mort`} className={`flex min-w-0 flex-col items-center gap-[0.15em] ${vivants[j] ? "" : "eteint"}`}><Pastille j={sieges[j]} taille={1.9} /><span className="w-full truncate px-[4px] text-center leading-[1.2] font-semibold">{n}</span></li>)}
       </ul>

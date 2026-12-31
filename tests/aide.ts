@@ -5,13 +5,15 @@ export const NOMS = ["Camille", "Karim", "Inès", "Hugo", "Sarah", "Tom", "Léa 
 
 export type Joueur = { nom: string; page: Page; contexte: BrowserContext; vue: Vue; fuites: string[] };
 
+export const redemander = (page: Page, url: string) => void (/\/api\/(etat|tv)/.test(url) && page.evaluate((u) => fetch(u).then(() => {}), url.replace(/v=\d+/, "v=0")).catch(() => {}));
 /** Écoute tout ce que le réseau apporte à une page et vérifie qu'aucun choix ne sort avant l'heure. */
 export function ecouter(page: Page, j: Pick<Joueur, "fuites"> & Partial<Joueur>) {
   // Ce qu'on savait de chacun au début de chaque partie : seules les manches finies depuis peuvent s'y ajouter.
   const avant = new Map<number, number>();
   page.on("response", async (r) => {
     if (!r.url().includes("/api/")) return;
-    const corps = await r.json().catch(() => null);
+    // WebKit perd parfois le corps d'une réponse : l'oreille la redemande, sinon elle croirait le téléphone en retard.
+    const corps = await r.json().catch(() => { if (r.ok()) redemander(page, r.url()); return null; });
     const v: Vue | undefined = corps?.vue;
     if (!v) return;
     if (!j.vue || v.v >= j.vue.v || v.code !== j.vue.code) j.vue = v;
@@ -61,4 +63,4 @@ export async function sceller(page: Page, nom: string) {
   await page.keyboard.up("Enter");
 }
 const t0 = Date.now();
-export const etape = (js: Joueur[], e: string) => (console.log(`${((Date.now() - t0) / 1000).toFixed(1)} s : ${e}`), expect.poll(() => js.every((j) => j.vue.etape === e), { timeout: 20_000, message: `tout le monde en « ${e} »` }).toBe(true));
+export const etape = (js: Joueur[], e: string) => (console.log(`${((Date.now() - t0) / 1000).toFixed(1)} s : ${e}`), expect.poll(() => js.filter((j) => j.vue.etape !== e).map((j) => `${j.nom} : ${j.vue.etape}`), { timeout: 20_000, message: `tout le monde en « ${e} »` }).toEqual([]));
