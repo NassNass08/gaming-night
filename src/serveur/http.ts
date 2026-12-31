@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
 import { z } from "zod";
+import { ENQUETEURS_MAX, MINUTES } from "@/lib/enquete";
 import { nettoyer } from "@/lib/noms";
 import { Refus } from "@/lib/moteur";
 
@@ -31,6 +32,7 @@ const loup = z.object({
   reveler: z.boolean(),
   voix: z.enum(["tv", "hote"]),
 });
+const regle = z.object({ minutes: z.number().int().min(MINUTES.min).max(MINUTES.max), enqueteurs: z.array(siege).min(1).max(ENQUETEURS_MAX) });
 const ab = z.enum(["A", "B"]);
 const code = z.string().trim().toUpperCase().regex(/^[A-Z]{4}$/, "Le code fait 4 lettres.");
 const nom = z.string().max(80).transform(nettoyer).pipe(z.string().min(1, "Écris ton prénom pour entrer.").max(36, "Ce nom est trop long."));
@@ -52,7 +54,8 @@ export const ActionRecue = z.object({
     z.object({ type: z.literal("accuser"), siege }),
     z.object({ type: z.literal("lieu"), lieu: z.enum(["salon", "canape", "table", "cuisine", "couloir", "etage"]), ouvert: z.boolean() }),
     z.object({ type: z.literal("voter"), valeur: ab }),
-    z.object({ type: z.literal("lancer"), partie, jeu: z.enum(["pov", "finale", "loup"]), reglages: reglages.optional(), loup: loup.optional() }),
+    z.object({ type: z.literal("lancer"), partie, jeu: z.enum(["pov", "finale", "loup", "regle"]), reglages: reglages.optional(), loup: loup.optional(), regle: regle.optional() }),
+    z.object({ type: z.literal("regle"), partie, n: z.number().int().min(0).max(9999), geste: z.enum(["ecrire", "entrer", "tenter", "renoncer", "trouve", "rate", "annuler", "reveler"]), texte: z.string().max(1000).optional() }),
     z.object({ type: z.literal("loup"), partie, n: z.number().int().min(0).max(9999), cible: siege.nullable(), geste: z.enum(["pret", "regarder", "viser", "devorer", "infecter", "sauver", "empoisonner", "tirer", "commencer", "prolonger", "voter", "designer", "egalite", "corriger", "voix", "repeter"]) }),
     z.object({ type: z.literal("essai"), ou: z.enum(["tv", "hote"]) }),
     z.object({ type: z.literal("simules"), combien: z.number().int().min(0).max(15) }),

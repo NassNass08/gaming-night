@@ -2,7 +2,7 @@
 
 export type Main = "partage" | "vol";
 export type Pari = "partage" | "un-vol" | "deux-vols";
-export type Role = "enqueteur" | "suspect" | "arbitre";
+export type Role = "enqueteur" | "suspect";
 export type Classe = { index: number; nom: string; points: number; place: number };
 
 /** Classement avec places partagées : 1, 1, 3… */
@@ -38,12 +38,8 @@ export function ordreRevelation(paires: [number, number][], main: (j: number) =>
   return [...paires].sort((p, q) => note(p) - note(q));
 }
 
-/** Nombre d'enquêteurs de la première manche, pour 10 à 15 joueurs. */
-export const nbEnqueteurs = (joueurs: number) => Math.ceil(joueurs / 4);
+/** Nombre d'enquêteurs proposé : un quart de la table, 4 au plus. */
+export const nbEnqueteurs = (joueurs: number) => Math.min(4, Math.ceil(joueurs / 4));
 
-/** Points d'une manche de Trouve la règle. `essai` : numéro de l'essai gagnant, ou null. */
-export function pointsRegle(role: Role, essai: number | null, fautesTotal: number, mesFautes: number) {
-  if (role === "arbitre") return 2;
-  if (role === "enqueteur") return (essai ? 6 - essai : 0) + Math.min(2, fautesTotal);
-  return (essai ? 0 : 2) + (mesFautes === 0 ? 1 : 0);
-}
+/** Points de Trouve la règle. `essai` : numéro de l'essai gagnant, ou null. */
+export const pointsRegle = (role: Role, essai: number | null) => (role === "enqueteur" ? (essai ? 6 - essai : 0) : essai ? 0 : 2);

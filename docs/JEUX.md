@@ -30,57 +30,7 @@ Ordre conseillé : Trouve la règle pour se dégeler, Partage ou Vol pour finir.
 
 ## 2. Trouve la règle
 
-**En une phrase.** Une équipe sort, les autres reçoivent une règle secrète à appliquer en répondant, et l'équipe doit la deviner en 3 essais.
-
-### Répartition
-
-4 manches. Les joueurs forment 4 équipes : **chacun enquête une fois et une seule**.
-
-| Joueurs | 10 | 11 | 12 | 13 | 14 | 15 |
-|---|---|---|---|---|---|---|
-| Enquêteurs par manche | 3, 3, 2, 2 | 3, 3, 3, 2 | 3, 3, 3, 3 | 4, 3, 3, 3 | 4, 4, 3, 3 | 4, 4, 4, 3 |
-| Suspects | 6 à 7 | 7 à 8 | 8 | 8 à 9 | 9 à 10 | 10 à 11 |
-
-À chaque manche, un **arbitre** est tiré au sort hors de l'équipe qui enquête. Il connaît la règle, ne répond pas aux questions, signale les fautes et valide les essais. Jamais deux fois la même personne.
-
-### Déroulé d'une manche (environ 6 min)
-
-| Phase | Durée | Enquêteurs | Suspects | Arbitre | TV |
-|---|---|---|---|---|---|
-| 1. Départ | 15 s | « Sortez de la pièce » | « Attendez qu'ils soient sortis » | Son rôle | Noms de l'équipe |
-| 2. Secret | 45 s | « Ne revenez pas encore », chrono | La règle, un exemple, « Autre règle » (une fois, à la majorité) | La règle et la réponse attendue | « Chut » |
-| 3. Tour d'horizon | 12 s par suspect | Nom du suspect à interroger, 3 idées de questions | Rappel de la règle en appui long, « C'est à toi » | Bouton « Faute » | Suspect en cours |
-| 4. Interrogatoire libre | 2 min | Chrono, essais restants, « On tente » | Rappel de la règle | « Faute » | Chrono et essais |
-| 5. Essai | pause du chrono | Annoncent leur réponse à voix haute | Restent impassibles | « C'est ça » ou « Non » | Suspense |
-| 6. Révélation | 20 s | Règle, points | Règle, points | Points | Règle en grand |
-
-« On tente » est possible dès la phase 3. Après le deuxième échec, l'app donne la famille de la règle en indice. La manche s'arrête quand la règle est trouvée, au troisième échec ou à la fin du chrono.
-
-### Familles de règles
-
-Dans une même partie, une manche par famille, dans un ordre aléatoire et à difficulté égale.
-
-- **Parole :** placer une couleur dans sa réponse. Commencer par la dernière lettre du prénom de celui qui demande. Ne jamais dire « je ».
-- **Geste :** se toucher le visage avant de répondre. Regarder quelqu'un d'autre que l'enquêteur. Croiser quelque chose.
-- **Logique :** répondre à la question précédente. Mentir si la question contient un prénom. Toujours donner un chiffre.
-- **Relation :** répondre comme si on était son voisin de gauche. Citer toujours la même personne absente de l'équipe. Attendre que quelqu'un tousse pour répondre.
-
-Chaque règle est stockée avec : famille, difficulté (1 à 3), consigne, exemple de question et de réponse, formulations acceptées, contrainte (assis en cercle, par exemple). **Contenu :** 40 règles, jamais deux fois la même dans la soirée.
-
-### Points
-
-- Enquêteurs, chacun : +5 au premier essai, +4 au deuxième, +3 au troisième.
-- Chaque faute signalée par l'arbitre : +1 par enquêteur, 2 maximum par manche.
-- Suspects, chacun : +2 si la règle n'est pas trouvée, +1 s'il n'a commis aucune faute.
-- Arbitre : +2.
-
-### Cas limites
-
-- Arbitre déconnecté : un suspect est tiré au sort pour le remplacer.
-- Suspect absent : son tour est sauté.
-- Un enquêteur a vu la règle : « Annuler la manche » redonne une autre règle, une seule fois.
-
----
+Les règles de ce jeu sont dans `docs/TROUVE-LA-REGLE.md`, qui fait foi.
 
 ## 3. Les Tricheurs
 

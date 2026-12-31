@@ -24,13 +24,10 @@ test("la trahison est révélée en dernier", () => {
   const mains = ["vol", "partage", "vol", "vol", "partage", "partage"] as const;
   assert.deepEqual(ordreRevelation([[0, 1], [2, 3], [4, 5]], (j) => mains[j]), [[4, 5], [2, 3], [0, 1]]);
 });
-test("répartition et points de Trouve la règle", () => {
-  assert.deepEqual([10, 11, 12, 13, 14, 15].map(nbEnqueteurs), [3, 3, 3, 4, 4, 4]);
-  assert.equal(pointsRegle("enqueteur", 1, 5, 0), 7);
-  assert.equal(pointsRegle("enqueteur", null, 0, 0), 0);
-  assert.equal(pointsRegle("suspect", null, 1, 0), 3);
-  assert.equal(pointsRegle("suspect", 2, 1, 1), 0);
-  assert.equal(pointsRegle("arbitre", 3, 0, 0), 2);
+test("points de Trouve la règle", () => {
+  assert.deepEqual([3, 4, 5, 10, 13, 16].map(nbEnqueteurs), [1, 1, 2, 3, 4, 4]);
+  assert.deepEqual([1, 2, 3, null].map((e) => pointsRegle("enqueteur", e)), [5, 4, 3, 0]);
+  assert.deepEqual([1, 2, 3, null].map((e) => pointsRegle("suspect", e)), [0, 0, 0, 2]);
 });
 
 test("ma place : retard, avance, égalités", () => {

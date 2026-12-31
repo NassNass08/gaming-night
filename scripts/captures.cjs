@@ -53,33 +53,29 @@ async function parcours(navigateur, l, h, pire) {
   };
   for (const id of phases) {
     await page.selectOption("select", id);
-    const roles = id.startsWith("tr-") ? ["Enquêteur", "Suspect", "Arbitre"] : [null];
-    for (const r of roles) {
-      if (r) await page.click(`text="${r}"`);
-      await page.waitForTimeout(id.endsWith("-revel") && !r ? 3600 : id === "salon" ? 13000 : id === "pod-podium" ? 4200 : id === "tr-revel" ? 2000 : id === "pod-bonus" ? 1600 : 700);
-      await voir(id, r ? `-${r}` : "");
-      const lettre = page.getByLabel("Lire la lettre");
-      if (await lettre.count()) {
-        const b = await lettre.first().boundingBox();
-        await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-        await page.mouse.down();
-        await page.waitForTimeout(350);
-        await voir(id, `${r ? `-${r}` : ""}-lue`);
-        await page.mouse.up();
-      }
-      if (/choix$|vote$|lettre$/.test(id)) {
-        const b = await page.locator(".cachet").first().boundingBox();
-        await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-        await page.mouse.down();
-        await page.waitForTimeout(850);
-        await voir(id, "-sceau");
-        await page.mouse.up();
-        await page.waitForTimeout(700);
-        await voir(id, "-attente");
-      }
+    await page.waitForTimeout(id.endsWith("-revel") ? 3600 : id === "salon" ? 13000 : id === "pod-podium" ? 4200 : id === "pod-bonus" ? 1600 : 700);
+    await voir(id);
+    const lettre = page.getByLabel("Lire la lettre");
+    if (await lettre.count()) {
+      const b = await lettre.first().boundingBox();
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+      await page.mouse.down();
+      await page.waitForTimeout(350);
+      await voir(id, "-lue");
+      await page.mouse.up();
+    }
+    if (/choix$|vote$|lettre$/.test(id)) {
+      const b = await page.locator(".cachet").first().boundingBox();
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+      await page.mouse.down();
+      await page.waitForTimeout(850);
+      await voir(id, "-sceau");
+      await page.mouse.up();
+      await page.waitForTimeout(700);
+      await voir(id, "-attente");
     }
   }
-  for (const id of ["libre", "env-arrivee", "tr-tour", "pv-nego"]) {
+  for (const id of ["libre", "env-arrivee", "pv-nego"]) {
     await page.selectOption("select", id);
     await page.waitForTimeout(400);
     await page.click('[aria-label="Lire les règles"]');
