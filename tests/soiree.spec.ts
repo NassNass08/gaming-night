@@ -207,7 +207,8 @@ test("une enveloppe, puis minuit en plein jeu et sans réseau", async ({ browser
   await Promise.all(joueurs.map((j) => sceller(j.page, "B")));
   await expect.poll(() => joueurs.every((j) => j.vue.annonce)).toBeTruthy();
   await expect(ecran.getByText(hote.vue.annonce!.textes[0].titre)).toBeVisible();
-  await expect.poll(() => joueurs.every((j) => !j.vue.annonce), { timeout: 20_000 }).toBeTruthy();
+  // Sept secondes par phrase, et une vague en compte jusqu'à cinq.
+  await expect.poll(() => joueurs.every((j) => !j.vue.annonce), { timeout: 10_000 + 7000 * hote.vue.annonce!.textes.length }).toBeTruthy();
 
   // ---------- Minuit pendant un jeu ----------
   await lancer(hote, "Lancer Partage ou Vol");
