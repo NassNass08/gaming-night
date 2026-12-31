@@ -66,6 +66,26 @@ export const REGLEMENT: Chapitre[] = [
     conseil: "Suspect, aie l'air normal. C'est de loin le plus difficile.",
   },
   {
+    motif: "anonymes",
+    nom: "Les Lettres anonymes",
+    accroche: "Tout le monde avoue quelque chose. Personne ne signe. Et toute la table te regarde.",
+    etapes: [
+      "Choisis un sujet et écris ta lettre : 200 signes, 4 minutes, zéro excuse. À moins de 8 joueurs, vous en écrivez deux chacun.",
+      "La poste ouvre les lettres une par une, dans le désordre. On lit, on rit, on dévisage.",
+      "Vote pour celui qui a écrit ça. Tu as 30 secondes. L'auteur vote aussi, l'air de rien.",
+      "Les soupçons s'affichent d'abord, puis la lettre se signe toute seule. Trop tard pour nier.",
+    ],
+    points: [["Tu démasques l'auteur", "+2"], ["Ta lettre trompe quelqu'un", "+1 par personne, 4 au plus"], ["À deux lettres par joueur", "tout est divisé par deux"]],
+    bon: [
+      "Parle de toi, pas des autres. N'écris que ce que tu acceptes de raconter ce soir.",
+      "Un remords ? Le bouton « ⋯ » permet de retirer ta lettre tant qu'elle est fermée. Elle disparaît, et personne n'en saura rien.",
+      "Tu n'as pas fini à temps ? Rien ne part sans toi. Tu votes quand même, et on peut te soupçonner quand même.",
+      "L'hôte peut passer une lettre gênante. Son auteur reste un mystère.",
+      "À la fin, toutes les lettres sont effacées pour de bon. Pas les souvenirs.",
+    ],
+    conseil: "Si tout le monde te regarde, regarde quelqu'un d'autre. Fort.",
+  },
+  {
     motif: "loup",
     nom: "Loup-Garou",
     accroche: "Le village dort. Pas tout le monde. Au matin, il manque quelqu'un, et chacun jure que ce n'est pas lui.",

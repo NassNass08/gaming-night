@@ -357,7 +357,7 @@ describe("Les Lettres anonymes", () => {
     tomber(s);
     expect(q(s).phase).toBe("vote");
     const fin = s.etat.fin!;
-    for (let i = 0; i < 5 && s.etat.minuit.etat !== "passe"; i++) tomber(s);
+    for (let i = 0; i < 5 && (s.etat.minuit.etat as string) !== "passe"; i++) tomber(s);
     expect(s.etat.minuit.etat).toBe("passe");
     expect(q(s).phase).toBe("vote");
     expect(s.etat.fin).toBeGreaterThan(fin);

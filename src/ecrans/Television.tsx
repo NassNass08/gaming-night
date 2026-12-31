@@ -8,6 +8,7 @@ import { Pastille } from "@/components/Pastille";
 import { PileDeJetons } from "@/components/PileDeJetons";
 import { Sceau } from "@/components/Sceau";
 import { Jeton } from "@/components/Jeton";
+import { LettreRevelee } from "@/components/Lettre";
 import { Verre } from "@/components/Verre";
 import { Attente, Centre, minutes, Rang } from "@/components/ui";
 import { cagnotte, classement, duelEnCours, enPause, paires, pointsFinaux, reste, usePartie } from "@/lib/partie";
@@ -22,6 +23,7 @@ import { calendrier, Marches, momentEnCours, Souvenir } from "./Podium";
 import { Duo } from "./PartageOuVol";
 import { DuelSynchrone } from "./Revelation";
 import { annonce, annonceEnCours, arrivee, ObjetAnnonce, presents } from "./Soiree";
+import { Aveu, decompte, lettresRecues, Soupcon } from "./LettresAnonymes";
 import { Equipe, finDeLEnquete, Sceaux, Temps } from "./TrouveLaRegle";
 
 /** Le titre à gauche, le chrono cerclé à droite. Marges de 5 %. */
@@ -185,6 +187,42 @@ function EnqueteTv() {
   );
 }
 
+/** Une lettre à lire à trois mètres. */
+function AnonymesTv() {
+  const p = usePartie();
+  const q = p.vrai?.vue.anonymes;
+  if (!q) return null;
+  if (q.phase === "ecriture" || q.phase === "manque")
+    return <Cadre sansChrono={q.phase === "manque"}><Scene objet={<Enveloppe taille="17em" className="-rotate-3" />}><Titre>{q.phase === "manque" ? <>Le sac est<br />presque vide</> : <>Avoue tout,<br />sans signer</>}</Titre><p className="titre text-[1.7em]" role="status">{lettresRecues(q.recues)}</p>{q.phase === "manque" && <Aide>L&apos;hôte décide de la suite.</Aide>}</Scene></Cadre>;
+  if (!q.lettre) return null;
+  if (q.phase === "lecture")
+    return <Cadre sansChrono><div className="mx-auto flex h-full w-[38em] flex-col"><LettreRevelee pli="6.4em"><div className="px-[1em]"><Aveu lettre={q.lettre} base={2.1} /></div></LettreRevelee></div></Cadre>;
+  if (q.phase === "vote")
+    return (
+      <Cadre titre="Qui a écrit ça&nbsp;?">
+        <div className="flex min-h-0 flex-1 flex-col justify-between gap-[1em]">
+          <Papier className="flex min-h-0 flex-1 flex-col justify-center px-[2em] py-[1em]"><Aveu lettre={q.lettre} base={1.6} /></Papier>
+          <div className="shrink-0 [&_ul]:max-w-none [&_ul]:gap-[0.24em]"><Attente phase="la-vote" verbe="ont voté" /></div>
+        </div>
+      </Cadre>
+    );
+  const { revele: r } = q;
+  const liste = decompte(q);
+  const colonnes = liste.length > 7 ? [liste.slice(0, Math.ceil(liste.length / 2)), liste.slice(Math.ceil(liste.length / 2))] : [liste];
+  const trouve = r ? q.voix.filter(([v, pour]) => pour === r.auteur && v !== r.auteur).length : 0;
+  return (
+    <Cadre sansChrono titre={!r ? "Vos soupçons" : trouve ? `${trouve > 1 ? `${trouve} personnes ont` : "Une personne a"} trouvé\u00a0: +${r.parVotant}` : "Personne n'a trouvé"}>
+      <div className="flex min-h-0 flex-1 items-start gap-[1.4em]">
+        <Papier className={`relative shrink-0 px-[1.4em] py-[1.1em] ${colonnes.length > 1 ? "w-[18em]" : "w-[23em]"}`}>
+          <Aveu lettre={q.lettre} base={colonnes.length > 1 ? 1 : 1.12} />
+          {r && <p className="clac mt-[0.7em] flex items-center gap-[0.6em] border-t border-papier-ombre pt-[0.7em]"><Pastille j={r.auteur} taille={3.4} /><span className="min-w-0 flex-1"><span className="block text-encre-douce">Signé</span><span className={`titre block ${p.joueurs[r.auteur].length > 14 ? "text-[1.2em]" : "text-[2em]"}`}>{p.joueurs[r.auteur]}</span></span>{r.gain > 0 && <Jeton taille={3.2}>{`+${r.gain}`}</Jeton>}</p>}
+        </Papier>
+        {liste.length ? colonnes.map((c, i) => <Verre key={i} className="min-w-0 flex-1 px-[0.8em] py-[0.2em] [--rang:2.3em]"><ul>{c.map((x) => <Soupcon key={x.j} {...x} auteur={x.j === r?.auteur} max={colonnes.length > 1 ? 0 : 5} />)}</ul></Verre>) : <p className="text-[1.2em] text-brume">Personne n&apos;a voté.</p>}
+      </div>
+    </Cadre>
+  );
+}
+
 function vue(p: ReturnType<typeof usePartie>): ReactNode {
   const id: PhaseId = p.phase.id;
   switch (id) {
@@ -214,6 +252,7 @@ function vue(p: ReturnType<typeof usePartie>): ReactNode {
       return <Cadre><Scene objet={<DosScelles taille={9} />}><Titre>Dos à dos.</Titre><div className="text-[1.5em]"><Attente phase={id} /></div></Scene></Cadre>;
     case "pv-revel": case "fin-revel": return <Duels key={id} finale={id === "fin-revel"} />;
     case "tr-ecriture": case "tr-enquete": case "tr-essai": case "tr-revel": return <EnqueteTv />;
+    case "la-ecriture": case "la-manque": case "la-lecture": case "la-vote": case "la-votes": case "la-auteur": return <AnonymesTv />;
     case "minuit-vote":
       return <Cadre><Scene objet={<Enveloppe taille="14em" className="-rotate-3" />}><Titre>Que devient le classement&nbsp;?</Titre><div className="text-[1.5em]"><Attente phase={id} verbe="ont voté" /></div></Scene></Cadre>;
     case "minuit-decompte": return <Decompte tv />;
@@ -239,7 +278,7 @@ export function Television() {
   const loup = p.phase.id.startsWith("lg-");
   return (
     <div className="relative h-[1080px] w-[1920px] overflow-hidden [container-type:size]">
-      <div key={loup ? "loup" : `${p.phase.id}-${p.pire}-${p.vrai?.vue.manche?.numero}-${p.vrai?.vue.ouvert || p.phase.id.endsWith("-revel")}-${p.phase.id === "env-annonce" && annonceEnCours(p)}`} className={`${loup ? "" : "clac"} h-full`} style={{ fontSize: 40 }}>{loup ? <LoupTv /> : enPause(p) ? <Cadre sansChrono><Scene objet={<ChronoCercle reste={3} duree={4} taille={13}><BarresPause /></ChronoCercle>}><Titre grand>Pause.</Titre><Aide>Les chronos sont arrêtés.</Aide></Scene></Cadre> : vue(p)}</div>
+      <div key={loup ? "loup" : `${p.phase.id}-${p.pire}-${p.vrai?.vue.manche?.numero}-${p.vrai?.vue.anonymes?.rang}-${p.vrai?.vue.ouvert || p.phase.id.endsWith("-revel")}-${p.phase.id === "env-annonce" && annonceEnCours(p)}`} className={`${loup ? "" : "clac"} h-full`} style={{ fontSize: 40 }}>{loup ? <LoupTv /> : enPause(p) ? <Cadre sansChrono><Scene objet={<ChronoCercle reste={3} duree={4} taille={13}><BarresPause /></ChronoCercle>}><Titre grand>Pause.</Titre><Aide>Les chronos sont arrêtés.</Aide></Scene></Cadre> : vue(p)}</div>
       {/* Jamais sur un score : là où l'écran est plein, l'avis passe sur le titre. */}
       {p.vrai?.avis && !p.phase.id.startsWith("minuit") && p.phase.id !== "lg-nuit" && <p role="status" className={`clac papier absolute left-[96px] rounded-carte px-[1em] py-[0.6em] font-semibold ${/libre|bilan|rencontre|podium/.test(p.phase.id) ? "top-[44px] min-w-[1200px] max-w-[1400px]" : "bottom-[54px] max-w-[1400px]"}`} style={{ fontSize: 44 }}>{p.vrai.avis}</p>}
     </div>

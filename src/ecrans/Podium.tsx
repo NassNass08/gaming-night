@@ -59,12 +59,12 @@ export function Bilan({ guichet }: { guichet: (page?: Page) => void }) {
     <Ecran sansChrono action={<PiedDeSalle attente="L'hôte choisit la suite." hote={
       <div className="space-y-[8px]">
         <Bouton onClick={() => v.agir({ type: "lancer", partie: partie.id, jeu })}>Rejouer</Bouton>
-        <Second onClick={() => guichet(reglagesDe(jeu))}>Rejouer avec d&apos;autres réglages</Second>
+        {jeu !== "anonymes" && <Second onClick={() => guichet(reglagesDe(jeu))}>Rejouer avec d&apos;autres réglages</Second>}
         <Second onClick={() => guichet({ nom: "suite" })}>Choisir un autre jeu</Second>
         <Second onClick={() => v.agir({ type: "passer", partie: partie.id, instant })}>Revenir à la soirée</Second>
       </div>
     } />}>
-      <Butin gains={gains} titre={gains.length ? "Voilà ton butin." : jeu === "loup" ? "Pas de points cette fois." : "Zéro point. Joli geste."} aide={place && (place === 1 ? "Tu es en tête de la soirée." : `Tu es ${place}e de la soirée.`)} />
+      <Butin gains={gains} titre={gains.length ? "Voilà ton butin." : jeu === "loup" || jeu === "anonymes" ? "Pas de points cette fois." : "Zéro point. Joli geste."} aide={place && (place === 1 ? "Tu es en tête de la soirée." : `Tu es ${place}e de la soirée.`)} />
     </Ecran>
   );
 }
