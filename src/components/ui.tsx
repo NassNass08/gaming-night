@@ -177,11 +177,11 @@ export function Rang({ place, j, nom, points, moi = false, retard }: { place: nu
   );
 }
 
-/** Une ligne de gain, sur papier. */
+/** Une ligne de gain, dans un verre. */
 export const Gain = ({ nom, points, retard }: { nom: string; points: number; retard: number }) => (
-  <li className="monte flex items-center justify-between gap-[0.6em] papier rounded-moyen px-[1em] py-[0.6em]" style={{ "--retard": `${retard}ms` } as CSSProperties}>
+  <li className="filet monte flex min-h-[52px] items-center justify-between gap-[14px] py-[6px]" style={{ "--retard": `${retard}ms` } as CSSProperties}>
     <span className="font-semibold leading-[1.2]">{nom}</span>
-    <span className="chiffres text-[2em]">+{points}</span>
+    <span className="chiffres text-[1.3em]">+{points}</span>
   </li>
 );
 
@@ -193,7 +193,7 @@ export function Champ({ id, aide, valeur, onChange, erreur, code = 0 }: { id: st
     if (erreur) champ.current?.focus();
   }, [erreur]);
   return (
-    <div className="papier rounded-carte px-[24px] py-[14px]">
+    <div className="champ papier rounded-carte px-[24px] py-[14px]">
       <input
         ref={champ}
         id={id}
@@ -208,7 +208,7 @@ export function Champ({ id, aide, valeur, onChange, erreur, code = 0 }: { id: st
         enterKeyHint="go"
         aria-invalid={erreur}
         aria-describedby={aide}
-        className={`titre w-full bg-transparent py-[0.1em] text-encre caret-cire outline-none ${code ? "tracking-[0.12em]" : ""}`}
+        className={`titre w-full bg-transparent py-[0.1em] text-encre caret-cire ${code ? "tracking-[0.12em]" : ""}`}
         style={{ fontSize: valeur.length > 20 ? "1.1em" : "1.8em" }}
       />
     </div>

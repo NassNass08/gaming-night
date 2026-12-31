@@ -3,11 +3,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Enveloppe } from "@/components/Enveloppe";
 import { Papier } from "@/components/Papier";
-import { Pastille } from "@/components/Pastille";
+import { Disque, Pastille } from "@/components/Pastille";
 import { Sceau } from "@/components/Sceau";
 import { Verre } from "@/components/Verre";
 import { Lettre } from "@/components/Lettre";
-import { Obliteration, Timbre } from "@/components/Timbre";
+import { Obliteration } from "@/components/Timbre";
 import { Attente, Bouton, Centre, Champ, Consigne, Ecran, Liste, minutes, Pli, Rang, Sceller, Tuiles } from "@/components/ui";
 import { AMBIANCE, annonceDe, decrire, enveloppeDuSoir, MISSION, nommer, type Option } from "@/lib/contenu";
 import { DUREE_ANNONCE } from "@/lib/enveloppes";
@@ -19,17 +19,29 @@ import { Presents } from "./Guichet";
 export function Accueil({ children }: { children?: ReactNode }) {
   const p = usePartie();
   return (
-    <section className="relative flex h-full flex-col justify-between overflow-hidden px-[24px] pb-[calc(24px+env(safe-area-inset-bottom))] pt-[72px]">
-      <h1 className="affiche whitespace-nowrap">La Poste<br />de Minuit</h1>
-      <div className="relative flex-1" aria-hidden>
-        <span className={`tombe absolute left-[6%] top-1/2 ${children ? "w-[4.6em]" : "w-[6.8em]"} -translate-y-1/2 -rotate-6 [&>svg]:h-auto [&>svg]:w-full`}><Timbre motif="minuit" taille={160} /></span>
-        <span className="oblitere absolute left-[46%] top-1/2 -translate-y-1/2 rotate-[-8deg] text-trait-nuit" style={{ animationDelay: "420ms" }}><Obliteration taille={children ? 96 : 118} /></span>
-      </div>
-      <div>
-        <p className="mb-[24px] text-pretty">Un guichet clandestin. Une seule nuit par an. Ce soir, tu as du courrier.</p>
-        {children ?? <Bouton onClick={p.suivant}>Pousser la porte</Bouton>}
-      </div>
+    <section className="relative flex h-full flex-col px-[20px] pb-[calc(20px+env(safe-area-inset-bottom))] pt-[max(40px,7cqh)]">
+      <h1 className="titre whitespace-nowrap text-[min(3.1em,8cqh)]">La Poste<br />de Minuit</h1>
+      <div className="grid min-h-0 flex-1 place-items-center"><Enveloppe taille="min(17em,42cqh)" className="tombe -rotate-6" /></div>
+      <p className="mb-[20px] text-pretty text-[18px] leading-[1.3] text-brume">Un guichet clandestin. Une seule nuit par an. Ce soir, tu as du courrier.</p>
+      {children ?? <Bouton onClick={p.suivant}>Pousser la porte</Bouton>}
     </section>
+  );
+}
+
+/** Avant d'entrer, la pastille n'a pas encore de couleur : elle la reçoit en prenant sa place. */
+const Futur = ({ nom, teinte }: { nom: string; teinte?: number }) => {
+  const lettre = nom.trim().slice(0, 1).toUpperCase();
+  return teinte !== undefined && lettre ? <Disque key={lettre} teinte={teinte} taille={7.8} className="clac">{lettre}</Disque> : <span aria-hidden className="verre-doux chiffres grid h-[2.38em] w-[2.38em] place-items-center rounded-full text-[3.28em]">{lettre || "?"}</span>;
+};
+/** Une question, un champ : la pastille, la lettre ou l'enveloppe au-dessus. Tout tient au-dessus du clavier. */
+export function Registre({ id, objet, question, aide, erreur, children }: { id: string; objet: { nom: string; teinte?: number } | null; question: string; aide: string; erreur: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center pt-[min(20px,2cqh)] text-center">
+      {objet ? <Futur {...objet} /> : <Enveloppe taille="10.5em" className="-rotate-3" />}
+      <label htmlFor={id} className="consigne pt-[min(30px,3.4cqh)]">{question.replace(" ?", "\u00a0?")}</label>
+      <div className="w-full pt-[min(24px,2.6cqh)]">{children}</div>
+      <p id={`${id}-aide`} role="status" className={`min-h-[2.6em] pt-[12px] ${erreur ? "font-semibold text-papier" : "text-brume"}`}>{erreur || aide}</p>
+    </div>
   );
 }
 
@@ -55,11 +67,9 @@ export function Prenom() {
   return (
     <form onSubmit={signer} noValidate className="h-full">
       <Ecran titre="Le registre" action={<Bouton type="submit">Signer le registre</Bouton>}>
-        <Centre >
-          <label htmlFor={`prenom-${moi}`} className="consigne">Tu t&apos;appelles comment&nbsp;?</label>
-          <Champ id={`prenom-${moi}`} aide={`aide-${moi}`} valeur={nom} onChange={(v) => { setNom(v); setErreur(""); }} erreur={Boolean(erreur)} />
-          <p id={`aide-${moi}`} role="status" className={`min-h-[1.3em] ${erreur ? "font-semibold text-papier" : "text-brume"}`}>{messages[erreur] ?? "C'est le nom que tes amis verront."}</p>
-        </Centre>
+        <Registre id={`prenom-${moi}`} objet={{ nom, teinte: moi }} question="Tu t'appelles comment ?" aide="C'est le nom que tes amis verront." erreur={messages[erreur] ?? ""}>
+          <Champ id={`prenom-${moi}`} aide={`prenom-${moi}-aide`} valeur={nom} onChange={(v) => { setNom(v); setErreur(""); }} erreur={Boolean(erreur)} />
+        </Registre>
       </Ecran>
     </form>
   );
@@ -76,10 +86,7 @@ export function Salon() {
   const complet = nb === p.joueurs.length;
   return (
     <Ecran titre="Le salon" action={moi === 0 ? <Bouton onClick={p.suivant}>Ouvrir la soirée</Bouton> : <p className="flex min-h-[56px] items-center text-brume">{p.joueurs[0]} ouvre bientôt la soirée.</p>}>
-      <div className="flex items-end justify-between gap-[0.6em] py-[0.4em]">
-        <h1 className="consigne">{complet ? "Tout le monde est là." : "Ça arrive…"}</h1>
-        <span className="chiffres text-[2em]" aria-label={`${nb} joueurs`}>{nb}</span>
-      </div>
+      <h1 className="consigne py-[14px]">{nb} au guichet{complet ? "" : ", d'autres en chemin"}</h1>
       <Presents ordre={ordre} />
     </Ecran>
   );

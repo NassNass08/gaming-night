@@ -11,7 +11,7 @@ import { LoupTv } from "@/loup/Tele";
 import { Decompte, Voeux } from "./Minuit";
 import { Affiche } from "./Affiche";
 import { PodiumArrive } from "./Guichet";
-import { calendrier, Marches, momentEnCours } from "./Podium";
+import { calendrier, Marches, momentEnCours, Souvenir } from "./Podium";
 import { DuelSynchrone } from "./Revelation";
 import { annonce, annonceEnCours, presents } from "./Soiree";
 import { familleIndice, regleEnCours, suspectEnCours } from "./TrouveLaRegle";
@@ -168,7 +168,7 @@ function vue(p: ReturnType<typeof usePartie>): ReactNode {
     case "pod-bonus": return <Cadre sansChrono><Centre><Titre>Les derniers bonus tombent.</Titre><Aide>Regarde ton téléphone.</Aide></Centre></Cadre>;
     case "pod-moments": {
       const { i, m, nombre } = momentEnCours(p);
-      return <Cadre titre={`Souvenir ${i + 1} sur ${nombre}`} sansChrono><Centre key={i}><Aide>{m.titre}</Aide><Titre>{m.texte}</Titre></Centre></Cadre>;
+      return <Cadre titre={`Souvenir ${i + 1} sur ${nombre}`} sansChrono><Centre key={i}><Souvenir m={m} /><Aide>{m.titre}</Aide><Titre>{m.texte}</Titre></Centre></Cadre>;
     }
     case "pod-podium": return p.vrai && !p.vrai.vue.ouvert ? <PodiumArrive /> : <PodiumTv />;
   }

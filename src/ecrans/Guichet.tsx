@@ -9,9 +9,17 @@ import { nettoyer } from "@/lib/noms";
 import { couperSon, estMuet } from "@/lib/son";
 import type { Vue } from "@/lib/vue";
 import { Compteur } from "@/components/Reglage";
+import { ChronoCercle } from "@/components/ChronoCercle";
+import { Enveloppe } from "@/components/Enveloppe";
+import { Jeton } from "@/components/Jeton";
+import { Papier } from "@/components/Papier";
+import { Pastille } from "@/components/Pastille";
+import { PileDeJetons } from "@/components/PileDeJetons";
+import { Verre } from "@/components/Verre";
 import { PreparerLoup } from "@/loup/Reglages";
 import { useVoix } from "@/loup/Telephone";
 import { Qr } from "./Affiche";
+import { Marches } from "./Podium";
 import { EnAttendant, Poche } from "./Soiree";
 
 export function useVrai(): Vrai {
@@ -40,26 +48,30 @@ export function SalonVrai() {
   const seul = ordre.length < 2;
   return (
     <Ecran titre="Le salon" action={<PiedDeSalle hote={<Bouton disabled={seul} onClick={() => v.agir({ type: "ouvrir" })}>{seul ? "Attendre un ami" : "Ouvrir la soirée"}</Bouton>} />}>
-      <div className="flex items-center gap-[0.8em] pt-[0.3em]">
-        <Qr code={v.vue.code} className="w-[8em] shrink-0" />
+      <div className="flex shrink-0 items-center gap-[16px] pb-[min(18px,2cqh)] pt-[6px]">
+        <Qr code={v.vue.code} className="w-[104px] shrink-0" />
         <div className="min-w-0">
-          <p className="text-brume">Fais entrer tes amis.</p>
-          <p className="affiche pt-[0.1em] tracking-[0.06em]" aria-label={`Code ${v.vue.code.split("").join(" ")}`}>{v.vue.code}</p>
+          <h1 className="titre text-[1.75em]">{seul ? "Tu ouvres le registre" : `${ordre.length} au guichet`}</h1>
+          <p className="pt-[6px] text-brume">Pour entrer, code <b className="chiffres text-[1.2em] tracking-[0.06em] text-papier" aria-label={v.vue.code.split("").join(" ")}>{v.vue.code}</b></p>
         </div>
       </div>
-      <h1 className="pb-[0.3em] pt-[0.8em] font-semibold">{seul ? "Tu ouvres le registre." : `${ordre.length} au guichet`}</h1>
       <Presents ordre={ordre} />
     </Ecran>
   );
 }
 
-/** Le registre : deux colonnes de noms, le mien en gras. */
+/** Le registre : une pastille par arrivée, qui tombe à sa place. */
 export function Presents({ ordre }: { ordre: number[] }) {
   const { joueurs } = usePartie();
   const moi = useMoi();
   return (
-    <ul className="grid min-h-0 flex-1 grid-cols-2 content-start gap-x-[1em] overflow-y-auto overscroll-contain">
-      {ordre.map((j) => <li key={j} className={`monte truncate py-[0.15em] ${j === moi ? "font-bold" : ""}`}>{joueurs[j]}</li>)}
+    <ul className="grid min-h-0 flex-1 grid-cols-4 content-start gap-x-[4px] gap-y-[min(16px,1.7cqh)] overflow-y-auto overscroll-contain pt-[2px]">
+      {ordre.map((j) => (
+        <li key={j} className="flex min-w-0 flex-col items-center gap-[6px] text-center text-[15px] font-semibold leading-[1.1]">
+          <Pastille j={j} taille={4} className="arrive" />
+          <span className="line-clamp-2 max-w-full px-[2px] [overflow-wrap:anywhere]">{joueurs[j]}{j === moi && <span className="sr-only"> (toi)</span>}</span>
+        </li>
+      ))}
     </ul>
   );
 }
@@ -85,11 +97,16 @@ export function LibreVrai({ guichet }: { guichet: (page?: Page) => void }) {
 
 /** Arrivé en cours de manche. */
 export function Spectateur({ finale }: { finale: boolean }) {
-  return <Ecran><Centre><Consigne aide={finale ? "Regarde-les se trahir." : "Observe bien qui ment."}>{finale ? "La finale se joue sans toi." : "Tu entres à la prochaine manche."}</Consigne></Centre></Ecran>;
+  return <Ecran><Centre><Pastille j={useMoi()} taille={6.4} /><Consigne aide={finale ? "Regarde-les se trahir." : "Observe bien qui ment."}>{finale ? "La finale se joue sans toi." : "Tu entres à la prochaine manche."}</Consigne></Centre></Ecran>;
 }
 
 export function PodiumArrive() {
-  return <section className="grid h-full place-items-center px-[24px]"><h1 className="affiche clac text-center">Et maintenant, le podium…</h1></section>;
+  return (
+    <section className="flex h-full flex-col justify-end gap-[1.6em] px-[20px] text-center">
+      <h1 className="affiche clac">Et maintenant,<br />le podium…</h1>
+      <Marches rangs={[]} debut={0} />
+    </section>
+  );
 }
 
 export function Pause({ guichet }: { guichet: () => void }) {
@@ -102,7 +119,10 @@ export function Pause({ guichet }: { guichet: () => void }) {
   return (
     <div className="fond-nuit absolute inset-0 z-20">
       <Ecran sansChrono action={<PiedDeSalle hote={<div className="space-y-[12px]"><Second onClick={guichet}>{v.vue.partie.jeu ? "Gérer la partie" : "Gérer la soirée"}</Second>{voix.perdue ? <Bouton onClick={async () => { if (await voix.prendre()) void reprendre(); }}>Prendre la voix et repartir</Bouton> : <Bouton onClick={reprendre}>Reprendre la partie</Bouton>}</div>} />}>
-        <Centre><Consigne corps="affiche" aide={voix.perdue ? "L'appareil qui parle ne répond plus." : hote ? "Les chronos t'attendent." : "Les chronos sont arrêtés."}>Pause.</Consigne></Centre>
+        <Centre>
+          <ChronoCercle reste={3} duree={4} taille={8}><svg viewBox="0 0 24 24" className="h-[3em] w-[3em]" fill="currentColor" aria-hidden><rect x="5" y="4" width="5" height="16" rx="1.6" /><rect x="14" y="4" width="5" height="16" rx="1.6" /></svg></ChronoCercle>
+          <Consigne corps="affiche" aide={voix.perdue ? "L'appareil qui parle ne répond plus." : hote ? "Les chronos t'attendent." : "Les chronos sont arrêtés."}>Pause.</Consigne>
+        </Centre>
       </Ecran>
     </div>
   );
@@ -115,7 +135,7 @@ export function Sorti({ sortir }: { sortir: () => void }) {
   const revenir = quitte && etape !== "podium";
   return (
     <Ecran sansChrono titre="Dehors" action={<div className="space-y-[12px]">{revenir && <Bouton onClick={() => v.agir({ type: "revenir" })}>Revenir dans la soirée</Bouton>}<Second onClick={sortir}>Rejoindre une autre soirée</Second></div>}>
-      <Centre><Consigne aide={revenir ? "Ton score t'attend." : quitte ? "La soirée est fermée. Ton score est gardé." : "Ton score est gardé. L'hôte peut te faire revenir."}>{quitte ? "Tu as quitté la soirée." : "Ton guichet est fermé."}</Consigne></Centre>
+      <Centre><Enveloppe taille="13em" className="-rotate-3" /><Consigne aide={revenir ? "Ton score t'attend." : quitte ? "La soirée est fermée. Ton score est gardé." : "Ton score est gardé. L'hôte peut te faire revenir."}>{quitte ? "Tu as quitté la soirée." : "Ton guichet est fermé."}</Consigne></Centre>
     </Ecran>
   );
 }
@@ -127,7 +147,7 @@ export type Page =
   | { nom: "confirmer"; quoi: Question };
 type Question = "passer" | "recommencer" | "annuler" | "reglages" | "arreter" | "annuler-points" | "zero" | "rejouer" | "clore" | "quitter" | { retirer: number } | { confier: number };
 
-const TITRES: Record<Page["nom"], string> = { partie: "Gérer la partie", soiree: "Gérer la soirée", suite: "La suite", joueurs: "Les joueurs", scores: "Les scores", courrier: "Le courrier", repetition: "La répétition", moi: "Ton menu", place: "Ta place", reglages: "Les réglages", joueur: "Son dossier", renommer: "Le registre", code: "Son code", confirmer: "Une seconde", village: "Le village" };
+const TITRES: Record<Page["nom"], string> = { partie: "Gérer la partie", soiree: "Gérer la soirée", suite: "On joue à quoi\u00a0?", joueurs: "Les joueurs", scores: "Les scores", courrier: "Le courrier", repetition: "La répétition", moi: "Ton menu", place: "Ta place", reglages: "Les réglages", joueur: "Son dossier", renommer: "Le registre", code: "Son code", confirmer: "Une seconde", village: "Le village" };
 const LANCER: Record<Jeu, string> = { pov: "Lancer Partage ou Vol", finale: "Lancer la Grande Finale", loup: "Lancer le Loup-Garou" };
 const JEUX: Record<Jeu, string> = { pov: "Partage ou Vol", finale: "la Grande Finale", loup: "Loup-Garou" };
 /** La page où l'on règle ce jeu. */
@@ -236,13 +256,47 @@ function PageCode({ siege }: { siege: number }) {
   );
 }
 
+/** Le jeu conseillé est ouvert, sur papier ; les autres attendent dessous. */
+function ChoixDuJeu({ lancer, regler, minuit }: { lancer: (jeu: "pov" | "finale") => () => void; regler: (jeu: Jeu) => void; minuit: ReactNode }) {
+  const { menu, reglages, minuit: { resultat } } = useVrai().vue;
+  const [choisi, setChoisi] = useState<"pov" | "finale">(menu.finale ? "finale" : "pov");
+  const jeu = menu.finale ? choisi : "pov";
+  const autre = jeu === "pov" ? "finale" : "pov";
+  const jeux = {
+    pov: { nom: "Partage ou Vol", texte: "Promets de partager, les yeux dans les yeux. Puis fais ce que tu veux.", mesure: `${combien(reglages.manches, "manche")}, ${reglages.nego} s pour négocier`, or: 4 },
+    finale: { nom: "Grande Finale", texte: "Un dernier duel, face à ton voisin de classement.", mesure: `${resultat === "B" ? 10 : 6} points à se disputer`, or: resultat === "B" ? 10 : 6 },
+  };
+  const ligne = "touche filet flex min-h-[76px] w-full items-center gap-[16px] text-left";
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-[14px]">
+      <Papier className="flex shrink-0 flex-col gap-[8px] px-[22px] pb-[18px] pt-[20px]">
+        <PileDeJetons valeur={jeux[jeu].or} taille={3.4} />
+        <h2 className="titre pt-[4px] text-[1.65em]">{jeux[jeu].nom}</h2>
+        <p className="leading-[1.3] text-encre-douce">{jeux[jeu].texte}</p>
+        <p className="font-semibold">{jeux[jeu].mesure}</p>
+      </Papier>
+      {(menu.finale || menu.loup) && (
+        <Verre className="shrink-0 px-[18px] py-[2px]">
+          {menu.finale && <button type="button" onClick={() => setChoisi(autre)} className={ligne}><Jeton taille={2.6} /><span><b className="block">{jeux[autre].nom}</b><span className="text-[15px] text-brume">{jeux[autre].mesure}</span></span></button>}
+          {menu.loup && <button type="button" aria-label="Préparer un Loup-Garou" onClick={() => regler("loup")} className={ligne}><span className="lune h-[2.6em] w-[2.6em] shrink-0 rounded-full" /><span><b className="block">Loup-Garou</b><span className="text-[15px] text-brume">Choisir les personnages</span></span></button>}
+        </Verre>
+      )}
+      <div className="mt-auto space-y-[12px]">
+        {minuit}
+        <Second onClick={() => regler(jeu)}>Régler {jeu === "pov" ? "Partage ou Vol" : "la Grande Finale"}</Second>
+        <Bouton disabled={jeu === "pov" && !menu.pov} onClick={lancer(jeu)}>{LANCER[jeu]}</Bouton>
+      </div>
+    </div>
+  );
+}
+
 /** Les commandes de l'hôte ; pour les autres, leur menu. Rien de secret n'y paraît. */
 export function Guichet({ fermer, depart, regles }: { fermer: () => void; depart?: Page; regles: () => void }) {
   const p = usePartie();
   const v = useVrai();
   const moi = useMoi();
   const hote = tientLeGuichet(p, moi);
-  const { etape, menu, fin, ouvert, instant, pause, courrier, partie, joueurs } = v.vue;
+  const { etape, fin, ouvert, instant, pause, courrier, partie, joueurs } = v.vue;
   const mon = joueurs[moi];
   const enCours = partie.jeu !== null;
   const [pile, setPile] = useState<Page[]>(depart ? [depart] : []);
@@ -340,14 +394,7 @@ export function Guichet({ fermer, depart, regles }: { fermer: () => void; depart
           </div>
         )}
         {page.nom === "suite" && (
-          <Centre className="!gap-[16px]">
-            {minuit}
-            {menu.finale && <Bouton onClick={faire({ type: "lancer", partie: partie.id, jeu: "finale" })}>{LANCER.finale}</Bouton>}
-            {menu.finale ? <Second onClick={faire({ type: "lancer", partie: partie.id, jeu: "pov" })}>{LANCER.pov}</Second> : <Bouton disabled={!menu.pov} onClick={faire({ type: "lancer", partie: partie.id, jeu: "pov" })}>{LANCER.pov}</Bouton>}
-            {menu.loup && <Second onClick={() => ouvrir({ nom: "village" })}>Préparer un Loup-Garou</Second>}
-            <Second onClick={() => ouvrir({ nom: "reglages", jeu: "pov" })}>Régler Partage ou Vol</Second>
-            {menu.finale && <Second onClick={() => ouvrir({ nom: "reglages", jeu: "finale" })}>Régler la Grande Finale</Second>}
-          </Centre>
+          <ChoixDuJeu lancer={(jeu) => faire({ type: "lancer", partie: partie.id, jeu })} regler={(jeu) => ouvrir(reglagesDe(jeu))} minuit={minuit} />
         )}
         {page.nom === "reglages" && <PageReglages key={page.jeu} jeu={page.jeu} fermer={fermer} />}
         {page.nom === "scores" && (

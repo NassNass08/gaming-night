@@ -63,6 +63,9 @@ button {
   outline: 3px solid var(--color-or);
   outline-offset: 3px;
 }
+/* Le cadre entoure la lettre où l'on écrit, pas la ligne. */
+.champ:focus-within { outline: 3px solid var(--color-or); outline-offset: 3px; }
+.champ input:focus-visible { outline: none; }
 
 @utility titre {
   font-family: var(--font-titre);
@@ -341,6 +344,9 @@ button {
 @keyframes bat { from { transform: scale(1.06); } to { transform: scale(1); } }
 .monte { animation: monte 220ms var(--ease-navigation) both; animation-delay: var(--retard, 0ms); }
 @keyframes monte { from { opacity: 0; transform: translateY(14px); } }
+.arrive { animation: arrive 520ms var(--ease-ressort) both; }
+@keyframes arrive { from { opacity: 0; transform: translateY(-46px) scale(0.8); } }
+.lune { background: radial-gradient(circle at 38% 34%, #fffbea, #eadfbf 70%, #c3b48c); box-shadow: 0 0 26px rgb(200 212 255 / 0.45); }
 .tombe { animation: tombe 460ms var(--ease-navigation) both; }
 @keyframes tombe { from { opacity: 0; transform: translateY(-70%) rotate(-5deg); } }
 
@@ -349,7 +355,7 @@ button {
   .cachet, .cachet[data-etat="appui"], .touche:active { transform: none !important; }
   .tampon { transform: none; transition: opacity 150ms linear !important; }
   .retourne { transition: none; }
-  .rev-bascule, .rev-verdict, .clac, .oblitere, .monte, .tombe { animation-name: apparait; }
+  .rev-bascule, .rev-verdict, .clac, .oblitere, .monte, .tombe, .arrive { animation-name: apparait; }
   /* Même durée, mais on arrive à destination sans trajet. */
   .rev-face, .rev-roule { animation-timing-function: step-end; }
   .rev-face > * { animation: none; }
