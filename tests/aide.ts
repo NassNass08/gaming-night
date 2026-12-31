@@ -55,7 +55,7 @@ export async function sceller(page: Page, nom: string) {
   await page.keyboard.down("Enter");
   // Comme un vrai joueur : on relâche quand le sceau a claqué.
   await page.waitForFunction((n) => {
-    const x = [...document.querySelectorAll<HTMLElement>("button.cachet")].find((e) => e.innerText.trim().startsWith(n));
+    const x = [...document.querySelectorAll<HTMLElement>("button.cachet")].find((e) => e.innerText.replace(/\u00a0/g, " ").trim().startsWith(n));
     return !x || x.dataset.etat === "scelle";
   }, nom, { polling: 30 });
   await page.keyboard.up("Enter");
