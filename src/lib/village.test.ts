@@ -597,3 +597,25 @@ test("la voix ne prononce jamais un prénom, et chaque phrase a une durée", () 
     expect(ms).toBeGreaterThan(500);
   }
 });
+
+describe("un jeu qui attend la fin du courrier", () => {
+  test.each(["part", "arrive"])("quelqu'un %s pendant une lettre : la soirée ne se fige pas", (quoi) => {
+    const n = 10;
+    const s: Soiree = { code: "BCDF", version: 1, etat: etatInitial("g"), joueurs: Array.from({ length: n }, (_, i) => ({ siege: i + 1, nom: `J${i + 1}`, retire: false, vu: T0 })), points: [] };
+    agir(s, 1, { type: "ouvrir" }, T0);
+    agir(s, 1, { type: "enveloppe" }, T0 + 1000);
+    const t = T0 + 10_000;
+    // Une lettre est ouverte : le Loup-Garou attend qu'elle se referme.
+    agir(s, 2, { type: "decacheter", vague: 1 }, t);
+    agir(s, 1, { type: "lancer", jeu: "loup", loup: { ...parDefaut(n), voix: "hote" } }, t);
+    expect([s.etat.etape, s.etat.apres]).toEqual(["libre", "loup"]);
+    if (quoi === "part") agir(s, 3, { type: "quitter" }, t + 1000);
+    else s.joueurs.push({ siege: 11, nom: "Retard", retire: false, vu: t });
+    for (let i = 0; i < 20 && s.etat.apres; i++) tic(s);
+    expect([s.etat.etape, s.etat.apres, s.etat.loup]).toEqual(["libre", null, null]);
+    expect(s.etat.avis.texte).toMatch(/Relance le Loup-Garou/);
+    // L'hôte peut relancer aussitôt.
+    agir(s, 1, { type: "lancer", jeu: "loup", loup: { ...parDefaut(actifs(s).length), voix: "hote" } }, s.etat.debut + 60_000);
+    expect(s.etat.apres === "loup" || s.etat.etape === "loup").toBe(true);
+  });
+});
