@@ -130,7 +130,7 @@ export function Marches({ rangs, debut }: { rangs: Classe[]; debut: number }) {
   const ordre: Record<number, number> = { 3: 0, 2: 1, 1: 2 };
   const marches = [2, 1, 3].map((place) => ({ place, joueurs: rangs.filter((r) => r.place === place) })).filter((m) => !rangs.length || m.joueurs.length);
   return (
-    <div className="[font-size:min(1em,2cqh)]">
+    <div>
       <ol className="flex items-end gap-[0.6em]">
         {marches.map(({ place, joueurs }) => (
           <li key={place} className={`monte min-w-0 text-center ${place === 1 ? "flex-[1.14]" : "flex-1"}`} style={{ "--retard": `${debut + ordre[place] * 450}ms` } as CSSProperties}>
@@ -167,7 +167,7 @@ export function PodiumFinal({ rejouer, guichet }: { rejouer: () => void; guichet
   return (
     <Ecran titre="Le podium" action={relancer}>
       <h1 className="titre pb-[min(20px,2cqh)] text-[1.65em]">{mien.place === 1 ? "Tu gagnes la nuit !" : `Tu finis ${mien.place}e.`}</h1>
-      <Marches rangs={rangs} debut={podium} />
+      <div className="[font-size:min(1em,2cqh)]"><Marches rangs={rangs} debut={podium} /></div>
       {suite.length > 0 && (
         <Verre className="mt-[16px] flex min-h-0 flex-col px-[18px] py-[2px]">
           <Liste label="Suite du classement" vers={Math.max(0, suite.findIndex((r) => r.index === moi))}>

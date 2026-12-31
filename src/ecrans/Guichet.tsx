@@ -108,7 +108,7 @@ export function PodiumArrive() {
   return (
     <section className="flex h-full flex-col justify-end gap-[1.6em] px-[20px] text-center">
       <h1 className="affiche clac">Et maintenant,<br />le podium…</h1>
-      <Marches rangs={[]} debut={0} />
+      <div className="mx-auto w-full max-w-[30em]"><Marches rangs={[]} debut={0} /></div>
     </section>
   );
 }

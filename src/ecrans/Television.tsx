@@ -133,9 +133,9 @@ function PodiumTv() {
   const { suite, retard, podium } = calendrier(rangs);
   return (
     <Cadre titre="Le podium" sansChrono>
-      <div className="grid min-h-0 flex-1 grid-cols-[1fr_1.15fr] items-end gap-[1.6em]">
-        <div className="text-[1.2em]"><Marches rangs={rangs} debut={podium} /></div>
-        {suite.length > 0 && <Verre className="px-[0.9em] py-[0.2em]"><ol className="grid grid-flow-col auto-cols-fr gap-x-[1.2em] [--rang:2.35em]" style={{ gridTemplateRows: `repeat(${Math.min(7, suite.length)}, auto)` }}>{suite.map((r, i) => <Rang key={r.index} j={r.index} place={r.place} nom={r.nom} points={r.points} retard={retard(i)} />)}</ol></Verre>}
+      <div className="grid min-h-0 flex-1 grid-cols-[1fr_1.45fr] items-end gap-[1.2em]">
+        <div className="text-[0.92em]"><Marches rangs={rangs} debut={podium} /></div>
+        {suite.length > 0 && <Verre className="px-[0.9em] py-[0.2em]"><ol className="grid grid-flow-col auto-cols-fr gap-x-[1em] text-[0.92em] [--rang:2.5em]" style={{ gridTemplateRows: `repeat(${Math.min(7, suite.length)}, auto)` }}>{suite.map((r, i) => <Rang key={r.index} j={r.index} place={r.place} nom={r.nom} points={r.points} retard={retard(i)} />)}</ol></Verre>}
       </div>
     </Cadre>
   );
