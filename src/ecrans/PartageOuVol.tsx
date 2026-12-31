@@ -2,9 +2,11 @@
 
 import { Cachet } from "@/components/Cachet";
 import { Empreinte, Sceau } from "@/components/Sceau";
-import { TimbreValeur } from "@/components/Timbre";
-import { Attente, Centre, Consigne, corps, Ecran, GrandChrono, Liste, Picto, Pli } from "@/components/ui";
-import { boutonsInverses, cagnotte, classement, duelEnCours, historique, lire, paireEcoutee, paires, useMoi, usePartie, type Partie } from "@/lib/partie";
+import { ChronoCercle } from "@/components/ChronoCercle";
+import { Pastille } from "@/components/Pastille";
+import { PileDeJetons } from "@/components/PileDeJetons";
+import { Attente, Consigne, Ecran, Liste, Picto, Pli } from "@/components/ui";
+import { boutonsInverses, cagnotte, classement, duelEnCours, historique, lire, paireEcoutee, paires, reste, useMoi, usePartie, type Partie } from "@/lib/partie";
 import type { Main } from "@/lib/regles";
 import { DuelSynchrone, MOTS } from "./Revelation";
 
@@ -16,15 +18,20 @@ function maPaire(p: Partie, finale: boolean, moi: number) {
   return { toutes, parieur: parieur === moi, adversaire: mienne ? (mienne[0] === moi ? mienne[1] : mienne[0]) : null };
 }
 
+const QUAND = ["Dernier choix", "Juste avant", "Encore avant"];
+/** Ce qu'il a déjà fait aux autres, du plus récent au plus ancien. */
 function Historique({ mains }: { mains: Main[] }) {
   return (
-    <ul className="flex flex-wrap gap-[0.4em]" aria-label="Ses choix passés">
-      {mains.slice(-4).map((m, i) => (
-        <li key={i} className="flex items-center gap-[0.4em] rounded-lettre bg-papier px-[0.5em] py-[0.35em] font-semibold text-encre"><Picto main={m} className="h-[1.1em] w-[1.1em]" />{m === "vol" ? "Vol" : "Partage"}</li>
+    <ul className="verre w-full rounded-panneau px-[18px] py-[2px]" aria-label="Ses choix passés">
+      {mains.slice(-3).reverse().map((m, i) => (
+        <li key={i} className="filet flex h-[48px] items-center gap-[10px]"><Picto main={m} className="h-[20px] w-[20px] text-brume" /><span className="flex-1 text-left text-brume">{QUAND[i]}</span><b>{MOTS[m]}</b></li>
       ))}
     </ul>
   );
 }
+
+/** Deux joueurs côte à côte, l'un un peu sous l'autre. */
+const Duo = ({ paire, taille }: { paire: readonly number[]; taille: number }) => <span className="flex shrink-0">{paire.map((j, i) => <Pastille key={j} j={j} taille={taille} className={i ? "-ml-[0.45em]" : ""} />)}</span>;
 
 const absent = (p: Partie, j: number) => p.vrai?.absents.includes(j) ?? false;
 
@@ -43,18 +50,16 @@ export function Rencontre({ finale = false }: Props) {
     const choisie = p.reponses[`${cle}:${moi}`];
     return (
       <Ecran titre={nomDuJeu(p, finale)}>
-        <Consigne className="py-[0.8em]">Choisis la paire à espionner.</Consigne>
-        <div className="min-h-0 flex-1">
-        <Liste pas="4.5em" label="Paires">
-          {toutes.map(([a, b], i) => (
-            <li key={i} className="h-[4.5em]">
-              <button type="button" aria-pressed={choisie === String(i)} onClick={() => p.repondre(cle, moi, String(i))} className={`touche h-[4em] w-full rounded-lettre border-2 px-[0.7em] text-left font-semibold leading-[1.1] ${choisie === String(i) ? "border-papier bg-papier text-encre" : "border-trait-nuit"}`}>
-                {p.joueurs[a]} et {p.joueurs[b]}
+        <Consigne className="py-[14px]">Choisis la paire à espionner</Consigne>
+        <Liste label="Paires">
+          {toutes.map((q, i) => (
+            <li key={i} className="pb-[10px]">
+              <button type="button" aria-pressed={choisie === String(i)} onClick={() => p.repondre(cle, moi, String(i))} className={`touche flex min-h-[72px] w-full items-center gap-[14px] rounded-carte px-[16px] text-left font-semibold leading-[1.15] ${choisie === String(i) ? "papier" : "verre"}`}>
+                <Duo paire={q} taille={2.5} />{q.map((j) => p.joueurs[j]).join(" et ")}
               </button>
             </li>
           ))}
         </Liste>
-        </div>
       </Ecran>
     );
   }
@@ -63,18 +68,13 @@ export function Rencontre({ finale = false }: Props) {
   const place = classement(p).find((c) => c.index === adversaire)!.place;
   return (
     <Ecran titre={nomDuJeu(p, finale)}>
-      <Centre>
-        <h1>
-          <span className="block pb-[0.3em] text-brume">{finale ? "Dernier duel. Retrouve" : "Retrouve"}</span>
-          <span className={`${corps(nom)} block`}>{nom}</span>
-        </h1>
-        {finale && <p>{place === 1 ? "En tête du classement" : `${place}e du classement`}</p>}
-        <div className="w-full space-y-[0.6em]">
-          {passe.length > 0 && <p className="text-brume">Ses choix de la soirée</p>}
-          {passe.length > 0 ? <Historique mains={passe} /> : <p>Aucun passé connu. Méfiance.</p>}
-          {absent(p, adversaire) && <p className="font-semibold">Pas là&nbsp;? L&apos;app partagera à sa place.</p>}
-        </div>
-      </Centre>
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-[min(26px,3cqh)] text-center">
+        <Pastille j={adversaire} taille={9} className="clac [font-size:min(17px,2cqh)]" />
+        <h1 className={nom.length > 14 ? "consigne" : "affiche"}>Retrouve {nom}</h1>
+        {passe.length > 0 ? <Historique mains={passe} /> : <p className="text-[18px] text-brume">Aucun passé connu. Méfiance.</p>}
+        {finale && <p className="font-semibold">{place === 1 ? "En tête du classement" : `${place}e du classement`}</p>}
+      </div>
+      <p className="shrink-0 pb-[6px] text-center text-brume">{absent(p, adversaire) ? "Pas là\u00a0? L'app partagera à sa place." : "Installez-vous face à face"}</p>
     </Ecran>
   );
 }
@@ -83,19 +83,25 @@ export function Negociation({ finale = false }: Props) {
   const p = usePartie();
   const moi = useMoi();
   const { adversaire } = maPaire(p, finale, moi);
-  const espionnes = paireEcoutee(p, finale, moi).map((j) => p.joueurs[j]);
+  const duo = adversaire === null ? paireEcoutee(p, finale, moi) : [moi, adversaire];
+  const s = reste(p);
   return (
     <Ecran titre={nomDuJeu(p, finale)} sansChrono>
-      <Centre className="!justify-evenly">
-        <Consigne>
-          {adversaire === null ? `Écoute ${espionnes.join(" et ")}.` : absent(p, adversaire) ? `${p.joueurs[adversaire]} a disparu. L'app partagera.` : `Promets à ${p.joueurs[adversaire]} de partager.`}
-        </Consigne>
-        <GrandChrono />
-        <div className="flex items-center gap-[1em]">
-          <span className="w-[4em] -rotate-6 [&>svg]:h-auto [&>svg]:w-full"><TimbreValeur valeur={cagnotte(p, finale)} or={finale} /></span>
-          <p className="max-w-[8em] font-semibold">La cagnotte à se disputer</p>
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-evenly text-center">
+        <div className="flex w-full justify-between px-[12px]">
+          {duo.map((j) => (
+            <span key={j} className="flex w-[42%] flex-col items-center gap-[8px] font-semibold leading-[1.15]"><Pastille j={j} taille={4.6} /><span className="line-clamp-2">{j === moi ? "Toi" : p.joueurs[j]}</span></span>
+          ))}
         </div>
-      </Centre>
+        {/* Le chrono entoure ce qu'on se dispute. */}
+        <div className="[font-size:min(17px,1.95cqh)]">
+          <ChronoCercle reste={s ?? 0} duree={p.phase.duree ?? 1} taille={17} or><PileDeJetons valeur={cagnotte(p, finale)} taille={6.4} /></ChronoCercle>
+        </div>
+        <div>
+          <h1 className="consigne">{adversaire === null ? "Écoute-les bien" : absent(p, adversaire) ? <>Pas là&nbsp;?<br />L&apos;app partagera</> : <>Promets-lui<br />quelque chose</>}</h1>
+          {s !== null && <p className="pt-[6px] text-[18px] text-brume" role="timer">Il reste <span className="chiffres">{s}</span> seconde{s > 1 ? "s" : ""}</p>}
+        </div>
+      </div>
     </Ecran>
   );
 }
@@ -106,27 +112,28 @@ export function Choix({ finale = false }: Props) {
   const { adversaire } = maPaire(p, finale, moi);
   const cle = finale ? "fin-choix" : "pv-choix";
   const scelle = lire(p, cle, moi) !== null;
-  if (adversaire === null && scelle)
+  if (adversaire === null) {
+    const duo = paireEcoutee(p, finale, moi);
+    const noms = duo.map((j) => p.joueurs[j]).join(" et ");
     return (
-      <Ecran titre={nomDuJeu(p, finale)}>
-        <Centre>
-          <Sceau taille={132} className="clac" />
-          <Consigne aide="Trop tard pour les remords.">C&apos;est scellé.</Consigne>
-          <Attente phase={cle} />
-        </Centre>
-      </Ecran>
-    );
-  if (adversaire === null)
-    return (
-      <Ecran titre={nomDuJeu(p, finale)}>
-        <Centre><Consigne aide="Garde le doigt appuyé sur ta mise.">Ils vont faire quoi&nbsp;?</Consigne></Centre>
-        <div className="space-y-[16px]">
-          {([["partage", "Miser sur le partage"], ["un-vol", "Miser sur un vol"], ["deux-vols", "Miser sur deux vols"]] as const).map(([v, mot]) => (
-            <Pli key={v} onScelle={() => p.repondre(cle, moi, v)}>{mot}</Pli>
-          ))}
+      <Ecran titre="Parieur">
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-[18px] text-center">
+          <Duo paire={duo} taille={5.2} />
+          <h1 className={noms.length > 22 ? "titre text-[1.6em]" : "consigne"}>{scelle ? "C'est scellé" : <>Tu les crois,<br />{noms}&nbsp;?</>}</h1>
+          {scelle && <Sceau taille={132} className="clac" />}
+          {scelle && <Attente phase={cle} />}
         </div>
+        {!scelle && (
+          <div className="shrink-0 space-y-[12px]">
+            {([["partage", "Miser sur le partage"], ["un-vol", "Miser sur un vol"], ["deux-vols", "Miser sur deux vols"]] as const).map(([v, mot]) => (
+              <Pli key={v} onScelle={() => p.repondre(cle, moi, v)}>{mot}</Pli>
+            ))}
+            <p className="pt-[4px] text-center text-brume">{cagnotte(p, finale) / 2} point{cagnotte(p, finale) > 2 ? "s" : ""} si tu vois juste</p>
+          </div>
+        )}
       </Ecran>
     );
+  }
   const mains: Main[] = boutonsInverses(p, finale, moi) ? ["vol", "partage"] : ["partage", "vol"];
   const nom = p.joueurs[adversaire];
   const aide = !scelle ? "Garde le doigt pour sceller ton choix" : lire(p, cle, adversaire) === null ? `${nom} réfléchit encore` : "On attend les autres duels";
