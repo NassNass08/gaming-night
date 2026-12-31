@@ -96,7 +96,7 @@ export type Vue = {
   temoin: null | { mission: string; question: string; aide: string };
   record: number;
   /** Réservé au guichet. */
-  courrier: null | { mode: Courrier["mode"]; reste: number; lieuxFermes: Lieu[] };
+  courrier: null | { mode: Courrier["mode"]; arret: number | null; reste: number; lieuxFermes: Lieu[] };
   minuit: {
     /** Heure du serveur. Les téléphones comptent seuls à partir de là, même sans réseau. */
     heure: number | null;
@@ -183,7 +183,7 @@ function courrierPour(s: Soiree, siege: number | null, place: (j: number) => num
       aide: q.genre === "duel" ? "Deux personnes se le disputent. Réponds franchement." : q.juge === q.x ? "Quelqu'un avait parié là-dessus. Réponds franchement." : "Tu es témoin. Réponds franchement.",
     } : null,
     record: ["moments", "podium"].includes(e.etape) ? c.record : 0,
-    courrier: siege === e.hote ? { mode: c.mode, reste: lettresRestantes(c.vus), lieuxFermes: c.lieuxFermes } : null,
+    courrier: siege === e.hote ? { mode: c.mode, arret: c.arret, reste: lettresRestantes(c.vus), lieuxFermes: c.lieuxFermes } : null,
   };
 }
 

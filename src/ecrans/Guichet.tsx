@@ -425,11 +425,15 @@ export function Guichet({ fermer, depart, regles }: { fermer: () => void; depart
         {page.nom === "courrier" && courrier && (
           <div className="flex min-h-0 flex-1 flex-col gap-[12px]">
             <Centre className="items-center text-center">
-            <Enveloppe taille="min(14em,28cqh)" className="-rotate-3" />
+            <Enveloppe taille="min(14em,calc(52cqh - 228px))" className="-rotate-3" />
             <p className="text-[18px] text-brume">
               {courrier.mode === "pause" ? "Le facteur est en pause." : `Une vague toutes les ${courrier.mode === "rare" ? "12 à 30" : "6 à 15"} minutes.`} {courrier.reste ? `Il reste ${courrier.reste} lettres.` : "Il ne reste plus de lettre."}
             </p>
             </Centre>
+            <div>
+              <p className="pb-[6px] text-center text-brume">Dernière enveloppe, heure de Paris</p>
+              <Segments nom="Dernière enveloppe" valeur={courrier.arret} choisir={(heure) => void v.agir({ type: "arret", heure })} options={[{ v: null, nom: "Sans fin" }, ...[1, 2, 3, 4].map((h) => ({ v: h, nom: `${h}\u00a0h` }))]} />
+            </div>
             <Second onClick={() => ouvrir({ nom: "lieux" })}>Choisir les lieux ouverts</Second>
             <Paire>
             <Second onClick={() => v.agir({ type: "courrier", mode: courrier.mode === "pause" ? "normal" : "pause" })}>{courrier.mode === "pause" ? "Reprendre le courrier" : "Mettre le courrier en pause"}</Second>

@@ -1,7 +1,7 @@
 // Les Enveloppes (docs/enveloppes-v2), en fonctions pures.
 import { annonceDe, annonceEquipe, annoncePacte, DEMASQUER, enveloppe, ENVELOPPES, ligneDePacte, RYTHME, tailleDe, type Cible, type Effet, type Famille, type Lettre } from "./contenu";
 import { classer } from "./regles";
-import { actifs, compter, exiger, GRACE, heureLibre, LETTRE, SOUS_PLI, tempsLibre, total, type AB, type Annonce, type Etat, type Mission, type Pacte, type Pli, type Soiree } from "./soiree";
+import { actifs, compter, exiger, GRACE, heureLibre, LETTRE, MINUIT, SOUS_PLI, tempsLibre, total, type AB, type Annonce, type Etat, type Mission, type Pacte, type Pli, type Soiree } from "./soiree";
 import { hasard, melanger } from "./tirage";
 
 const MIN = 60_000;
@@ -131,6 +131,9 @@ export function minuitProche(e: Etat, t: number) {
   const butee = etat === "attend" && t < heure - VOTE_AVANT ? heure - VOTE_AVANT : heure - DECOMPTE;
   return t > butee - DUREE_VAGUE;
 }
+
+/** L'hôte a fixé une heure de fin, et elle est passée. Ce qui est déjà parti se termine normalement. */
+export const courrierFini = (e: Etat, t: number) => e.courrier.arret !== null && t >= MINUIT + e.courrier.arret * 60 * MIN;
 
 /** Un texte ne sert qu'une fois ; une trahison, deux. */
 const restant = (vus: string[], l: Lettre) => Math.max(0, (l.type === "trahison" ? 2 : 1) - vus.filter((id) => id === l.id).length);
@@ -366,6 +369,8 @@ export function fermer(s: Soiree, t: number): Annonce[] {
   if (!annonces.length && fermees) annonces.push({ titre: fermees > 1 ? `${NOMBRES[fermees]} lettres sont restées fermées.` : "Une lettre est restée fermée.", detail: "Le facteur repassera." });
   annonces.push(...c.aDire);
   c.aDire = [];
+  // La cible a pu partir pendant la vague.
+  oublier(s, t);
   return annonces;
 }
 
@@ -492,13 +497,19 @@ export function oublier(s: Soiree, t: number) {
     m.sieges = m.sieges.filter((j) => la.includes(j));
     if (m.saboteur !== null && !la.includes(m.saboteur)) m.saboteur = null;
   }
-  c.missions = c.missions.filter((m) => [...m.sieges, m.x, m.y].every((j) => j === null || la.includes(j)) && m.sieges.length > Number(m.genre === "equipe"));
+  // Sans personne en dehors du coup, plus de témoin possible.
+  const tient = (m: Mission) => [...m.sieges, m.x, m.y].every((j) => j === null || la.includes(j)) && m.sieges.length > Number(m.genre === "equipe") && la.some((j) => !m.sieges.includes(j));
+  const annuler = (sieges: number[], titre: string) => { for (const j of sieges) if (la.includes(j)) glisser(s, j, titre, "Quelqu'un a quitté la soirée."); };
+  for (const m of c.missions) if (!tient(m)) annuler(m.sieges, "Mission annulée.");
+  c.missions = c.missions.filter(tient);
   for (const m of [...c.missions]) if (m.juge !== null && !la.includes(m.juge)) appelerTemoin(s, m, t);
   for (const p of c.pactes) {
     for (const j of p.sieges) if (!la.includes(j)) p.choix[j] ??= "B";
     if (complet(p)) p.fin = Math.min(p.fin, tempsLibre(s.etat, t));
   }
-  c.pactes = c.pactes.filter((p) => p.sieges.some((j) => la.includes(j)) && (p.x === null || la.includes(p.x)));
+  const vit = (p: Pacte) => p.sieges.some((j) => la.includes(j)) && (p.x === null || la.includes(p.x));
+  for (const p of c.pactes) if (!vit(p)) annuler(p.sieges, "Pacte annulé.");
+  c.pactes = c.pactes.filter(vit);
 }
 
 /** Le joueur dit avoir réussi : X, ou un témoin, doit confirmer. */

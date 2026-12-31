@@ -17,6 +17,7 @@ Finir premier du classement de la soirée. Les lettres font parler, agir et dout
 - Une vague de 2 à 5 est **liée** une fois sur deux : un duel, un pacte ou une équipe de cette taille exacte. Sinon, lettres séparées, tirées selon `mixSeul`. S'il ne reste aucune lettre liée de cette taille, lettres séparées.
 - Priorité à ceux qui ont le moins reçu. Écart maximum de 2 lettres, jamais deux vagues de suite pour la même personne. S'il n'y a pas assez de joueurs éligibles, la vague est plus petite.
 - Un texte ne sert qu'une fois, sauf une trahison : deux fois, avec d'autres prénoms. Plus de lettre disponible : plus de vague.
+- L'hôte peut fixer une heure de fin (1 h à 4 h, heure de Paris). Passé cette heure, plus aucune vague ; lettres, pactes et missions en cours se terminent. Par défaut : pas de fin.
 - Un joueur absent est sauté. Un retardataire démarre au minimum de lettres reçues par les autres.
 - L'hôte dispose de : une enveloppe maintenant, pause, moins souvent, et la liste des lieux disponibles.
 
