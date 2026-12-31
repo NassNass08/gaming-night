@@ -183,7 +183,7 @@ Un site web ne peut pas faire sonner de façon fiable un téléphone verrouillé
 1. L'écran commun, ou le téléphone de l'hôte relié à une enceinte, joue un son reconnaissable : **« Une enveloppe vient d'arriver. »** Il ne dit pas pour qui.
 2. **Tout le monde regarde son téléphone.** Même écran, même appui long. Un seul contient une lettre ; les autres lisent une courte phrase d'ambiance, pour que personne ne se distingue.
 3. L'enveloppe attend 3 min. Une fois ouverte, son destinataire a 45 s pour choisir A ou B.
-4. Non ouverte, elle est rangée sans pénalité et revient plus tard à la même personne. Ouverte sans réponse, B s'applique.
+4. Sans choix à temps, ouverte ou non, le sort choisit A ou B, et le destinataire seul l'apprend. Si son téléphone était éteint, la lettre est rangée sans pénalité et revient plus tard à la même personne.
 5. L'app annonce la conséquence à tous, sans nommer le destinataire, sauf si le texte le prévoit.
 
 ### Bibliothèque de départ

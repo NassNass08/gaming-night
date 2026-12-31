@@ -247,7 +247,7 @@ export function EnveloppeOuverte() {
       <Ecran>
         <Centre>
           <DosScelles taille={7} className="clac pb-[0.8em]" />
-          <Consigne aide={p.vrai?.vue.vague?.suspens ? "Il te reste à décider, dans « Ton courrier »." : p.vrai?.vue.attente ? "La suite commence juste après." : "Garde ton air innocent."}>C&apos;est scellé.</Consigne>
+          <Consigne aide={p.vrai?.vue.vague?.suspens ? "Il te reste à décider, dans « Ton courrier »." : p.vrai?.vue.vague?.sort ? "Trop tard\u00a0: le sort a choisi pour toi." : p.vrai?.vue.attente ? "La suite commence juste après." : "Garde ton air innocent."}>C&apos;est scellé.</Consigne>
           <Attente phase="env-lettre" verbe="ont fini" />
         </Centre>
       </Ecran>

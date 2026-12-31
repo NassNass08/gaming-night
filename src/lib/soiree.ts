@@ -42,6 +42,8 @@ export type Vague = {
   choix: Record<number, AB>;
   /** Membres d'un pacte dont la lecture est finie sans décision : pour les autres, ils ont répondu comme tout le monde. */
   suspens: number[];
+  /** Ceux pour qui le sort a choisi, faute de réponse. */
+  sort?: number[];
 };
 /** Une mission acceptée, une équipe ou un duel. `fin` et `limite` se lisent sur l'horloge du temps libre. */
 export type Mission = {
@@ -58,7 +60,8 @@ export type Mission = {
   /** Après cette heure, la question passe à quelqu'un d'autre, ou tombe. */
   limite: number | null;
 };
-export type Pacte = { id: string; sieges: number[]; x: number | null; fin: number; choix: Record<number, AB> };
+/** `arrive` : l'heure vraie de l'arrivée. Qui n'a pas regardé son téléphone depuis est absent. */
+export type Pacte = { id: string; sieges: number[]; x: number | null; arrive?: number; fin: number; choix: Record<number, AB> };
 export type Courrier = {
   mode: "normal" | "rare" | "pause";
   /** Heure de Paris, le 1er janvier, après laquelle plus aucune vague ne part. null : pas de fin. */

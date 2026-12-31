@@ -25,7 +25,7 @@ Finir premier du classement de la soirée. Les lettres font parler, agir et dout
 
 1. La TV, ou le téléphone de l'hôte, joue un son et annonce le **nombre** de lettres, jamais les noms : « Trois lettres viennent d'arriver. »
 2. Tout le monde ouvre une enveloppe identique, avec le même geste. Ceux qui n'ont rien lisent une phrase d'ambiance.
-3. Une lettre attend 3 min. Une fois ouverte : 45 s pour choisir. Ouverte sans réponse : B. Jamais ouverte : rangée et proposée plus tard, sans pénalité. Une lettre liée jamais ouverte compte comme B.
+3. Une lettre attend 3 min. Une fois ouverte : 45 s pour choisir. Sans choix à la fin du temps, le serveur tire A ou B au hasard, une seule fois : lettre ouverte sans réponse, lettre jamais ouverte par un joueur présent, pacte sans réponse après ses 5 min. Le joueur seul l'apprend, avec le choix tiré, dans son courrier. Joueur absent (son téléphone n'a donné aucun signe depuis l'arrivée de la vague) : lettre rangée et proposée plus tard, sans pénalité ; dans un pacte, il compte comme B, comme un joueur parti ; de même si l'hôte ferme la soirée avant l'heure. Un jeu lancé pendant la vague range aussi les lettres fermées.
 4. La conséquence est annoncée sans nommer le destinataire, sauf si la lettre le prévoit.
 
 ## 4. Les six familles

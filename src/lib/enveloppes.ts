@@ -1,5 +1,5 @@
 // Les Enveloppes (docs/enveloppes-v2), en fonctions pures.
-import { annonceDe, annonceEquipe, annoncePacte, DEMASQUER, enveloppe, ENVELOPPES, ligneDePacte, RYTHME, tailleDe, type Cible, type Effet, type Famille, type Lettre } from "./contenu";
+import { annonceDe, annonceEquipe, annoncePacte, nommer, DEMASQUER, enveloppe, ENVELOPPES, ligneDePacte, RYTHME, tailleDe, type Cible, type Effet, type Famille, type Lettre } from "./contenu";
 import { classer } from "./regles";
 import { actifs, compter, exiger, GRACE, heureLibre, LETTRE, MINUIT, SOUS_PLI, tempsLibre, total, type AB, type Annonce, type Etat, type Mission, type Pacte, type Pli, type Soiree } from "./soiree";
 import { hasard, melanger } from "./tirage";
@@ -279,13 +279,20 @@ export function finDeVague(e: Etat): { t: number; quoi: "relance" | "fermer" } {
   return lectures.length ? { t: Math.min(...lectures), quoi: "relance" } : { t: v.fin, quoi: "fermer" };
 }
 
-/** Ouverte sans réponse : B. Pour une lettre vide aussi, rien ne doit distinguer les deux. Un pacte, lui, attend encore. */
+/** Le temps est écoulé : A ou B, au hasard, pour qui n'a pas choisi. */
+const sort = (e: Etat, cle: string | number, siege: number): AB => (hasard(`${e.graine}:${e.partie}:sort:${cle}:${siege}`)() < 0.5 ? "A" : "B");
+/** Lui seul l'apprend, dans son courrier. */
+const avouer = (s: Soiree, { id, siege, x, y }: Pli, choix: AB) =>
+  glisser(s, siege, `Le sort a choisi ${choix} pour toi.`, `${nommer(enveloppe(id)[choix].texte, nomDe(s, x), nomDe(s, y)).replaceAll("{moi}", nomDe(s, siege))}.`);
+
+/** Ouverte sans réponse : le sort choisit. Pour une lettre vide aussi, rien ne doit distinguer les deux. Un pacte, lui, attend encore. */
 export function relancer(e: Etat, t: number) {
   const v = e.courrier.vague!;
   for (const j of enLecture(e)) {
     if (v.ouvertes[j] + LECTURE + GRACE > t) continue;
-    v.choix[j] = "B";
+    v.choix[j] = sort(e, v.n, j);
     if (pacteDe(e).some((p) => p.siege === j)) v.suspens.push(j);
+    else (v.sort ??= []).push(j);
   }
 }
 
@@ -330,7 +337,10 @@ export function fermer(s: Soiree, t: number): Annonce[] {
   let refusees = 0;
   for (const pli of lies.length ? [] : v.plis) {
     if (!actifs(s).includes(pli.siege)) continue;
-    const choix = v.choix[pli.siege];
+    // Son téléphone a vu passer l'enveloppe et les 3 minutes sont finies : le sort l'ouvre pour lui. Un jeu qui commence, ou un téléphone éteint, la range.
+    const oubli = !v.choix[pli.siege] && t >= v.debut + OUVERTURE && s.joueurs.find((j) => j.siege === pli.siege)!.vu >= v.debut;
+    const choix = v.choix[pli.siege] ?? (oubli ? sort(e, v.n, pli.siege) : undefined);
+    if (choix && (oubli || v.sort?.includes(pli.siege))) avouer(s, pli, choix);
     if (!choix) {
       c.rangees.push({ ...pli, le: t });
       fermees++;
@@ -386,7 +396,7 @@ function lier(s: Soiree, plis: Pli[], v: NonNullable<Etat["courrier"]["vague"]>,
     if (!la.length) return [];
     // Un membre parti compte comme loyal, mais ne touche rien.
     const choix = Object.fromEntries(plis.flatMap(({ siege: j }) => (!la.includes(j) ? [[j, "B"]] : v.choix[j] && !v.suspens.includes(j) ? [[j, v.choix[j]]] : []))) as Record<number, AB>;
-    const p: Pacte = { id, sieges: plis.map((q) => q.siege), x, fin: tempsLibre(e, v.debut) + PACTE, choix };
+    const p: Pacte = { id, sieges: plis.map((q) => q.siege), x, arrive: v.debut, fin: tempsLibre(e, v.debut) + PACTE, choix };
     c.pactes.push(p);
     if (complet(p)) p.fin = tempsLibre(e, t);
     return complet(p) ? [] : [{ titre: "Quelque chose se trame.", detail: "Tu sauras dans quelques minutes." }];
@@ -421,8 +431,13 @@ export function trancher(s: Soiree, siege: number, id: string, valeur: AB, t: nu
   if (complet(p!)) p!.fin = Math.min(p!.fin, tempsLibre(s.etat, t));
 }
 
-function denouer(s: Soiree, p: Pacte): Annonce {
+function denouer(s: Soiree, p: Pacte, tirer: boolean): Annonce {
   const presents = p.sieges.filter((j) => actifs(s).includes(j));
+  // Qui n'a pas regardé son téléphone depuis l'arrivée du pacte, ou qui est parti, reste loyal. De même si l'hôte ferme la soirée avant l'heure.
+  if (tirer) for (const j of presents) if (!p.choix[j] && s.joueurs.find((k) => k.siege === j)!.vu >= (p.arrive ?? Infinity)) {
+    p.choix[j] = sort(s.etat, `${p.id}:${p.fin}`, j);
+    avouer(s, { id: p.id, siege: j, x: p.x, y: null }, p.choix[j]);
+  }
   const loyaux = p.sieges.filter((j) => p.choix[j] !== "A");
   const [cle, ligne] = ligneDePacte(p.id, p.sieges.length - loyaux.length);
   for (const j of presents) {
@@ -440,7 +455,7 @@ export function denouerPactes(s: Soiree, t: number, tous = false): Annonce[] {
   const c = s.etat.courrier;
   const murs = c.pactes.filter((p) => tous || p.fin <= tempsLibre(s.etat, t));
   c.pactes = c.pactes.filter((p) => !murs.includes(p));
-  return murs.map((p) => denouer(s, p));
+  return murs.map((p) => denouer(s, p, !tous));
 }
 export function finDePacte(e: Etat): number | null {
   return e.courrier.pactes.length ? heureLibre(e, Math.min(...e.courrier.pactes.map((p) => p.fin))) : null;
