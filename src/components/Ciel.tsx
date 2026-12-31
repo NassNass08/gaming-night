@@ -13,4 +13,4 @@ export const Ciel = ({ ton = "calme" }: { ton?: Ton }) => (
 );
 
 /** Le ton suit la phase : les lueurs montent pour une révélation, virent à l'or à minuit. */
-export const tonDe = (phase?: string): Ton => (!phase ? "calme" : phase.startsWith("lg-") ? "lune" : phase === "minuit-decompte" || phase === "minuit-voeux" ? "minuit" : phase.endsWith("-revel") ? "revelation" : "calme");
+export const tonDe = (phase?: string): Ton => (!phase ? "calme" : phase === "lg-nuit" ? "lune" : phase === "minuit-decompte" || phase === "minuit-voeux" ? "minuit" : phase.endsWith("-revel") ? "revelation" : "calme");

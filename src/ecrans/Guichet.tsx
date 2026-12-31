@@ -8,7 +8,7 @@ import type { Action, Jeu } from "@/lib/moteur";
 import { nettoyer } from "@/lib/noms";
 import { couperSon, estMuet } from "@/lib/son";
 import type { Vue } from "@/lib/vue";
-import { Compteur } from "@/loup/ecrans";
+import { Compteur } from "@/components/Reglage";
 import { PreparerLoup } from "@/loup/Reglages";
 import { useVoix } from "@/loup/Telephone";
 import { Qr } from "./Affiche";
@@ -288,7 +288,7 @@ export function Guichet({ fermer, depart, regles }: { fermer: () => void; depart
   const minuit = v.minuitDabord && <Bouton onClick={faire({ type: "minuit" })}>Minuit d&apos;abord</Bouton>;
 
   // Trois écrans pleins, aux couleurs du village.
-  if (page.nom === "village") return <div ref={boite} tabIndex={-1} role="dialog" aria-label={TITRES.village} onKeyDown={(e) => e.key === "Escape" && fermer()} className="village h-full bg-noirceur outline-none"><PreparerLoup retour={retour ?? fermer} fini={fermer} /></div>;
+  if (page.nom === "village") return <div ref={boite} tabIndex={-1} role="dialog" aria-label={TITRES.village} onKeyDown={(e) => e.key === "Escape" && fermer()} className="h-full outline-none"><PreparerLoup retour={retour ?? fermer} fini={fermer} /></div>;
 
   return (
     <div ref={boite} tabIndex={-1} role="dialog" aria-label={TITRES[page.nom]} onKeyDown={(e) => e.key === "Escape" && fermer()} className="flex h-full flex-col px-[20px] pb-[calc(24px+env(safe-area-inset-bottom))] outline-none">
@@ -307,8 +307,10 @@ export function Guichet({ fermer, depart, regles }: { fermer: () => void; depart
             </Loin>
             {minuit}
             {v.vue.loup && <Paire><Second onClick={() => { void voix.repeter(); fermer(); }}>Répéter la phrase</Second>{voix.ailleurs ? <Second onClick={() => void voix.prendre()}>Prendre la voix</Second> : <Second disabled={!v.tv} onClick={() => void voix.rendre()}>Rendre la voix à la TV</Second>}</Paire>}
-            <Second onClick={() => ouvrir({ nom: "soiree" })}>Gérer la soirée</Second>
-            <Second onClick={regles}>Relire les règles du jeu</Second>
+            <Paire>
+              <Second onClick={() => ouvrir({ nom: "soiree" })}>Gérer la soirée</Second>
+              <Second onClick={regles}>Relire les règles du jeu</Second>
+            </Paire>
             <Second disabled={!ouvert} onClick={sur("passer")}>Passer cette étape</Second>
             <Bouton onClick={faire({ type: pause === null ? "pause" : "reprendre", partie: partie.id })}>{pause === null ? "Mettre en pause" : "Reprendre la partie"}</Bouton>
           </div>

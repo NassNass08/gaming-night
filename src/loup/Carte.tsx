@@ -1,165 +1,79 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { PERSONNAGES, type Personnage } from "@/lib/loup";
+import { estLoup, PERSONNAGES, type Personnage } from "@/lib/loup";
 
-/** Silhouettes découpées, deux couleurs : la nuit et la lune. Même masse claire partout : de loin, rien ne distingue deux cartes. */
-const N = "var(--color-noirceur)";
-const L = "var(--color-lune)";
-
-const DESSINS: Record<Personnage, ReactNode> = {
-  // De face, à contre-jour : on ne voit que ses yeux.
-  loup: (
-    <>
-      <path d="M50 110H8Q10 92 24 84L22 66 17 57 23 49 20 18 37 36Q43 33 50 33T63 36L80 18 77 49 83 57 78 66 76 84Q90 92 92 110Z" fill={N} />
-      <path d="M27 30 34 39 28 46ZM73 30 66 39 72 46Z" fill={L} />
-      <path d="M31 57 44 63 34 65ZM69 57 56 63 66 65Z" fill={L} />
-      <path d="M50 66V74M44 84 50 88 56 84M50 78 45 74H55Z" fill={L} stroke={L} strokeWidth="1.6" strokeLinejoin="round" />
-    </>
-  ),
-  // Chapeau de paille, fourche sur l'épaule.
-  villageois: (
-    <>
-      <path d="M79 110 73 34M62 12 65 33Q73 38 81 31L80 10M72 10 73 36" fill="none" stroke={N} strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M12 110Q12 82 34 76L38 68Q32 62 32 52H60Q60 62 54 68L58 76Q80 82 80 110Z" fill={N} />
-      <path d="M12 53Q30 45 33 43L36 29Q46 24 56 29L59 43Q62 45 80 53 46 61 12 53Z" fill={N} />
-      <path d="M34 43Q46 48 58 43L59 47Q46 52 33 47Z" fill={L} />
-      <path d="M32 82 46 96 60 82" fill="none" stroke={L} strokeWidth="2.4" strokeLinejoin="round" />
-    </>
-  ),
-  // Une boule de verre où s'ouvre un œil.
-  voyante: (
-    <>
-      <path d="M10 110Q8 78 28 66 24 24 50 14 76 24 72 66 92 78 90 110Z" fill={N} />
-      <path d="M38 50Q36 32 50 26 64 32 62 50 58 60 50 61 42 60 38 50Z" fill={L} />
-      <path d="M41 45h6M53 45h6M47 54h6" stroke={N} strokeWidth="2.2" strokeLinecap="round" />
-      <circle cx="50" cy="85" r="19" fill={L} />
-      <path d="M36 85Q50 71 64 85 50 99 36 85Z" fill={N} />
-      <circle cx="50" cy="85" r="5" fill={L} />
-      <path d="M16 108Q24 94 36 102M84 108Q76 94 64 102" fill="none" stroke={L} strokeWidth="2.4" strokeLinecap="round" />
-    </>
-  ),
-  // Deux fioles : une pleine, une vide.
-  sorciere: (
-    <>
-      <path d="M14 110Q14 84 34 78L40 70Q30 60 34 46H64Q66 60 58 70L64 78Q86 84 86 110Z" fill={N} />
-      <path d="M10 50Q30 44 34 40L46 12 64 4 58 16 64 40Q70 44 90 50 50 62 10 50Z" fill={N} />
-      <path d="M35 38Q49 44 63 37L64 42Q49 49 33 43Z" fill={L} />
-      <path d="M32 82h8v7l6 12a3 3 0 0 1-3 4H29a3 3 0 0 1-3-4l6-12Z" fill={L} />
-      <path d="M60 82h8v7l6 12a3 3 0 0 1-3 4H57a3 3 0 0 1-3-4l6-12Z" fill="none" stroke={L} strokeWidth="2.4" strokeLinejoin="round" />
-      <path d="M31 80h10M59 80h10" stroke={L} strokeWidth="2.6" strokeLinecap="round" />
-    </>
-  ),
-  // Fusil en travers, plume au chapeau.
-  chasseur: (
-    <>
-      <path d="M12 110Q12 84 36 77L40 69Q33 62 34 50H62Q63 62 56 69L60 77Q86 84 86 110Z" fill={N} />
-      <path d="M16 50Q32 48 35 45 34 28 48 27 62 28 61 45 66 49 84 46 70 58 48 57 28 57 16 50Z" fill={N} />
-      <path d="M58 40Q60 18 78 8 80 26 62 42Z" fill={N} />
-      <path d="M61 39Q66 24 75 15" fill="none" stroke={L} strokeWidth="1.8" strokeLinecap="round" />
-      <path d="M35 45Q48 49 61 45" fill="none" stroke={L} strokeWidth="2.4" />
-      <path d="M18 108 27 100 80 60" fill="none" stroke={L} strokeWidth="3" strokeLinecap="round" />
-      <path d="M12 112 20 96 32 92 37 97 27 108Z" fill={L} />
-    </>
-  ),
-  // L'arc bandé, deux ailes.
-  cupidon: (
-    <>
-      <path d="M46 64Q10 64 0 34 16 40 26 38 40 44 48 58ZM54 64Q90 64 100 34 84 40 74 38 60 44 52 58Z" fill={N} />
-      <path d="M39 32H61Q62 48 55 51L56 62H44L45 51Q38 48 39 32Z" fill={N} />
-      {[[40, 28], [45, 21], [54, 20], [60, 27], [50, 27]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="6.500" fill={N} />)}
-      <path d="M4 110Q6 72 34 65L50 56 66 65Q94 72 96 110Z" fill={N} />
-      <path d="M14 94Q20 88 24 82 50 62 76 82 80 88 86 94" fill="none" stroke={L} strokeWidth="4" strokeLinecap="round" />
-      <path d="M15 94 50 106 85 94" fill="none" stroke={L} strokeWidth="1.5" />
-      <path d="M50 107V74" stroke={L} strokeWidth="3" />
-      <path d="M50 80Q37 71 41 62 47 57 50 64 53 57 59 62 63 71 50 80Z" fill={L} />
-    </>
-  ),
-  // Un bouclier, une étoile qui veille.
-  salvateur: (
-    <>
-      <path d="M8 110Q8 74 32 66 26 26 50 16 74 26 68 66 92 74 92 110Z" fill={N} />
-      <path d="M40 48Q39 34 50 30 61 34 60 48 57 56 50 57 43 56 40 48Z" fill={L} />
-      <path d="M43 44h5M52 44h5" stroke={N} strokeWidth="2.2" strokeLinecap="round" />
-      <path d="M50 64Q62 71 75 70 77 96 50 110 23 96 25 70 38 71 50 64Z" fill={L} />
-      <path d="M50 72 53.5 82 64 82 55.5 88.500 59 99 50 92.500 41 99 44.500 88.500 36 82 46.500 82Z" fill={N} />
-    </>
-  ),
-  // De profil, il hurle, la gorge offerte à la lune.
-  "loup-noir": (
-    <>
-      <path d="M10 110 20 100 18 92 27 86 25 77 34 70Q36 60 33 52L23 40 17 27Q27 38 38 39L31 22 27 9 34 5Q46 12 54 25L60 30Q70 27 85 33 78 42 68 46 78 58 81 72L90 78 88 88 97 96 98 110Z" fill={N} />
-      <path d="M41 24 50 32" stroke={L} strokeWidth="2.6" strokeLinecap="round" />
-      <path d="M64 34 77 35 67 40Z" fill={L} />
-      <path d="M44 58 49 66 47 74 55 80 53 90 62 96M62 60 66 68 64 75" fill="none" stroke={L} strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
-    </>
-  ),
-  // Bonnet à deux pointes, grelots, et un sourire que rien n'atteint.
-  idiot: (
-    <>
-      <path d="M12 110Q14 86 36 78L40 70Q32 62 33 48H67Q68 62 60 70L64 78Q86 86 88 110Z" fill={N} />
-      <path d="M31 50Q34 34 28 26 20 18 12 26 14 8 32 10 46 12 50 28 54 12 68 10 86 8 88 26 80 18 72 26 66 34 69 50Q50 42 31 50Z" fill={N} />
-      <circle cx="12" cy="31" r="6" fill={N} /><circle cx="88" cy="31" r="6" fill={N} />
-      <path d="M50 28V45" stroke={L} strokeWidth="2.2" strokeLinecap="round" />
-      <path d="M40 54h6M54 54h6" stroke={L} strokeWidth="3" strokeLinecap="round" />
-      <path d="M39 61Q50 73 61 61Q50 66 39 61Z" fill={L} />
-      <path d="M22 88 32 80 38 92 50 82 62 92 68 80 78 88 74 100 62 96 50 106 38 96 26 100Z" fill={L} />
-    </>
-  ),
-  // Un œil dans l'entrebâillement d'une porte.
-  "petite-fille": (
-    <>
-      <path d="M0 0H46V110H0Z" fill={N} />
-      <path d="M8 8H38V48H8ZM8 58H38V102H8Z" fill="none" stroke={L} strokeWidth="1.6" />
-      <circle cx="41" cy="55" r="2.6" fill={L} />
-      <path d="M46 28Q66 22 72 40 75 54 66 64 78 72 80 110H46Z" fill={N} />
-      <path d="M68 58Q80 60 78 72 74 80 80 90" fill="none" stroke={N} strokeWidth="7" strokeLinecap="round" />
-      <path d="M46 42Q60 38 63 46 64 60 46 64Z" fill={L} />
-      <path d="M48 52Q54 46 60 52 54 57 48 52Z" fill={N} />
-      <path d="M72 74 82 71" stroke={L} strokeWidth="2.4" strokeLinecap="round" />
-    </>
-  ),
-};
-
-const Disque = () => <circle cx="50" cy="54" r="45" fill={L} />;
-
-/** `entier` : tout le dessin, même dans une case très basse. */
-export const Portrait = ({ qui, className = "", entier }: { qui: Personnage; className?: string; entier?: boolean }) => (
-  <svg viewBox="0 0 100 110" className={className} preserveAspectRatio={entier ? "xMidYMax meet" : "xMidYMax slice"} aria-hidden>
-    <path d="M0 0H100V110H0Z" fill="var(--color-foret)" />
-    <Disque />
-    {DESSINS[qui]}
+/** Les dégradés de tous les dessins, posés une seule fois par page. */
+export const Encres = () => (
+  <svg width="0" height="0" className="absolute" aria-hidden>
+    <defs>
+      <radialGradient id="c-lunb" cx=".38" cy=".3"><stop stopColor="#FFE9C0"/><stop offset="1" stopColor="#C98A55"/></radialGradient>
+      <radialGradient id="c-lun" cx=".38" cy=".34"><stop stopColor="#FFFBEA"/><stop offset=".7" stopColor="#EADFBF"/><stop offset="1" stopColor="#C3B48C"/></radialGradient>
+      <linearGradient id="c-pel" x1=".2" y1="0" x2=".7" y2="1"><stop stopColor="#5B6A96"/><stop offset=".5" stopColor="#2B3763"/><stop offset="1" stopColor="#0E1532"/></linearGradient>
+      <linearGradient id="c-mus" x1=".2" y1="0" x2=".8" y2="1"><stop stopColor="#D5DCF0"/><stop offset="1" stopColor="#7F8DB8"/></linearGradient>
+      <radialGradient id="c-oeil"><stop stopColor="#FFF1B0"/><stop offset="1" stopColor="#FFAE2B"/></radialGradient>
+      <linearGradient id="c-orc" x1=".1" y1="0" x2=".7" y2="1"><stop stopColor="#FFEBB0"/><stop offset=".45" stopColor="#EDAE45"/><stop offset="1" stopColor="#9A5B10"/></linearGradient>
+      <radialGradient id="c-bul" cx=".36" cy=".3"><stop stopColor="#A9C6FF"/><stop offset=".5" stopColor="#3F6BD8"/><stop offset="1" stopColor="#132A74"/></radialGradient>
+      <radialGradient id="c-ver" cx=".4" cy=".35"><stop offset=".72" stopColor="#fff" stopOpacity="0"/><stop offset="1" stopColor="#CFE0FF" stopOpacity=".55"/></radialGradient>
+      <radialGradient id="c-iri"><stop stopColor="#7FE0D6"/><stop offset="1" stopColor="#1B6E86"/></radialGradient>
+      <linearGradient id="c-cha" x1=".1" y1="0" x2=".8" y2="1"><stop stopColor="#4F6CB8"/><stop offset=".55" stopColor="#26397A"/><stop offset="1" stopColor="#0F1A42"/></linearGradient>
+      <linearGradient id="c-rub" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#EE5A4C"/><stop offset="1" stopColor="#9E1E1C"/></linearGradient>
+      <radialGradient id="c-lue"><stop stopColor="#FFC666" stopOpacity=".55"/><stop offset="1" stopColor="#FFC666" stopOpacity="0"/></radialGradient>
+      <linearGradient id="c-met" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#B4C3E8"/><stop offset="1" stopColor="#3A4A7C"/></linearGradient>
+      <linearGradient id="c-ver2" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#FFE1A0" stopOpacity=".55"/><stop offset="1" stopColor="#E08A2A" stopOpacity=".45"/></linearGradient>
+      <linearGradient id="c-fla" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#FFD45E"/><stop offset="1" stopColor="#F0672A"/></linearGradient>
+      <linearGradient id="c-pap" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fff"/><stop offset="1" stopColor="#B9C6E6"/></linearGradient>
+      <linearGradient id="c-coe" x1=".1" y1="0" x2=".7" y2="1"><stop stopColor="#FF7A68"/><stop offset="1" stopColor="#B01E27"/></linearGradient>
+      <linearGradient id="c-aci" x1=".1" y1="0" x2=".8" y2="1"><stop stopColor="#8EACFF"/><stop offset="1" stopColor="#27428F"/></linearGradient>
+      <linearGradient id="c-boi" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#A8683A"/><stop offset="1" stopColor="#4B2712"/></linearGradient>
+      <radialGradient id="c-lh2"><stop stopColor="#C8D4FF" stopOpacity=".36"/><stop offset="1" stopColor="#C8D4FF" stopOpacity="0"/></radialGradient>
+      <linearGradient id="c-noir" x1=".2" y1="0" x2=".7" y2="1"><stop stopColor="#3A3F58"/><stop offset=".5" stopColor="#171A2C"/><stop offset="1" stopColor="#05060E"/></linearGradient>
+      <linearGradient id="c-gris" x1=".2" y1="0" x2=".8" y2="1"><stop stopColor="#8A91AC"/><stop offset="1" stopColor="#3C4260"/></linearGradient>
+      <radialGradient id="c-braise"><stop stopColor="#FFC9A0"/><stop offset="1" stopColor="#F0402E"/></radialGradient>
+    </defs>
   </svg>
 );
+
+const DESSINS: Record<Personnage, ReactNode> = {
+  loup: <><circle cx="100" cy="96" r="78" fill="url(#c-lunb)" opacity=".95"/><path d="M40 18 Q62 34 80 62 Q100 56 120 62 Q138 34 160 18 Q170 66 158 98 L166 118 L150 124 L146 146 L130 148 Q116 176 100 184 Q84 176 70 148 L54 146 L50 124 L34 118 L42 98 Q30 66 40 18Z" fill="url(#c-pel)"/><path d="M40 18 Q62 34 80 62 Q90 58 100 58 V184 Q84 176 70 148 L54 146 L50 124 L34 118 L42 98 Q30 66 40 18Z" fill="#fff" opacity=".09"/><path d="M50 40 Q64 54 73 70 Q60 78 55 92 Q48 68 50 40Z" fill="#7E1A22"/><path d="M150 40 Q136 54 127 70 Q140 78 145 92 Q152 68 150 40Z" fill="#5E1219"/><path d="M100 92 Q112 116 125 136 Q116 168 100 176 Q84 168 75 136 Q88 116 100 92Z" fill="url(#c-mus)"/><path d="M86 143 Q100 134 114 143 Q112 158 100 162 Q88 158 86 143Z" fill="#0A0F22"/><ellipse cx="95" cy="144" rx="5" ry="2.4" fill="#fff" opacity=".4"/><path d="M58 98 Q74 90 90 108 Q72 116 58 98Z" fill="url(#c-oeil)"/><path d="M142 98 Q126 90 110 108 Q128 116 142 98Z" fill="url(#c-oeil)"/><ellipse cx="76" cy="102" rx="2.6" ry="7" fill="#1A0D05"/><ellipse cx="124" cy="102" rx="2.6" ry="7" fill="#1A0D05"/></>,
+  villageois: <><ellipse cx="100" cy="184" rx="50" ry="8" fill="#000" opacity=".35"/><circle cx="100" cy="112" r="86" fill="url(#c-lue)"/><path d="M74 46 Q100 -4 126 46" stroke="#8DA0CC" strokeWidth="7" fill="none" strokeLinecap="round"/><path d="M62 68 L82 42 H118 L138 68Z" fill="url(#c-met)"/><rect x="66" y="68" width="68" height="92" rx="10" fill="url(#c-ver2)"/><path d="M100 88 Q122 116 114 134 Q109 148 100 148 Q91 148 86 134 Q80 116 100 88Z" fill="url(#c-fla)"/><path d="M100 116 Q109 128 106 137 Q104 143 100 143 Q96 143 94 137 Q92 128 100 116Z" fill="#FFF7DC"/><path d="M67 70 V160 M133 70 V160" stroke="url(#c-met)" strokeWidth="7"/><rect x="56" y="156" width="88" height="22" rx="9" fill="url(#c-met)"/><path d="M78 78 V132" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity=".5"/></>,
+  voyante: <><ellipse cx="100" cy="180" rx="62" ry="9" fill="#000" opacity=".35"/><path d="M58 156 Q100 178 142 156 L152 180 Q100 194 48 180Z" fill="url(#c-orc)"/><path d="M58 156 Q100 178 142 156 L144 163 Q100 184 56 163Z" fill="#fff" opacity=".35"/><circle cx="100" cy="92" r="72" fill="url(#c-bul)"/><path d="M52 94 Q100 48 148 94 Q100 140 52 94Z" fill="#EAF1FF"/><circle cx="100" cy="94" r="22" fill="url(#c-iri)"/><circle cx="100" cy="94" r="9.5" fill="#081030"/><circle cx="92" cy="86" r="5" fill="#fff"/><circle cx="100" cy="92" r="72" fill="url(#c-ver)"/><path d="M48 66 Q58 38 86 29" stroke="#fff" strokeWidth="7" strokeLinecap="round" fill="none" opacity=".75"/></>,
+  sorciere: <><ellipse cx="100" cy="166" rx="86" ry="15" fill="#000" opacity=".35"/><path d="M12 146 Q100 118 188 146 Q176 172 100 172 Q24 172 12 146Z" fill="url(#c-cha)"/><path d="M52 142 Q66 96 78 52 Q86 24 112 18 Q136 14 150 36 Q132 32 124 46 Q136 96 148 142 Q100 160 52 142Z" fill="url(#c-cha)"/><path d="M52 142 Q66 96 78 52 Q86 24 112 18 Q94 34 92 60 Q84 108 82 151 Q64 148 52 142Z" fill="#fff" opacity=".12"/><path d="M57 124 Q100 142 143 124 L148 142 Q100 160 52 142Z" fill="url(#c-rub)"/><rect x="87" y="129" width="27" height="24" rx="5" fill="none" stroke="#FFD27C" strokeWidth="5.5"/></>,
+  chasseur: <><ellipse cx="100" cy="182" rx="60" ry="8" fill="#000" opacity=".3"/><circle cx="84" cy="112" r="46" fill="none" stroke="url(#c-orc)" strokeWidth="17"/><circle cx="84" cy="112" r="50" fill="none" stroke="#FFF0C4" strokeWidth="3" opacity=".6" strokeDasharray="86 240" strokeDashoffset="-160"/><path d="M84 66 Q126 60 144 32 L184 74 Q152 92 106 74Z" fill="url(#c-orc)"/><path d="M144 32 Q170 38 184 74 Q160 70 144 32Z" fill="#6B3E08"/><path d="M144 32 Q170 38 184 74" stroke="#FFE7AE" strokeWidth="5" fill="none"/><path d="M84 66 Q50 62 24 34" stroke="url(#c-orc)" strokeWidth="10" strokeLinecap="round" fill="none"/><circle cx="22" cy="32" r="9" fill="#FFE1A0"/><path d="M62 154 Q52 178 66 190 M76 159 Q74 180 86 188" stroke="url(#c-rub)" strokeWidth="8" strokeLinecap="round" fill="none"/></>,
+  cupidon: <><path d="M46 158 Q18 70 142 34" stroke="url(#c-orc)" strokeWidth="13" strokeLinecap="round" fill="none"/><path d="M46 158 L142 34" stroke="#D9E3FF" strokeWidth="2.5" opacity="0"/><path d="M46 158 Q120 136 142 34" stroke="#DCE6FF" strokeWidth="3" fill="none"/><path d="M118 122 L58 62" stroke="#C99055" strokeWidth="7" strokeLinecap="round"/><path d="M112 128 L140 158 L156 156 L146 134 L160 130 L134 106Z" fill="url(#c-pap)"/><g transform="rotate(-45 50 54)"><path d="M50 84 Q14 58 18 38 Q22 22 38 24 Q47 26 50 36 Q53 26 62 24 Q78 22 82 38 Q86 58 50 84Z" fill="url(#c-coe)"/><path d="M27 42 Q28 32 37 32" stroke="#fff" strokeWidth="5.5" strokeLinecap="round" fill="none" opacity=".75"/></g></>,
+  salvateur: <><ellipse cx="100" cy="188" rx="52" ry="7" fill="#000" opacity=".3"/><path d="M100 14 L170 38 V94 Q170 154 100 186 Q30 154 30 94 V38Z" fill="url(#c-orc)"/><path d="M100 28 L157 48 V94 Q157 144 100 171 Q43 144 43 94 V48Z" fill="url(#c-aci)"/><path d="M100 28 L157 48 V94 Q157 144 100 171Z" fill="#07103A" opacity=".28"/><circle cx="100" cy="84" r="17" fill="none" stroke="#FFE2A0" strokeWidth="10"/><path d="M100 101 V146 M100 124 H116 M100 140 H112" stroke="#FFE2A0" strokeWidth="10" strokeLinecap="round"/></>,
+  "petite-fille": <><path d="M42 188 V74 Q42 18 100 18 Q158 18 158 74 V188Z" fill="url(#c-boi)"/><path d="M72 30 V188 M100 20 V188 M128 30 V188" stroke="#2B1609" strokeWidth="3" opacity=".55"/><path d="M42 188 V74 Q42 18 100 18" stroke="#E0A468" strokeWidth="4" fill="none" opacity=".6"/><path d="M100 66 A30 30 0 0 1 116 121 L126 160 H74 L84 121 A30 30 0 0 1 100 66Z" fill="#050817" stroke="#E7BC7A" strokeWidth="6"/><path d="M76 97 Q100 78 124 97 Q100 116 76 97Z" fill="#F4F8FF"/><circle cx="103" cy="97" r="9.5" fill="url(#c-iri)"/><circle cx="103" cy="97" r="4.2" fill="#081030"/><circle cx="99.500" cy="93.500" r="2.300" fill="#fff"/></>,
+  "loup-noir": <><circle cx="100" cy="96" r="78" fill="url(#c-lun)" opacity=".95"/><path d="M40 18 Q62 34 80 62 Q100 56 120 62 Q138 34 160 18 Q170 66 158 98 L166 118 L150 124 L146 146 L130 148 Q116 176 100 184 Q84 176 70 148 L54 146 L50 124 L34 118 L42 98 Q30 66 40 18Z" fill="url(#c-noir)"/><path d="M40 18 Q62 34 80 62 Q90 58 100 58 V184 Q84 176 70 148 L54 146 L50 124 L34 118 L42 98 Q30 66 40 18Z" fill="#fff" opacity=".09"/><path d="M50 40 Q64 54 73 70 Q60 78 55 92 Q48 68 50 40Z" fill="#7E1A22"/><path d="M150 40 Q136 54 127 70 Q140 78 145 92 Q152 68 150 40Z" fill="#5E1219"/><path d="M100 92 Q112 116 125 136 Q116 168 100 176 Q84 168 75 136 Q88 116 100 92Z" fill="url(#c-gris)"/><path d="M86 143 Q100 134 114 143 Q112 158 100 162 Q88 158 86 143Z" fill="#0A0F22"/><ellipse cx="95" cy="144" rx="5" ry="2.4" fill="#fff" opacity=".4"/><path d="M58 98 Q74 90 90 108 Q72 116 58 98Z" fill="url(#c-braise)"/><path d="M142 98 Q126 90 110 108 Q128 116 142 98Z" fill="url(#c-braise)"/><ellipse cx="76" cy="102" rx="2.6" ry="7" fill="#1A0D05"/><ellipse cx="124" cy="102" rx="2.6" ry="7" fill="#1A0D05"/></>,
+  idiot: <><ellipse cx="100" cy="180" rx="62" ry="9" fill="#000" opacity=".35"/><path d="M56 128 Q22 112 20 70 Q24 44 50 40 Q74 40 84 74 L74 134Z" fill="url(#c-rub)"/><path d="M144 128 Q178 112 180 70 Q176 44 150 40 Q126 40 116 74 L126 134Z" fill="url(#c-cha)"/><path d="M62 132 Q66 62 100 22 Q134 62 138 132Z" fill="url(#c-orc)"/><path d="M62 132 Q66 62 100 22 V132Z" fill="#fff" opacity=".16"/><path d="M50 126 Q100 148 150 126 L154 150 Q100 174 46 150Z" fill="url(#c-rub)"/><path d="M50 126 Q100 148 150 126 L151 133 Q100 155 49 133Z" fill="#fff" opacity=".25"/><circle cx="20" cy="76" r="12" fill="url(#c-orc)"/><circle cx="180" cy="76" r="12" fill="url(#c-orc)"/><circle cx="100" cy="22" r="12" fill="url(#c-orc)"/><path d="M14 78 H26 M174 78 H186 M94 24 H106" stroke="#5B3400" strokeWidth="3" strokeLinecap="round"/><circle cx="78" cy="151" r="5" fill="#FFE2A0"/><circle cx="100" cy="155" r="5" fill="#FFE2A0"/><circle cx="122" cy="151" r="5" fill="#FFE2A0"/></>,
+};
+
+export const Portrait = ({ qui, className = "" }: { qui: Personnage; className?: string }) => <svg viewBox="0 0 200 200" className={className} aria-hidden>{DESSINS[qui]}</svg>;
 
 /** Le dos, le même pour tous : la lune prise dans des branches. */
 const Dos = () => (
-  <svg viewBox="0 0 100 140" className="absolute inset-0 h-full w-full" aria-hidden>
-    <path d="M0 0H100V140H0Z" fill={L} />
-    <path d="M5 5H95V135H5Z" fill="var(--color-foret)" />
-    <circle cx="50" cy="66" r="31" fill={L} />
-    <g fill="none" stroke={N} strokeLinecap="round" strokeLinejoin="round">
-      <path d="M5 128Q18 96 30 88T58 62 78 34" strokeWidth="5" />
-      <path d="M30 88Q26 70 32 56T30 26M58 62Q72 62 95 50M45 74Q52 86 68 90M32 56 20 44" strokeWidth="3" />
-      <path d="M95 118Q80 112 72 98M68 90 80 82M78 34 74 18M78 34 90 26M30 26 38 14M72 62 82 72M31 40 42 34M50 69 50 52 57 44" strokeWidth="2" />
-    </g>
-    <path d="M8 8H92V132H8Z" fill="none" stroke={L} strokeWidth="1" />
+  <svg viewBox="0 0 250 350" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice" aria-hidden>
+    <circle cx="125" cy="150" r="120" fill="url(#c-lh2)" />
+    <circle cx="125" cy="150" r="58" fill="url(#c-lun)" />
+    <circle cx="108" cy="138" r="10" fill="#C9BB94" opacity=".5" />
+    <circle cx="142" cy="166" r="14" fill="#C9BB94" opacity=".4" />
+    <g stroke="#060B1D" fill="none" strokeLinecap="round"><path d="M-10 330 Q50 290 66 214 Q76 160 58 92" strokeWidth="13"/><path d="M66 214 Q104 184 118 128" strokeWidth="7"/><path d="M71 176 Q40 160 22 120" strokeWidth="6"/><path d="M104 172 Q136 166 156 140" strokeWidth="4"/><path d="M260 350 Q206 310 196 240 Q188 186 212 116" strokeWidth="12"/><path d="M196 240 Q162 214 150 176" strokeWidth="6"/><path d="M198 196 Q226 180 238 150" strokeWidth="5"/></g>
   </svg>
 );
 
-/** Format 5:7. `visible` : la face. Toutes les faces ont le même papier, le même dessin de cadre et la même place de texte. */
-export function Carte({ qui, visible, className = "" }: { qui: Personnage; visible: boolean; className?: string }) {
+/**
+ * Format 5:7. `visible` : la face. Un secret garde toujours le même fond bleu, pour que rien ne se devine de loin ;
+ * `publique` : la carte est révélée à tous, et celle d'un loup vire au rouge.
+ */
+export function Carte({ qui, visible, publique = false, className = "" }: { qui: Personnage; visible: boolean; publique?: boolean; className?: string }) {
   const p = PERSONNAGES[qui];
   return (
     <div className={`carte [container-type:inline-size] ${className}`} data-visible={visible}>
       <div className="carte-corps">
-        <div className="carte-face overflow-hidden rounded-lettre"><Dos /></div>
-        <div className="carte-face carte-recto flex flex-col overflow-hidden rounded-lettre bg-lune p-[3cqw] text-noirceur" aria-hidden={!visible}>
-          <Portrait qui={qui} className="min-h-0 w-full flex-1" />
-          <div className="shrink-0 px-[2cqw] pt-[3cqw] text-left">
-            <p className="titre whitespace-nowrap text-[13cqw]">{p.nom}</p>
-            <p className="mt-[2cqw] min-h-[31cqw] text-[8.4cqw] leading-[1.2]">{p.texte}</p>
-          </div>
+        <div className="carte-face carte-dos overflow-hidden rounded-[12cqw]"><Dos /></div>
+        <div className={`carte-face carte-recto flex flex-col items-center overflow-hidden rounded-[12cqw] px-[7cqw] pt-[6cqw] text-center ${publique && estLoup(qui) ? "carte-loup" : ""}`} aria-hidden={!visible}>
+          <Portrait qui={qui} className="w-[72cqw] shrink-0" />
+          <p className="titre mt-[3cqw] whitespace-nowrap text-[12.4cqw]">{p.nom}</p>
+          <p className="mt-[3cqw] text-balance text-[7cqw] leading-[1.24] opacity-85">{p.texte}</p>
         </div>
       </div>
     </div>
