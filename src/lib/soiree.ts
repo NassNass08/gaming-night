@@ -3,10 +3,11 @@ import type { Lieu } from "./contenu";
 import type { Main } from "./regles";
 import type { ReglagesLoup } from "./loup";
 import type { Paires } from "./tirage";
+import type { Enquete, ReglagesEnquete } from "./enquete";
 import type { Village } from "./village";
 
-export type Etape = "salon" | "libre" | "rencontre" | "nego" | "choix" | "revel" | "bilan" | "loup" | "bonus" | "moments" | "podium";
-export type Jeu = "pov" | "finale" | "loup";
+export type Etape = "salon" | "libre" | "rencontre" | "nego" | "choix" | "revel" | "bilan" | "loup" | "enquete" | "bonus" | "moments" | "podium";
+export type Jeu = "pov" | "finale" | "loup" | "regle";
 export type AB = "A" | "B";
 
 export type Manche = Paires & {
@@ -126,6 +127,8 @@ export type PartieLancee = {
   soldee?: true;
   /** Ce qui s'est passé au village. */
   village?: Village;
+  /** Une partie de Trouve la règle terminée. */
+  enquete?: Enquete;
 };
 
 /** De quoi revenir en arrière pendant 30 s. `ici` : l'instant exact où la partie s'est arrêtée. */
@@ -133,7 +136,7 @@ export type Retour = {
   fin: number;
   quoi: "partie" | "scores";
   statut: PartieLancee["statut"];
-  ici: null | Pick<Etat, "etape" | "debut" | "fin" | "ouvert" | "pause" | "loup">;
+  ici: null | Pick<Etat, "etape" | "debut" | "fin" | "ouvert" | "pause" | "loup" | "enquete">;
   coeurTombe: boolean;
   /** Nombre de manches à remettre. */
   manches: number;
@@ -185,6 +188,9 @@ export type Etat = {
   loup: Village | null;
   /** Les réglages de la dernière, pour rejouer. */
   reglagesLoup: ReglagesLoup | null;
+  /** La partie de Trouve la règle en cours. Le texte de la règle y est secret. */
+  enquete: Enquete | null;
+  reglagesRegle: ReglagesEnquete | null;
   /** L'interrupteur : le Loup-Garou disparaît du menu sans redéployer. */
   sansLoup: boolean;
   /** Joueurs simulés, pour essayer à quelques-uns. */
@@ -212,9 +218,9 @@ export const MINUIT = Date.UTC(2026, 11, 31, 23);
 
 export const courrierNeuf = (vus: string[]): Courrier => ({ mode: "normal", arret: null, n: 0, prochaine: null, vus, recus: {}, derniers: [], pertes: [], trahis: {}, lieuxFermes: [], rangees: [], vague: null, missions: [], pactes: [], accusations: [], billets: [], aDire: [], differes: [], record: 0 });
 /** Tout ce qui repart de zéro quand on rejoue. Les textes déjà lus restent exclus. */
-export const partieNeuve = (vus: string[] = []) => ({ manches: [], parties: [], retour: null, fermeture: 0, coeurTombe: false, vote: null, libre: { cumul: 0, depuis: null }, courrier: courrierNeuf(vus), annonce: null, apres: null, loup: null }) satisfies Partial<Etat>;
+export const partieNeuve = (vus: string[] = []) => ({ manches: [], parties: [], retour: null, fermeture: 0, coeurTombe: false, vote: null, libre: { cumul: 0, depuis: null }, courrier: courrierNeuf(vus), annonce: null, apres: null, loup: null, enquete: null }) satisfies Partial<Etat>;
 export const minuitNeuf = (heure: number | null = MINUIT, simule = false): Minuit => ({ heure, simule, etat: heure === null ? "passe" : "attend", debut: 0, fin: 0, voix: {}, gele: null });
-export const etatInitial = (graine: string): Etat => ({ partie: 1, graine, hote: 1, etape: "salon", debut: 0, fin: null, ouvert: true, pause: null, compteur: 0, reglages: REGLAGES, archives: [], avis: { n: 0, texte: "", t: 0 }, resync: 0, partis: [], codes: {}, ...partieNeuve(), minuit: minuitNeuf(), reglagesLoup: null, sansLoup: false, robots: [], tv: 0, essai: { n: 0, ou: 0 } });
+export const etatInitial = (graine: string): Etat => ({ partie: 1, graine, hote: 1, etape: "salon", debut: 0, fin: null, ouvert: true, pause: null, compteur: 0, reglages: REGLAGES, archives: [], avis: { n: 0, texte: "", t: 0 }, resync: 0, partis: [], codes: {}, ...partieNeuve(), minuit: minuitNeuf(), reglagesLoup: null, reglagesRegle: null, sansLoup: false, robots: [], tv: 0, essai: { n: 0, ou: 0 } });
 
 export const actifs = (s: Soiree) => s.joueurs.filter((j) => !j.retire).map((j) => j.siege);
 export const mancheEnCours = (s: Soiree): Manche | undefined => s.etat.manches.at(-1);
@@ -222,7 +228,7 @@ export const mancheEnCours = (s: Soiree): Manche | undefined => s.etat.manches.a
 export const dernierePartie = (e: Etat) => e.parties.findLast((p) => p.statut !== "annulee");
 export const manchesDe = (e: Etat, p: PartieLancee) => (p === dernierePartie(e) ? e.manches.slice(p.premiere) : []);
 /** Les points que cette partie a distribués. */
-export const lignesDe = (s: Soiree, p: PartieLancee) => s.points.slice(p.du, p.au ?? undefined).filter((l) => (p.jeu === "loup" ? /^Loup-Garou/ : p.jeu === "finale" ? /^(Grande Finale|Cœur pur)/ : /^(Partage ou Vol|Manche arrêtée)/).test(l.motif));
+export const lignesDe = (s: Soiree, p: PartieLancee) => s.points.slice(p.du, p.au ?? undefined).filter((l) => (p.jeu === "loup" ? /^Loup-Garou/ : p.jeu === "regle" ? /^Trouve la règle/ : p.jeu === "finale" ? /^(Grande Finale|Cœur pur)/ : /^(Partage ou Vol|Manche arrêtée)/).test(l.motif));
 /** Une manche est finie quand son dernier duel est ouvert. */
 export const mancheFinie = (m: Manche) => m.ordre.length > 0 && m.revelees === m.ordre.length;
 export const manchesFinies = (e: Etat, p: PartieLancee) => manchesDe(e, p).filter(mancheFinie).length;

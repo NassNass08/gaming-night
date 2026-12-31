@@ -13,7 +13,7 @@ import { Guichet, type Page, LibreVrai, MinuitDabord, Pause, PodiumArrive, Salon
 import { Reglement } from "./Reglement";
 import { Bilan, Bonus, Moments, PodiumFinal } from "./Podium";
 import { Accueil, EnveloppeAnnonce, EnveloppeArrivee, EnveloppeOuverte, Prenom, Salon, Temoin, TempsLibre } from "./Soiree";
-import { Depart, Essai, Interrogatoire, ReglePublique, Secret, Tour } from "./TrouveLaRegle";
+import { Ecriture, Enquete, Essai, RegleRevelee } from "./TrouveLaRegle";
 
 function ecran(id: PhaseId, rejouer: () => void): ReactNode {
   switch (id) {
@@ -29,12 +29,10 @@ function ecran(id: PhaseId, rejouer: () => void): ReactNode {
     case "pv-choix": return <Choix />;
     case "pv-revel": return <ResultatPaires />;
     case "pv-bilan": return null;
-    case "tr-depart": return <Depart />;
-    case "tr-secret": return <Secret />;
-    case "tr-tour": return <Tour />;
-    case "tr-libre": return <Interrogatoire />;
+    case "tr-ecriture": return <Ecriture />;
+    case "tr-enquete": return <Enquete />;
     case "tr-essai": return <Essai />;
-    case "tr-revel": return <ReglePublique />;
+    case "tr-revel": return null;
     case "lg-jour": case "lg-nuit": return null;
     case "minuit-vote": return <VoteMinuit />;
     case "minuit-decompte": return <Decompte />;
@@ -57,6 +55,7 @@ function ecranVrai(p: Partie, joueur: number, rejouer: () => void, guichet: (pag
   if (vue.loup) return <LoupVrai />;
   if (vue.etape === "salon") return <SalonVrai />;
   if (vue.etape === "libre") return vue.temoin ? <Temoin /> : <LibreVrai guichet={guichet} />;
+  if (p.phase.id === "tr-revel") return <RegleRevelee guichet={guichet} />;
   if (p.phase.id === "pv-bilan") return <Bilan guichet={guichet} />;
   if (vue.etape === "podium") return vue.ouvert ? <PodiumFinal rejouer={rejouer} guichet={guichet} /> : <PodiumArrive />;
   if (vue.manche && vue.etape !== "revel" && !attendus(p).includes(joueur)) return <Spectateur finale={vue.manche.finale} />;
@@ -71,7 +70,7 @@ export function Telephone({ joueur, rejouer, sortir = () => {} }: { joueur: numb
   const p = usePartie();
   // Changer de rôle ou de scénario remonte l'écran ; ouvrir sa lettre avant les autres ne le remonte pas deux fois.
   const vue = p.vrai?.vue;
-  const cle = `${p.phase.id}-${p.pire}-${p.phase.id.startsWith("tr-") ? p.roleManuel : ""}-${vue ? `${vue.manche?.numero}-${vue.etape === "podium" && vue.ouvert}-${p.phase.id === "libre" && vue.temoin?.mission}-${vue.loup?.n}` : ""}`;
+  const cle = `${p.phase.id}-${p.pire}-${vue ? `${vue.manche?.numero}-${vue.etape === "podium" && vue.ouvert}-${p.phase.id === "libre" && vue.temoin?.mission}-${vue.loup?.n}` : ""}`;
   // Le règlement et le guichet restent ouverts pendant que la partie avance, mais s'effacent dès qu'il faut répondre.
   const [feuille, setFeuille] = useState<{ nom: "regles" | "guichet" | "minuit"; a: PhaseId; page?: Page; n?: number } | null>(null);
   const ouvert = feuille !== null && (feuille.a === p.phase.id || !p.phase.reponse);

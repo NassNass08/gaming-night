@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import { apparier, classer, gains, nbEnqueteurs, ordreRevelation, resultatPari, type Classe, type Main, type Role } from "./regles";
+import { apparier, classer, gains, ordreRevelation, resultatPari, type Classe, type Main } from "./regles";
 import type { Action } from "./moteur";
 import type { Vue } from "./vue";
 import { listerPhases, SECONDES_PAR_PAIRE, type Phase, type PhaseId } from "./phases";
@@ -42,17 +42,9 @@ export type Partie = {
   t: number;
   /** Joueur tenu par la personne qui regarde ; les autres répondent tout seuls. null sur le mur. */
   manuel: number | null;
-  roleManuel: Role;
   reponses: Record<string, string>;
-  /** Essais ratés, et numéro de l'essai gagnant. */
-  rates: number;
-  trouvee: number | null;
-  fautes: Record<number, number>;
   repondre: (phase: PhaseId, joueur: number, valeur: string) => void;
   suivant: () => void;
-  signaler: (joueur: number) => void;
-  tenter: () => void;
-  juger: (bon: boolean) => void;
   nommer: (nom: string) => void;
 };
 
@@ -70,8 +62,7 @@ export const useMoi = () => useContext(MoiCtx);
 export const DESTINATAIRE = 0;
 
 export function phasesPour(pire: boolean): Phase[] {
-  const n = (pire ? NOMS_PIRES : NOMS).length;
-  return listerPhases(Math.floor(n / 2), n - nbEnqueteurs(n) - 1);
+  return listerPhases(Math.floor((pire ? NOMS_PIRES : NOMS).length / 2));
 }
 
 const rang = (p: Partie, id: PhaseId) => p.phases.findIndex((f) => f.id === id);
@@ -176,20 +167,6 @@ export function pointsFinaux(p: Partie): Classe[] {
 }
 
 export const coeursPurs = (p: Partie) => p.vrai?.vue.coeurs ?? p.joueurs.map((_, j) => j).filter((j) => [...historique(p, true, j), main(p, true, j)].every((m) => m === "partage"));
-
-/** Une équipe d'enquêteurs, un arbitre, et tous les autres suspects. */
-export function roles(p: Partie): Role[] {
-  const moi = p.manuel ?? 0;
-  const r: Role[] = p.joueurs.map(() => "suspect");
-  r[moi] = p.roleManuel;
-  const autres = p.joueurs.map((_, j) => j).filter((j) => j !== moi);
-  if (p.roleManuel !== "arbitre") r[autres.pop()!] = "arbitre";
-  let k = nbEnqueteurs(p.joueurs.length) - (p.roleManuel === "enqueteur" ? 1 : 0);
-  for (const j of autres) if (k-- > 0) r[j] = "enqueteur";
-  return r;
-}
-
-export const avecRole = (p: Partie, role: Role) => roles(p).flatMap((r, j) => (r === role ? [j] : []));
 
 export type Duel = { rang: number; total: number; paire: [number, number]; mains: [Main, Main] | null; /** Mon pari sur ce duel, s'il y en a un. */ pari: boolean | null };
 

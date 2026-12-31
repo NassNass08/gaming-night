@@ -10,8 +10,8 @@ import { envoyer, type Reponse } from "./useJeu";
 const rien = () => {};
 /** Avant d'entrer, il n'y a pas encore de partie : juste le décor de la poste. */
 export const DEHORS: Partie = {
-  pire: false, joueurs: [], phase: { id: "accueil", chapitre: "Arrivée", nom: "Accueil", motif: "poste", duree: null }, phases: [], t: 0, manuel: null, roleManuel: "suspect",
-  reponses: {}, rates: 0, trouvee: null, fautes: {}, repondre: rien, suivant: rien, signaler: rien, tenter: rien, juger: rien, nommer: rien,
+  pire: false, joueurs: [], phase: { id: "accueil", chapitre: "Arrivée", nom: "Accueil", motif: "poste", duree: null }, phases: [], t: 0, manuel: null,
+  reponses: {}, repondre: rien, suivant: rien, nommer: rien,
 };
 
 type Etape = "porte" | "code" | "creer" | "rejoindre" | "reprendre-code" | "reprendre";

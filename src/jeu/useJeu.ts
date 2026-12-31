@@ -38,6 +38,7 @@ const PHASES: Record<Etape, (finale: boolean) => { id: PhaseId; chapitre: string
   choix: (f) => ({ id: f ? "fin-choix" : "pv-choix", chapitre: "Choix" }),
   revel: (f) => ({ id: f ? "fin-revel" : "pv-revel", chapitre: "Révélation" }),
   loup: () => ({ id: "lg-jour", chapitre: "Loup-Garou" }),
+  enquete: () => ({ id: "tr-ecriture", chapitre: "Trouve la règle" }),
   bilan: () => ({ id: "pv-bilan", chapitre: "Fin de la partie" }),
   bonus: () => ({ id: "pod-bonus", chapitre: "Podium" }),
   moments: () => ({ id: "pod-moments", chapitre: "Podium" }),
@@ -68,6 +69,11 @@ function sceneDe(vue: Vue, t: number): Scene {
     const { phase, action } = vue.loup;
     const nuit = NOCTURNES.includes(phase);
     return { id: nuit ? "lg-nuit" : "lg-jour", chapitre: "Loup-Garou", motif: "loup", debut: vue.debut + action, fin: vue.fin, ...(nuit || phase === "tir" ? { reponse: true as const } : {}) };
+  }
+  if (vue.enquete) {
+    const { phase } = vue.enquete;
+    const id = ({ ecriture: "tr-ecriture", enquete: "tr-enquete", essai: "tr-essai", verdict: "tr-essai", fin: "tr-revel" } as const)[phase];
+    return { id, chapitre: "Trouve la règle", motif: "regle", debut: vue.debut, fin: vue.fin };
   }
   const { id, chapitre } = PHASES[vue.etape](vue.manche?.finale ?? false);
   const jeu = /^(pv|fin)-/.test(id);
@@ -276,11 +282,7 @@ export function useJeu(tv?: string) {
       phases: [phase],
       t: scene.fin === null ? Math.max(0, Math.floor((heure - scene.debut) / 1000)) : duree! - reste,
       manuel: moi,
-      roleManuel: "suspect",
       reponses: { ...(choix ? { [`${question}:${moi}`]: choix } : {}), ...(m ? { [`${prefixe}-rencontre:${moi}`]: String(m.monEcoute) } : {}) },
-      rates: 0,
-      trouvee: null,
-      fautes: {},
       repondre: (id, _, valeur) => {
         if (id === "env-arrivee") return v ? void agir({ type: "decacheter", vague: v.n }) : undefined;
         if (id.endsWith("-rencontre")) return m ? void agir({ type: "ecouter", partie: vue.partie.id, manche: m.numero, paire: Number(valeur) }) : undefined;
@@ -290,9 +292,6 @@ export function useJeu(tv?: string) {
         else if (m) void agir({ type: "choisir", partie: vue.partie.id, manche: m.numero, valeur });
       },
       suivant: () => {},
-      signaler: () => {},
-      tenter: () => {},
-      juger: () => {},
       nommer: () => {},
     };
   }

@@ -7,11 +7,12 @@ import { DosScelles, Papier } from "@/components/Papier";
 import { Pastille } from "@/components/Pastille";
 import { PileDeJetons } from "@/components/PileDeJetons";
 import { Sceau } from "@/components/Sceau";
-import { Timbre } from "@/components/Timbre";
+import { Jeton } from "@/components/Jeton";
 import { Verre } from "@/components/Verre";
-import { Attente, Centre, GrandChrono, minutes, Rang } from "@/components/ui";
-import { avecRole, cagnotte, classement, duelEnCours, enPause, paires, pointsFinaux, reste, usePartie } from "@/lib/partie";
+import { Attente, Centre, minutes, Rang } from "@/components/ui";
+import { cagnotte, classement, duelEnCours, enPause, paires, pointsFinaux, reste, usePartie } from "@/lib/partie";
 import type { PhaseId } from "@/lib/phases";
+import { pointsRegle } from "@/lib/regles";
 import { sonEnveloppe } from "@/lib/son";
 import { LoupTv } from "@/loup/Tele";
 import { Decompte, Voeux } from "./Minuit";
@@ -21,7 +22,7 @@ import { calendrier, Marches, momentEnCours, Souvenir } from "./Podium";
 import { Duo } from "./PartageOuVol";
 import { DuelSynchrone } from "./Revelation";
 import { annonce, annonceEnCours, arrivee, ObjetAnnonce, presents } from "./Soiree";
-import { familleIndice, regleEnCours, suspectEnCours } from "./TrouveLaRegle";
+import { Equipe, finDeLEnquete, Sceaux, Temps } from "./TrouveLaRegle";
 
 /** Le titre à gauche, le chrono cerclé à droite. Marges de 5 %. */
 function Cadre({ children, titre, sansChrono = false }: { children: ReactNode; titre?: ReactNode; sansChrono?: boolean }) {
@@ -151,6 +152,39 @@ function PodiumTv() {
   );
 }
 
+const DEHORS = ["", "Un enquêteur", "Deux enquêteurs", "Trois enquêteurs", "Quatre enquêteurs"];
+function EnqueteTv() {
+  const p = usePartie();
+  const v = p.vrai?.vue;
+  const q = v?.enquete;
+  if (!v || !q) return null;
+  if (q.phase === "ecriture")
+    return <Cadre sansChrono><Scene objet={<Enveloppe taille="17em" className="-rotate-3" />}><Titre>{DEHORS[q.enqueteurs.length]}<br />derrière la porte</Titre><Aide>Les autres inventent une règle.</Aide><div className="flex pt-[1em]"><Equipe joueurs={q.enqueteurs} taille={4.2} noms /></div></Scene></Cadre>;
+  if (q.phase === "enquete")
+    return <Cadre sansChrono><Scene objet={<Temps taille={19} />}><Titre>Quelle est la règle&nbsp;?</Titre><Aide>Interrogez qui vous voulez.</Aide><div className="flex pt-[0.8em]"><Sceaux rates={q.rates} taille={4.6} /></div><div className="flex pt-[0.8em]"><Equipe joueurs={q.enqueteurs} taille={2.6} /></div></Scene></Cadre>;
+  if (q.phase !== "fin")
+    return <Cadre sansChrono><Scene objet={<span className="block h-[13em] w-[13em]"><Sceau /></span>}><Titre>{q.phase === "essai" ? "Ils tentent une réponse" : "Les suspects ont tranché"}</Titre><Aide>{q.phase === "essai" ? `Essai ${q.rates + 1} sur 3. Chrono en pause à ${minutes(Math.ceil(q.reste / 1000))}.` : "Pas un sourire."}</Aide><div className="flex pt-[0.8em]"><Sceaux rates={q.rates} taille={4.6} /></div></Scene></Cadre>;
+  const regle = q.regle ?? "";
+  const gagnants = q.trouvee ? q.enqueteurs : p.joueurs.flatMap((_, j) => (v.joueurs[j].retire || q.enqueteurs.includes(j) ? [] : [j]));
+  const or = `+${pointsRegle(q.trouvee ? "enqueteur" : "suspect", q.trouvee)}`;
+  return (
+    <Cadre sansChrono titre={finDeLEnquete(q)}>
+      <div className="flex min-h-0 flex-1 items-center gap-[2.6em]">
+        <Papier className="relative w-[25em] shrink-0 -rotate-2 px-[1.8em] pb-[1.9em] pt-[1.6em]">
+          <span className="absolute -right-[1.6em] -top-[2.4em] w-[5.4em]"><Sceau /></span>
+          <p className="pb-[0.3em] text-encre-douce">La règle était</p>
+          <p className="titre" style={{ fontSize: `${regle.length > 90 ? 1.65 : regle.length > 45 ? 2 : 2.5}em`, lineHeight: 1.12 }}>{regle}</p>
+        </Papier>
+        {q.trouvee ? (
+          <ul className="min-w-0 flex-1 space-y-[0.7em]">{gagnants.map((j) => <li key={j} className="flex items-center gap-[0.6em] text-[1.1em] font-semibold"><Pastille j={j} taille={2.6} /><span className="line-clamp-2 min-w-0 flex-1 leading-[1.05]">{p.joueurs[j]}</span><Jeton taille={2.7}>{or}</Jeton></li>)}</ul>
+        ) : (
+          <div className="min-w-0 flex-1 space-y-[0.9em]"><div className="flex items-center gap-[0.8em]"><Jeton taille={4}>{or}</Jeton><p className="titre text-[1.5em]">pour chaque suspect</p></div><ul className="flex flex-wrap gap-[0.4em]">{gagnants.map((j) => <li key={j} aria-label={p.joueurs[j]}><Pastille j={j} taille={2.3} /></li>)}</ul></div>
+        )}
+      </div>
+    </Cadre>
+  );
+}
+
 function vue(p: ReturnType<typeof usePartie>): ReactNode {
   const id: PhaseId = p.phase.id;
   switch (id) {
@@ -179,18 +213,7 @@ function vue(p: ReturnType<typeof usePartie>): ReactNode {
     case "pv-choix": case "fin-choix":
       return <Cadre><Scene objet={<DosScelles taille={9} />}><Titre>Dos à dos.</Titre><div className="text-[1.5em]"><Attente phase={id} /></div></Scene></Cadre>;
     case "pv-revel": case "fin-revel": return <Duels key={id} finale={id === "fin-revel"} />;
-    case "tr-depart":
-      return <Cadre><Centre><Aide>Ils sortent de la pièce</Aide>{avecRole(p, "enqueteur").map((j) => <Titre key={j}>{p.joueurs[j]}</Titre>)}</Centre></Cadre>;
-    case "tr-secret": return <Cadre><Centre><Titre grand>Chut.</Titre><Aide>Une règle secrète circule.</Aide></Centre></Cadre>;
-    case "tr-tour": {
-      const s = suspectEnCours(p);
-      return <Cadre sansChrono><Centre><Aide>Suspect {s.tour + 1} sur {avecRole(p, "suspect").length}</Aide><Titre grand={p.joueurs[s.joueur].length <= 12}>{p.joueurs[s.joueur]}</Titre><GrandChrono s={s.reste} taille={4} /></Centre></Cadre>;
-    }
-    case "tr-libre":
-      return <Cadre sansChrono><Centre><GrandChrono taille={6} /><p className="flex gap-[0.6em]">{[0, 1, 2].map((i) => <Timbre key={i} motif="regle" taille={90} className={i < p.rates ? "opacity-25" : ""} />)}</p><Aide>{familleIndice(p) ? `Indice : ${familleIndice(p)}` : "Interrogatoire libre"}</Aide></Centre></Cadre>;
-    case "tr-essai": return <Cadre><Centre><Titre grand>Ils tentent…</Titre><Aide>Que personne ne bouge.</Aide></Centre></Cadre>;
-    case "tr-revel":
-      return <Cadre sansChrono><Centre><Aide>{p.trouvee ? "Règle trouvée." : "Personne n'a trouvé."}</Aide><div className="clac rounded-lettre bg-papier p-[1.4em] text-encre"><Titre>{regleEnCours(p).consigne}</Titre></div></Centre></Cadre>;
+    case "tr-ecriture": case "tr-enquete": case "tr-essai": case "tr-revel": return <EnqueteTv />;
     case "minuit-vote":
       return <Cadre><Scene objet={<Enveloppe taille="14em" className="-rotate-3" />}><Titre>Que devient le classement&nbsp;?</Titre><div className="text-[1.5em]"><Attente phase={id} verbe="ont voté" /></div></Scene></Cadre>;
     case "minuit-decompte": return <Decompte tv />;

@@ -67,3 +67,19 @@ export function Lettre({ children, repos, className = "", pli = "7.4em", haut = 
     </div>
   );
 }
+
+/** Le secret devenu public : l'enveloppe s'ouvre toute seule, et la lettre reste sortie. `coin` : l'or gagné, posé dessus. */
+export function LettreRevelee({ children, pli, coin }: { children: ReactNode; pli: string; coin?: ReactNode }) {
+  const [ouverte, setOuverte] = useState(false);
+  useEffect(() => {
+    const h = setTimeout(() => setOuverte(true), 600);
+    return () => clearTimeout(h);
+  }, []);
+  return (
+    <div className="lettre relative min-h-0 flex-1" data-ouverte={ouverte} style={{ "--pli": pli, "--haut": "100%" } as CSSProperties} role="status">
+      <EnveloppeOuvrante sceau={96} />
+      <div className="lettre-fente"><div className="feuille papier flex flex-col justify-center text-encre">{children}</div></div>
+      {coin && ouverte && <span className="clac absolute bottom-[calc(var(--pli)-3.4em)] right-[6px] z-[5]" style={{ animationDelay: "700ms" }}>{coin}</span>}
+    </div>
+  );
+}

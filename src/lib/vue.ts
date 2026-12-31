@@ -5,6 +5,7 @@ import { actifs, affiches, coeursPurs, echeancePublique, FINALE, heureLibre, sou
 import type { Main } from "./regles";
 import { hasard } from "./tirage";
 import type { ReglagesLoup } from "./loup";
+import { MINUTES, proposer, SUSPECTS_MIN, vueEnquete, type ReglagesEnquete, type VueEnquete } from "./enquete";
 import { vueLoup, type VueLoup } from "./village";
 
 /** Ce que lit un destinataire. `choix` absent : A ou B ne change rien. `note` : ce que le texte ne dit pas. */
@@ -34,8 +35,11 @@ export type Vue = {
   resync: number;
   /** Réservé à l'hôte : ce qu'il peut encore rétablir, et jusqu'à quand. */
   retour: null | { fin: number; quoi: "partie" | "scores" };
-  menu: { pov: boolean; finale: boolean; loup: boolean };
+  menu: { pov: boolean; finale: boolean; loup: boolean; regle: boolean };
   loup: VueLoup | null;
+  enquete: VueEnquete | null;
+  /** Réservé à l'hôte : les enquêteurs proposés, dans l'ordre, et la durée de la dernière partie. */
+  equipe: null | { ordre: number[]; minutes: ReglagesEnquete["minutes"] };
   /** « Vous m'entendez ? » : `ici`, c'est cet écran qui le dit. */
   essai: { n: number; ici: boolean };
   /** Réservé à l'hôte : la composition de la dernière partie, les joueurs simulés, l'interrupteur. */
@@ -246,7 +250,9 @@ export function vuePour(s: Soiree, siege: number | null): Vue {
     avis: { n: e.avis.n, texte: e.avis.texte },
     resync: e.resync,
     retour: siege === e.hote && e.retour && e.etape === "libre" ? { fin: e.retour.fin, quoi: e.retour.quoi } : null,
-    menu: { pov: actifs(s).length >= 2, finale: peutFinale(s) && actifs(s).length >= 2, loup: !e.sansLoup },
+    menu: { pov: actifs(s).length >= 2, finale: peutFinale(s) && actifs(s).length >= 2, loup: !e.sansLoup, regle: actifs(s).length >= 1 + SUSPECTS_MIN },
+    enquete: vueEnquete(s, siege, place),
+    equipe: siege === e.hote && (e.etape === "libre" || e.etape === "bilan") ? { ordre: proposer(s), minutes: e.reglagesRegle?.minutes ?? MINUTES.defaut } : null,
     loup: vueLoup(s, siege, liste.map((j) => j.siege)),
     essai: { n: e.essai.n, ici: siege === null ? e.essai.ou === 0 : siege === e.essai.ou },
     village: siege === e.hote ? { reglages: e.reglagesLoup, simules: e.robots.filter((j) => actifs(s).includes(j)).length, ferme: e.sansLoup } : null,

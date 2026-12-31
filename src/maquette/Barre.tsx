@@ -1,7 +1,6 @@
 "use client";
 
 import type { PhaseId } from "@/lib/phases";
-import type { Role } from "@/lib/regles";
 import type { useMaquette } from "./useMaquette";
 
 type M = ReturnType<typeof useMaquette>;
@@ -38,17 +37,5 @@ export function PireCas({ m, className = "h-11 px-3" }: { m: M; className?: stri
     <button type="button" aria-pressed={m.etat.pire} onClick={() => m.agir({ type: "pire" })} className={`shrink-0 font-semibold touche ${m.etat.pire ? "bg-cire-sombre text-papier" : "bg-nuit text-papier"} ${className}`}>
       Pire cas
     </button>
-  );
-}
-
-const ROLES: { role: Role; nom: string }[] = [{ role: "enqueteur", nom: "Enquêteur" }, { role: "suspect", nom: "Suspect" }, { role: "arbitre", nom: "Arbitre" }];
-
-export function Roles({ m }: { m: M }) {
-  return (
-    <div role="group" aria-label="Voir comme" className="flex h-11 shrink-0 gap-1 bg-nuit-haute px-1 pb-1 text-base">
-      {ROLES.map((r) => (
-        <button key={r.role} type="button" aria-pressed={m.etat.role === r.role} onClick={() => m.agir({ type: "role", role: r.role })} className={`flex-1 font-semibold ${m.etat.role === r.role ? "bg-papier text-encre" : "bg-nuit text-papier"}`}>{r.nom}</button>
-      ))}
-    </div>
   );
 }

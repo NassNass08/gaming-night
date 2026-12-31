@@ -58,11 +58,8 @@ export const enveloppe = (id: string) => trouver(ENVELOPPES, id);
 
 /** Pire cas : les textes les plus longs du contenu. */
 export const enveloppeDuSoir = (pire: boolean) => trouver(ENVELOPPES, pire ? "E27" : "E01");
-export const regleDuSoir = (pire: boolean, autre: boolean) => trouver(contenu.regles, autre ? "R14" : pire ? "R18" : "R05");
 /** La mission déjà acceptée, visible dans la poche. */
 export const MISSION = trouver(ENVELOPPES, "E13");
-/** Trois idées de questions, prises dans les exemples du contenu. */
-export const idees = (tour: number) => [0, 1, 2].map((i) => contenu.regles[(tour * 3 + i) % contenu.regles.length].exempleQuestion);
 
 const CIBLES: Record<string, string> = {
   moi: "toi",
