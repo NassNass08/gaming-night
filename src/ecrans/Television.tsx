@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import { CachetPose } from "@/components/cire";
+import { Enveloppe } from "@/components/Enveloppe";
 import { Obliteration, Timbre, TimbreValeur } from "@/components/Timbre";
 import { Attente, Centre, Chrono, GrandChrono, Rang } from "@/components/ui";
 import { avecRole, cagnotte, classement, duelEnCours, enPause, paires, pointsFinaux, usePartie } from "@/lib/partie";
@@ -13,7 +13,7 @@ import { Affiche } from "./Affiche";
 import { PodiumArrive } from "./Guichet";
 import { calendrier, Marches, momentEnCours } from "./Podium";
 import { DuelSynchrone } from "./Revelation";
-import { annonce, annonceEnCours, GrandeEnveloppe, presents } from "./Soiree";
+import { annonce, annonceEnCours, presents } from "./Soiree";
 import { familleIndice, regleEnCours, suspectEnCours } from "./TrouveLaRegle";
 
 function Cadre({ children, titre, sansChrono = false }: { children: ReactNode; titre?: string; sansChrono?: boolean }) {
@@ -65,9 +65,9 @@ function Libre() {
   const pas = Math.ceil(rangs.length / Math.ceil(rangs.length / 7));
   return (
     <Cadre sansChrono titre={p.phase.id === "pv-bilan" ? "Partie finie. L'hôte choisit la suite" : p.vrai ? `Temps libre. Pour entrer, code ${p.vrai.vue.code}` : "Temps libre"}>
-      <div className="grid flex-1 grid-flow-col auto-cols-fr content-center gap-x-[1.6em] text-[1.2em]">
+      <div className="grid flex-1 grid-flow-col auto-cols-fr content-center gap-x-[1.6em] [--rang:2.58em]">
         {Array.from({ length: Math.ceil(rangs.length / pas) }, (_, i) => rangs.slice(i * pas, (i + 1) * pas)).map((col, i) => (
-          <ol key={i}>{col.map((r) => <Rang key={r.index} place={r.place} nom={r.nom} points={r.points} />)}</ol>
+          <ol key={i}>{col.map((r) => <Rang key={r.index} j={r.index} place={r.place} nom={r.nom} points={r.points} />)}</ol>
         ))}
       </div>
     </Cadre>
@@ -101,7 +101,7 @@ function Duels({ finale }: { finale: boolean }) {
   return (
     <Cadre titre={`Duel ${duel.rang + 1} sur ${duel.total}`} sansChrono>
       <div className="mx-auto h-full w-[30em] text-[1.1em]">
-        <DuelSynchrone duel={duel} moi={null} cagnotte={cagnotte(p, finale)} or={finale} />
+        <DuelSynchrone duel={duel} moi={null} cagnotte={cagnotte(p, finale)} />
       </div>
     </Cadre>
   );
@@ -115,7 +115,7 @@ function PodiumTv() {
     <Cadre titre="Le podium">
       <div className="grid min-h-0 flex-1 grid-cols-[1fr_1.05fr] items-end gap-[2em]">
         <div className="text-[1.25em]"><Marches rangs={rangs} debut={podium} /></div>
-        <ol className="grid grid-flow-col auto-cols-fr gap-x-[1em]" style={{ gridTemplateRows: `repeat(${Math.min(7, suite.length)}, auto)` }}>{suite.map((r, i) => <Rang key={r.index} place={r.place} nom={r.nom} points={r.points} retard={retard(i)} />)}</ol>
+        <ol className="grid grid-flow-col auto-cols-fr gap-x-[1em] [--rang:2.3em]" style={{ gridTemplateRows: `repeat(${Math.min(7, suite.length)}, auto)` }}>{suite.map((r, i) => <Rang key={r.index} j={r.index} place={r.place} nom={r.nom} points={r.points} retard={retard(i)} />)}</ol>
       </div>
     </Cadre>
   );
@@ -127,7 +127,7 @@ function vue(p: ReturnType<typeof usePartie>): ReactNode {
     case "accueil": case "prenom": case "salon": return <Porte />;
     case "libre": return <Libre />;
     case "env-arrivee":
-      return <Cadre sansChrono><Centre><GrandeEnveloppe taille="13em" cachet={<CachetPose />} /><Titre>Une enveloppe vient d&apos;arriver.</Titre><Aide>Tout le monde regarde son téléphone.</Aide></Centre></Cadre>;
+      return <Cadre sansChrono><Centre><Enveloppe taille="13em" className="-rotate-3" /><Titre>Une enveloppe vient d&apos;arriver.</Titre><Aide>Tout le monde regarde son téléphone.</Aide></Centre></Cadre>;
     case "env-lettre":
       return <Cadre sansChrono={p.vrai !== undefined}><Centre><Titre>Chacun lit sa lettre.</Titre><div className="text-[1.7em]"><Attente phase={id} verbe="ont fini" /></div></Centre></Cadre>;
     case "env-annonce": {
@@ -184,9 +184,9 @@ export function Television() {
   }, [arrive]);
   const loup = p.phase.id.startsWith("lg-");
   return (
-    <div className="relative h-[1080px] w-[1920px] overflow-hidden bg-nuit [container-type:size]">
+    <div className="relative h-[1080px] w-[1920px] overflow-hidden [container-type:size]">
       <div key={loup ? "loup" : `${p.phase.id}-${p.pire}-${p.vrai?.vue.manche?.numero}-${p.vrai?.vue.ouvert || p.phase.id.endsWith("-revel")}-${p.phase.id === "env-annonce" && annonceEnCours(p)}`} className={`${loup ? "" : "clac"} h-full`} style={{ fontSize: 40 }}>{loup ? <LoupTv /> : enPause(p) ? <Cadre sansChrono><Centre><Titre grand>Pause.</Titre><Aide>Les chronos sont arrêtés.</Aide></Centre></Cadre> : vue(p)}</div>
-      {p.vrai?.avis && !p.phase.id.startsWith("minuit") && p.phase.id !== "lg-nuit" && <p role="status" className="clac absolute bottom-[54px] left-[96px] max-w-[1400px] rounded-lettre bg-papier px-[1em] py-[0.6em] font-semibold text-encre" style={{ fontSize: 44 }}>{p.vrai.avis}</p>}
+      {p.vrai?.avis && !p.phase.id.startsWith("minuit") && p.phase.id !== "lg-nuit" && <p role="status" className="clac absolute bottom-[54px] left-[96px] max-w-[1400px] papier rounded-carte px-[1em] py-[0.6em] font-semibold" style={{ fontSize: 44 }}>{p.vrai.avis}</p>}
     </div>
   );
 }

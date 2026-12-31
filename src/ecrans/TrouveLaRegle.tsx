@@ -207,7 +207,7 @@ export function Essai() {
   const { p, role } = useRole();
   if (role === "arbitre")
     return (
-      <Ecran action={<Tuiles hauteur="5.4em" choix={[{ valeur: "non", mot: "Non" }, { valeur: "oui", mot: "C'est ça" }]} onChoix={(v) => p.juger(v === "oui")} />}>
+      <Ecran action={<Tuiles choix={[{ valeur: "non", mot: "Non" }, { valeur: "oui", mot: "C'est ça" }]} onChoix={(v) => p.juger(v === "oui")} />}>
         <RegleSecrete key={p.rates} reponseAttendue repos={<Consigne aide="La réponse est dans la lettre.">Ils ont trouvé&nbsp;?</Consigne>} />
       </Ecran>
     );

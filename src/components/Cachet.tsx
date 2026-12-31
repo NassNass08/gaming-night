@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { sonCire, sonSceau } from "@/lib/son";
-import { Cire } from "./cire";
 
 const DUREE = 700;
 /** Le temps de voir le sceau posé avant que l'écran ne change. */
@@ -12,7 +11,7 @@ const MARGE = 28;
 type Etat = "repos" | "appui" | "scelle";
 
 /**
- * Le geste signature. Doigt appuyé, la cire se répand 700 ms puis le sceau claque.
+ * Le geste signature. Doigt appuyé, l'anneau se remplit en 700 ms puis la cire tombe : poser une `Empreinte` dedans.
  * Relâcher, glisser hors du bouton ou perdre la fenêtre annule.
  * Clavier : maintenir Espace ou Entrée, ou appuyer une fois puis confirmer. Lecteur d'écran : activer, puis confirmer.
  */
@@ -38,7 +37,6 @@ export function Cachet({
   const [etat, setEtat] = useState<Etat>("repos");
   /** Un premier appui bref au clavier demande confirmation. */
   const [arme, setArme] = useState(false);
-  const [point, setPoint] = useState({ x: 50, y: 50 });
   const minuteur = useRef<ReturnType<typeof setTimeout>>(undefined);
   const suite = useRef<ReturnType<typeof setTimeout>>(undefined);
   const couper = useRef<() => void>(() => {});
@@ -67,9 +65,8 @@ export function Cachet({
     rappel.current();
   }
 
-  function appuyer(x: number, y: number) {
+  function appuyer() {
     if (verrou.current || disabled) return;
-    setPoint({ x, y });
     setEtat("appui");
     depuis.current = performance.now();
     couper.current();
@@ -115,8 +112,7 @@ export function Cachet({
     if (doigt.current !== null || e.button !== 0) return;
     doigt.current = e.pointerId;
     e.currentTarget.setPointerCapture(e.pointerId);
-    const b = e.currentTarget.getBoundingClientRect();
-    appuyer(((e.clientX - b.left) / b.width) * 100, ((e.clientY - b.top) / b.height) * 100);
+    appuyer();
   }
 
   function surMouvement(e: PointerEvent<HTMLButtonElement>) {
@@ -145,7 +141,7 @@ export function Cachet({
       onKeyDown={(e) => {
         if (!estTouche(e)) return;
         e.preventDefault();
-        if (!e.repeat) appuyer(50, 50);
+        if (!e.repeat) appuyer();
       }}
       onKeyUp={(e) => {
         if (!estTouche(e)) return;
@@ -162,10 +158,7 @@ export function Cachet({
       onClick={(e) => e.detail === 0 && !disabled && confirmer()}
     >
       {children}
-      {arme && etat === "repos" && <span aria-hidden className="absolute inset-x-0 top-1/2 z-10 -translate-y-1/2 bg-cire-sombre py-[0.3em] text-center font-semibold text-papier">Encore Entrée pour sceller</span>}
-      <span className="cire" style={{ "--x": `${point.x}%`, "--y": `${point.y}%`, left: "var(--x)", top: "var(--y)" } as CSSProperties}>
-        <Cire />
-      </span>
+      {arme && etat === "repos" && <span aria-hidden className="absolute inset-x-0 top-1/2 z-10 -translate-y-1/2 mx-auto w-fit rounded-full bg-cire-sombre px-[1em] py-[0.4em] text-center font-semibold text-papier">Encore Entrée pour sceller</span>}
     </button>
     <span role="status" className="sr-only">{arme && etat === "repos" ? "Appuie encore une fois pour sceller." : etat === "scelle" ? "C'est scellé." : ""}</span>
     </>

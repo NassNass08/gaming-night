@@ -1,186 +1,151 @@
 ---
-version: alpha
+version: 2
 name: La Poste de Minuit
-description: Identité visuelle d'une application de jeux de réveillon. Un bureau de poste clandestin, ouvert une seule nuit par an.
-
+description: Une application de jeu de soirée au fini iOS premium. Matières éclairées, formes douces, un seul objet spectaculaire, le sceau de cire.
 colors:
-  nuit: "#0E1B3D"            # fond de l'application
-  nuit-haute: "#1A2B5C"      # surface posée sur la nuit
-  trait-nuit: "#6F82B5"      # contours et séparateurs sur la nuit
-  papier: "#F2F4EC"          # lettres ; texte principal sur la nuit
-  papier-ombre: "#DDE2D6"    # rabats, second plan du papier
-  encre: "#0E1B3D"           # texte sur papier
-  encre-douce: "#4A5678"     # texte secondaire sur papier
-  brume: "#9FB0DA"           # texte secondaire sur la nuit
-  cire: "#E8432E"            # sceaux, grandes formes
-  cire-sombre: "#B8301D"     # texte rouge sur papier ; fond sous un texte papier
-  or: "#FFC23C"              # rare : minuit, victoire, focus clavier
-
+  nuit-0: "#050A1C"
+  nuit-1: "#0B1535"
+  lueur-cobalt: "rgba(58,104,232,.62)"
+  lueur-lagon: "rgba(34,140,190,.30)"
+  lueur-lanterne: "rgba(240,128,58,.34)"
+  texte: "#F4F6FC"
+  texte-2: "#B4C0E4"
+  papier-0: "#FFFFFF"
+  papier-1: "#F1F3F1"
+  papier-2: "#DEE3E9"
+  encre: "#101A3A"
+  encre-2: "#525D80"
+  cire: "#D33A2E"
+  cire-haut: "#DC4338"
+  cire-bas: "#B7241D"
+  or: "#FFC861"
 typography:
-  tv-titre:    { fontFamily: "Big Shoulders", fontSize: 96px, fontWeight: 800, lineHeight: 0.95 }
-  affiche:     { fontFamily: "Big Shoulders", fontSize: 64px, fontWeight: 800, lineHeight: 0.95 }
-  consigne:    { fontFamily: "Big Shoulders", fontSize: 40px, fontWeight: 700, lineHeight: 1.0 }
-  chrono:      { fontFamily: "Big Shoulders", fontSize: 56px, fontWeight: 700, lineHeight: 1.0, fontFeature: tnum }
-  jeu:         { fontFamily: "Instrument Sans", fontSize: 20px, fontWeight: 500, lineHeight: 1.4 }
-  bouton:      { fontFamily: "Instrument Sans", fontSize: 20px, fontWeight: 600, lineHeight: 1.2 }
-  detail:      { fontFamily: "Instrument Sans", fontSize: 16px, fontWeight: 500, lineHeight: 1.4 }
-
-spacing: { xs: 4px, sm: 8px, md: 16px, lg: 24px, xl: 40px, xxl: 64px }
-rounded: { none: 0px, lettre: 2px, sceau: 9999px }
-
+  titre:   { fontFamily: Gabarito, fontSize: 36px, fontWeight: 700, lineHeight: 1.04, letterSpacing: -0.022em }
+  moment:  { fontFamily: Gabarito, fontSize: 44px, fontWeight: 700, lineHeight: 1.04, letterSpacing: -0.022em }
+  chiffre: { fontFamily: Gabarito, fontWeight: 700, fontFeature: tnum }
+  texte:   { fontFamily: Figtree, fontSize: 17px, fontWeight: 500, lineHeight: 1.4 }
+  bouton:  { fontFamily: Figtree, fontSize: 19px, fontWeight: 700 }
+  detail:  { fontFamily: Figtree, fontSize: 15px, fontWeight: 500 }
+rounded: { petit: 14px, moyen: 22px, carte: 28px, panneau: 30px, bouton: 999px }
+spacing: { xs: 4px, sm: 8px, md: 12px, lg: 20px, xl: 28px, xxl: 44px }
 motion:
-  toucher:    { duration: 90ms,   easing: ease-out }
-  navigation: { duration: 220ms,  easing: "cubic-bezier(0.2, 0, 0, 1)" }
-  pli:        { duration: 320ms,  easing: "cubic-bezier(0.3, 0, 0.1, 1)" }
-  cachet:     { duration: 700ms,  easing: linear }
-  claquement: { duration: 180ms,  easing: "cubic-bezier(0.2, 1.6, 0.4, 1)" }
-  revelation: { duration: 2800ms }
+  appui:   { duration: 120ms, scale: 0.965 }
+  courant: { type: spring, bounce: 0, duration: 0.4 }
+  feuille: { type: spring, bounce: 0.15, duration: 0.4 }
+  sceau:   { type: spring, bounce: 0.3, duration: 0.42 }
 ---
 
-# La Poste de Minuit
+# La Poste de Minuit, version 2
 
-## Overview
+**Cette version remplace entièrement la première.** L'ancienne interdisait les dégradés, les ombres et les arrondis : c'est la cause du rendu plat. Ces interdictions n'existent plus.
 
-Tout ce qui est secret est une **lettre**. Tout ce qui est décidé reçoit un **cachet**. Chaque jeu a son **timbre**. Si un élément n'est ni une lettre, ni un cachet, ni un timbre, il reste discret.
+`docs/design/reference.html` et ses captures montrent le résultat attendu. **En cas de doute entre ce texte et la référence, la référence l'emporte.** `docs/design/assets` contient les matières à utiliser telles quelles.
 
-L'ambiance est nocturne, complice et un peu illicite. L'application est sobre pendant neuf écrans pour être spectaculaire au dixième.
+## 1. L'idée
 
-Ce n'est pas du papier ancien : ni parchemin, ni taches de café, ni écriture manuscrite, ni sépia. Le papier est froid, net, presque neuf.
+On regarde un guichet de nuit, éclairé par une lampe. Une seule source de lumière, **en haut à gauche**, explique tout : reflets sur les bords supérieurs, ombres vers le bas, relief de la cire. Un objet sans lumière cohérente a l'air faux.
 
-## Colors
+Quatre matières, pas une de plus :
 
-- **Nuit** couvre au moins 60 % de chaque écran de temps libre.
-- **Papier** apparaît quand il y a quelque chose à lire ou à décider. Plus l'écran est papier, plus le moment compte.
-- **Cire** signale une décision, jamais une erreur ni un simple décor. Une seule zone de cire par écran.
-- **Or** se mérite : contour de focus clavier, victoire, minuit. À minuit seulement, il remplit l'écran.
-
-Paires de texte autorisées, contrastes calculés :
-
-| Texte | Fond | Contraste |
+| Matière | Rôle | Jamais |
 |---|---|---|
-| papier | nuit | 15,2 |
-| papier | nuit-haute | 12,3 |
-| brume | nuit | 7,8 |
-| brume | nuit-haute | 6,3 |
-| or | nuit | 10,5 |
-| encre | papier | 15,2 |
-| encre-douce | papier | 6,5 |
-| cire-sombre | papier | 5,4 |
-| papier | cire-sombre | 5,4 |
+| **Nuit** | le fond, vivant mais discret | un aplat uni |
+| **Verre** | ce qui informe : classement, compteurs, barres | sur du verre |
+| **Papier** | ce qui se lit ou se décide : lettres, cartes, missions | pour toute une page |
+| **Cire et métal** | ce qui engage ou récompense : sceau, jeton de points | en simple décoration |
 
-Interdit : petit texte en `cire` sur n'importe quel fond, et `cire-sombre` sur la nuit.
+**Règle de retenue :** un seul objet spectaculaire par écran. Tout le reste est calme.
 
-## Typography
+## 2. Recettes exactes
 
-- **Big Shoulders** pour les consignes, chiffres et titres. Condensée et haute, comme un panneau de guichet. Casse normale, pas de capitales forcées.
-- **Instrument Sans** pour tout le reste.
-- Jamais plus de deux tailles par écran joueur, chrono compris à part.
-- Chiffres tabulaires pour chronos et scores, pour qu'ils ne sautent pas.
-- Un prénom trop long réduit d'un cran, puis passe sur deux lignes. Il n'est jamais coupé pendant un vote ou un choix.
+**Nuit.** Dégradé vertical `nuit-1` vers `nuit-0`, et au-dessus trois lueurs radiales : cobalt en haut à gauche, lagon à droite, lanterne en bas. Le calque dérive lentement (46 s, `transform` seulement). Grain `assets/grain.png` en `overlay`, opacité 0,75. Aucun `filter: blur` animé. Le ciel est monté une seule fois à la racine : il ne redémarre pas au changement d'écran. Les lueurs s'intensifient pour une révélation, virent à l'or à minuit, et se figent pendant la nuit du Loup-Garou. **Jamais de violet ni de rose.**
 
-## Layout
+**Papier.** `linear-gradient(168deg, #fff, #F1F3F1 46%, #DEE3E9)`. Ombre en trois couches :
+`inset 0 1px 0 #fff, 0 1px 1px rgba(0,0,0,.25), 0 12px 20px -8px rgba(2,6,24,.5), 0 36px 56px -24px rgba(2,6,24,.85)`
 
-- Écran joueur en trois bandes : en haut, le contexte (chrono, manche) ; au centre, une seule chose à lire ; en bas, une seule chose à faire.
-- Marges latérales de 24 px, zones de sécurité iPhone respectées, hauteur en `dvh`.
-- L'action principale est à 24 px au moins du bas utile.
-- Texte aligné à gauche. Le centrage est réservé au chrono, au sceau et aux révélations.
-- TV : marges de 5 %, 7 lignes au maximum.
+**Verre.** `linear-gradient(180deg, rgba(158,182,255,.17), rgba(132,158,240,.09))`, arête `inset 0 1px 0 rgba(255,255,255,.24)`, contour intérieur de 0,5 px. `backdrop-filter: blur(20px) saturate(160%)` seulement quand du contenu défile dessous, deux fois par écran au maximum.
 
-## Elevation & Depth
+**Bouton principal.** Pilule de 60 px, dégradé `cire-haut` vers `cire-bas`, texte blanc 19 px gras. Reflet haut, assombrissement bas, halo coloré :
+`inset 0 1.5px 0 rgba(255,255,255,.36), inset 0 -8px 14px -8px rgba(80,0,0,.55), 0 16px 30px -12px rgba(214,52,40,.62), 0 3px 8px rgba(0,0,0,.35)`
 
-Pas d'ombres floues. La profondeur vient de la superposition : une lettre dépasse de l'écran, un rabat se soulève, un timbre recouvre un bord. Une ombre nette de 4 px, couleur nuit, décalée vers le bas, est permise sous une lettre posée sur `nuit-haute`.
+**Bouton secondaire.** Même forme, dégradé blanc vers `#DCE1EA`, texte `encre`. **Bouton discret :** pilule ou rond de verre, 44 px. **Un seul bouton de cire par écran.**
 
-## Shapes
+**Sceau.** Toujours l'image `assets/sceau.webp`, jamais redessiné en CSS ou en SVG. Ombre portée teintée de rouge sombre.
 
-- **Lettre :** angles presque vifs (2 px), rabat triangulaire, liseré de courrier aérien sur un seul bord.
-- **Timbre :** bord dentelé en SVG, format 3:4.
-- **Sceau :** disque irrégulier, contour de cire qui coule, jamais un cercle parfait.
-- **Oblitération :** deux cercles et des vagues, en `trait-nuit` ou `encre-douce`.
+**Joueur.** Pastille ronde, initiale, dégradé propre à chacun, reflet et ombre. Sa couleur le suit partout, TV comprise. Deux prénoms identiques : couleurs différentes et deux lettres.
 
-## Components
+**Jeton de points.** Disque d'or avec tranche et reflet. Réservé aux gains révélés et à la cagnotte de Partage ou Vol.
 
-### Sceau (geste signature)
-96 px, en `cire`, libellé en `papier` placé dessous, jamais dedans.
-1. **Repos :** immobile. Consigne : « Garde le doigt appuyé ».
-2. **Appui :** la cire s'étend du point touché pendant 700 ms. La lettre s'enfonce de 2 px.
-3. **Relâché trop tôt :** la cire se rétracte en 200 ms, rien n'est envoyé.
-4. **Scellé :** claquement, léger rebond, son mat, vibration de 20 ms si disponible. L'écran affiche « C'est scellé ».
-5. **Refusé par le serveur :** le sceau se fend, une phrase dit quoi faire.
+## 3. Formes
 
-Clavier et lecteurs d'écran : Entrée, puis confirmation explicite. Pas de menu contextuel ni de sélection de texte pendant l'appui.
+Rien n'est à angle vif. Panneaux 30 px, cartes 28 px, petits éléments 14 à 22 px, boutons en pilule. Un élément dans une carte a pour rayon celui de la carte moins sa marge. Les timbres dentelés ne servent plus que d'illustration de jeu, jamais de bouton ni de carte.
 
-### Lettre secrète
-Fermée, identique pour tous les rôles. Le rabat s'ouvre en 320 ms tant que le doigt reste posé et se referme au relâchement. Même taille de papier et même position du texte quel que soit le rôle.
+## 4. Typographie
 
-### Choix double (Partage ou Vol)
-Deux lettres de même taille, même couleur, même poids. Seuls le mot et le pictogramme changent. Leur ordre est tiré au sort. Ni vert, ni rouge : l'interface ne juge pas.
+- **Gabarito** pour titres, prénoms mis en avant et chiffres. **Figtree** pour le reste. `Big Shoulders` et `Instrument Sans` disparaissent.
+- Titre de 36 à 44 px, deux lignes au maximum. Jamais de mots géants pour remplir un écran vide.
+- Trois tailles par écran au plus. La hiérarchie vient du contraste entre une taille forte et des textes calmes.
+- Chiffres tabulaires pour les chronos et les scores.
 
-### Chrono
-Chiffres seuls. Dans les 5 dernières secondes, il double de taille et bat une fois par seconde.
+## 5. Composition
 
-### Attente
-Une rangée de petits timbres, un par joueur. Quand quelqu'un a répondu, son timbre est oblitéré. On voit qui, jamais quoi.
+- Référence 390 x 844, vérifiée aussi en 375 x 667 et 430 x 932. Marges de 20 px, zones de sécurité respectées.
+- **Un écran a un objet, pas seulement un titre.** Un texte centré seul sur la nuit est interdit : montre la lettre, le joueur, la cagnotte, la pièce ou la scène.
+- Écrans de lecture et d'attente : alignés à gauche. Moments de tension : centrés.
+- Les objets peuvent dépasser du bord, comme la poche en temps libre. C'est ce qui donne de la profondeur.
+- Règles, réglages, gestion de la partie : **feuille qui monte du bas**, avec poignée, qu'on ferme en glissant. Jamais une page à onglets.
+- Sur 667 px de haut, une liste défile sous la poche, avec un fondu de bord. On réduit d'abord les vides, puis les objets, jamais les textes.
 
-### Bouton secondaire
-Contour de 2 px `trait-nuit`, texte `papier`, 56 px de haut, angles de 2 px.
+## 6. Mouvement
 
-### Classement
-Une ligne par joueur, sans cadre. Les places qui changent glissent en 220 ms. Seul le premier a un filet d'or.
+- Tout ce qui suit un doigt utilise un ressort interruptible. Réaction à l'appui, pas au relâchement.
+- **Le sceau :** l'anneau se remplit en 700 ms pendant l'appui, l'empreinte se creuse, puis la cire tombe avec un léger rebond. Son mat et vibration sur la même image.
+- **L'enveloppe :** le rabat pivote en 3D, la lettre monte avec un temps de retard, l'ombre s'allonge.
+- **La révélation :** les deux lettres basculent en profondeur, silence, puis le jeton d'or roule vers le gagnant.
+- **Entre deux écrans :** l'objet commun voyage (la pastille du joueur, la lettre), le reste fond. Pas d'apparition en cascade à chaque écran.
+- Chiffres qui changent : ils roulent.
+- `prefers-reduced-motion` : fondus de 150 ms, ciel immobile. `prefers-reduced-transparency` : verre opaque `#1B2A58`.
 
-### Timbres des jeux
-- **Partage ou Vol :** deux mains, une seule pièce.
-- **Les Enveloppes :** une enveloppe entrouverte sur un œil.
-- **Trouve la règle :** une loupe dont le verre est une bulle de dialogue.
+## 7. Secret
 
-## Motion
+- Les écrans de deux rôles différents restent identiques à deux mètres.
+- Après 600 ms, un choix scellé se retourne : les deux lettres montrent le même dos. Personne ne voit laquelle porte le sceau.
+- Les choix opposés ont même matière, même taille, même poids.
 
-- `toucher` et `navigation` pour tout ce qui est courant.
-- **Révélation de Partage ou Vol, 2,8 s :** les deux lettres se retournent face cachée (0,6 s), silence (0,8 s), la première s'ouvre (0,4 s), silence (0,5 s), la seconde s'ouvre et le résultat s'oblitère (0,5 s).
-- **Minuit :** les aiguilles se rejoignent, le sceau géant claque sur la TV et les téléphones ensemble, l'or envahit l'écran, puis des timbres retombent.
-- Anime seulement `transform` et `opacity`.
-- `prefers-reduced-motion` : fondus de 150 ms, mêmes durées de suspense.
+## 8. Nuit du Loup-Garou
 
-## Voice
+Même langage, autre lumière : la lune remplace la lampe. Scène du village en couches, une fenêtre allumée par vivant. Verre plus sombre, aucun halo de cire, luminosité basse. Écran d'un joueur endormi : presque noir.
 
-Un guichetier de nuit : complice, bref, pince-sans-rire. Tutoiement.
-- « Quelqu'un a reçu du courrier. Vérifie. »
-- « C'est scellé. Trop tard pour les remords. »
-- « Pas de réponse. On a choisi pour toi. »
+## 9. TV
 
-## Le Village (Loup-Garou)
+Une composition propre, pas un téléphone agrandi : grands panneaux, le meneur sur une lettre, prénoms de 27 px au moins pour 1280 px de large. Aucun élément ne chevauche un score. Marges de 5 %.
 
-Thème propre à ce jeu, posé sur les mêmes composants, le même sceau et les mêmes polices : la classe `.village` change seulement les encres. Valeurs et interdits : `docs/LOUP-GAROU.md`, section 6.
-- `noirceur`, `foret` : la nuit. `lune` : texte et cartes. `brouillard` : texte secondaire. `aube` : le ciel du jour, sous un texte `noirceur`.
-- `sang` : texte et contours sur `noirceur` seulement. `sang-profond` : sceau et bouton, sous un texte `lune`.
-- Le jour, le ciel porte le texte et la colline porte les gestes.
-- Une carte ne se distingue jamais d'une autre de loin : même cadre, même masse claire, deux couleurs.
-- La nuit, aucun son ni vibration sur un téléphone.
+## 10. Contrastes vérifiés
 
-## Do's and Don'ts
+`texte` sur nuit : 16,6, et 6,8 dans la lueur la plus claire. `texte-2` sur `nuit-1` : 9,9. `encre` sur papier : 13 au moins. `encre-2` sur papier : 5 au moins. Blanc sur le bouton de cire : 4,3 en haut, 6,4 en bas, donc texte gras de 19 px au minimum.
 
-**À faire**
-- Une seule idée par écran.
-- Garder les écrans calmes entre deux révélations.
-- Comparer à deux mètres les écrans de deux rôles différents : ils doivent être indiscernables.
+## 11. Ce qui trahit un écran généré
 
-**À éviter**
-- Dégradés, verre dépoli, halos, ombres floues.
-- Cartes blanches arrondies en grille, pastilles partout, emojis comme icônes.
-- Petites capitales espacées au-dessus des titres.
-- Confettis ailleurs qu'à minuit et sur le podium.
-- Une seconde couleur vive « pour égayer ».
+Refuse tout écran qui présente un de ces signes :
+1. un titre et une ligne grise centrés sur un fond vide ;
+2. un rectangle plein à angles vifs, ou une bande de couleur sur toute la largeur ;
+3. le même objet répété partout sans raison ;
+4. un dégradé violet, un halo néon, du verre empilé sur du verre ;
+5. la même ombre grise sous tous les éléments ;
+6. un texte géant qui occupe la place d'une image ;
+7. des cartes identiques en grille ;
+8. un élément qui chevauche un texte par accident ;
+9. un effet qui n'explique ni un état, ni une action.
 
-## Responsive Behavior
+## 12. L'objet principal de chaque jeu
 
-| Écran | Comportement |
-|---|---|
-| 375 x 667 | référence, tout tient sans défilement |
-| 430 x 932 | l'espace gagné va au centre, pas au texte |
-| Paysage sur téléphone | message « Remets ton téléphone droit », le jeu continue |
-| TV 1920 x 1080 | mise en page propre, pas un téléphone agrandi |
+| Jeu | Objet | Ce qu'il raconte |
+|---|---|---|
+| Arrivée | la pastille du joueur | elle prend sa couleur, puis le suit toute la soirée |
+| Trouve la règle | la lettre cachetée, avec trois sceaux | un sceau perdu, un essai perdu |
+| Partage ou Vol | la pile de jetons entre deux joueurs | elle grossit avec les manches, le chrono l'entoure |
+| Loup-Garou | la carte, puis le village | une fenêtre s'éteint à chaque mort |
+| Enveloppes | l'enveloppe fermée | la même pour tous |
+| Podium | trois marches de papier | elles montent de la troisième à la première |
 
-## Iteration Guide
-
-1. Modifier une valeur ici d'abord, puis dans le code.
-2. Déclarer les couleurs, tailles et durées comme variables Tailwind. Aucune valeur en dur dans un composant.
-3. Un nouvel écran réutilise les composants ci-dessus avant d'en inventer un.
+Maquettes : `parcours-autres-jeux.html`, `parcours-loup-garou.html`, `parcours-enveloppes.html`.

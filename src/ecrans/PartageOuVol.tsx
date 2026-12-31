@@ -1,11 +1,12 @@
 "use client";
 
-import { CachetPose } from "@/components/cire";
+import { Cachet } from "@/components/Cachet";
+import { Empreinte, Sceau } from "@/components/Sceau";
 import { TimbreValeur } from "@/components/Timbre";
-import { Attente, Centre, Consigne, corps, Ecran, GrandChrono, Liste, Picto, Pli, Tuiles } from "@/components/ui";
+import { Attente, Centre, Consigne, corps, Ecran, GrandChrono, Liste, Picto, Pli } from "@/components/ui";
 import { boutonsInverses, cagnotte, classement, duelEnCours, historique, lire, paireEcoutee, paires, useMoi, usePartie, type Partie } from "@/lib/partie";
 import type { Main } from "@/lib/regles";
-import { DuelSynchrone } from "./Revelation";
+import { DuelSynchrone, MOTS } from "./Revelation";
 
 type Props = { finale?: boolean };
 
@@ -104,11 +105,12 @@ export function Choix({ finale = false }: Props) {
   const moi = useMoi();
   const { adversaire } = maPaire(p, finale, moi);
   const cle = finale ? "fin-choix" : "pv-choix";
-  if (lire(p, cle, moi))
+  const scelle = lire(p, cle, moi) !== null;
+  if (adversaire === null && scelle)
     return (
       <Ecran titre={nomDuJeu(p, finale)}>
         <Centre>
-          <CachetPose taille={96} className="clac" />
+          <Sceau taille={132} className="clac" />
           <Consigne aide="Trop tard pour les remords.">C&apos;est scellé.</Consigne>
           <Attente phase={cle} />
         </Centre>
@@ -125,11 +127,31 @@ export function Choix({ finale = false }: Props) {
         </div>
       </Ecran>
     );
-  const tuiles = [{ valeur: "partage", mot: "Partage", main: "partage" as Main }, { valeur: "vol", mot: "Vol", main: "vol" as Main }];
-  if (boutonsInverses(p, finale, moi)) tuiles.reverse();
+  const mains: Main[] = boutonsInverses(p, finale, moi) ? ["vol", "partage"] : ["partage", "vol"];
+  const nom = p.joueurs[adversaire];
+  const aide = !scelle ? "Garde le doigt pour sceller ton choix" : lire(p, cle, adversaire) === null ? `${nom} réfléchit encore` : "On attend les autres duels";
   return (
-    <Ecran titre={nomDuJeu(p, finale)} action={<Tuiles hauteur="11em" choix={tuiles} onChoix={(v) => p.repondre(cle, moi, v)} />}>
-      <Centre><Consigne aide="Garde le doigt appuyé sur ta lettre.">Dos à dos.<br />Tu fais quoi&nbsp;?</Consigne></Centre>
+    <Ecran titre={<>Cagnotte <b className="chiffres text-[19px]">{cagnotte(p, finale)}</b></>}>
+      <div className="grid min-h-[5.6em] flex-1 content-center text-center">
+        <h1 className={nom.length > 12 && !scelle ? "titre text-[1.75em]" : "titre text-[2.45em]"}>{scelle ? <>Trop tard pour<br />changer d&apos;avis</> : <>{nom} te fait<br />confiance</>}</h1>
+        <p className="pt-[8px] text-[18px] leading-[1.25] text-brume" role="status">{aide}</p>
+      </div>
+      {/* Une fois scellées, les deux lettres montrent le même dos : personne ne voit laquelle porte la cire. */}
+      <div className="mb-[10px] grid h-[min(384px,58cqh)] shrink-0 grid-cols-2 gap-[14px]">
+        {mains.map((m) => (
+          <div key={m} className="retourne" data-dos={scelle}>
+            <div className="face" inert={scelle}>
+              <Cachet className="h-full w-full" onScelle={() => p.repondre(cle, moi, m)}>
+                <span className="papier flex h-full flex-col items-center justify-between rounded-panneau pb-[20%] pt-[38px]">
+                  <span className="titre text-[2.12em]">{MOTS[m]}</span>
+                  <Empreinte taille={112} />
+                </span>
+              </Cachet>
+            </div>
+            <div className="face face-dos papier grid place-items-center rounded-panneau" aria-hidden><Sceau taille={134} /></div>
+          </div>
+        ))}
+      </div>
     </Ecran>
   );
 }
@@ -143,7 +165,7 @@ export function ResultatPaires({ finale = false }: Props) {
   const note = duel.pari === null ? undefined : duel.pari ? `Pari gagné : +${mise / 2} pour toi.` : "Pari perdu.";
   return (
     <Ecran titre={`Duel ${duel.rang + 1} sur ${duel.total}`} sansChrono>
-      <DuelSynchrone duel={duel} moi={moi} cagnotte={mise} or={finale} note={note} />
+      <DuelSynchrone duel={duel} moi={moi} cagnotte={mise} note={note} />
     </Ecran>
   );
 }

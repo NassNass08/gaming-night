@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Lettre } from "@/components/Lettre";
-import { Bouton, Centre, Champ, Consigne, corps, Ecran, Liste, PAS_RANG, Rang, Sceller, Second, garderFocus } from "@/components/ui";
-import { classement, tientLeGuichet, useMoi, usePartie, type Vrai } from "@/lib/partie";
+import { Bouton, Centre, Champ, Consigne, corps, Ecran, Liste, Sceller, Second, garderFocus } from "@/components/ui";
+import { tientLeGuichet, useMoi, usePartie, type Vrai } from "@/lib/partie";
 import type { Action, Jeu } from "@/lib/moteur";
 import { nettoyer } from "@/lib/noms";
 import { couperSon, estMuet } from "@/lib/son";
@@ -12,7 +12,7 @@ import { Compteur } from "@/loup/ecrans";
 import { PreparerLoup } from "@/loup/Reglages";
 import { useVoix } from "@/loup/Telephone";
 import { Qr } from "./Affiche";
-import { Poche } from "./Soiree";
+import { EnAttendant, Poche } from "./Soiree";
 
 export function useVrai(): Vrai {
   const { vrai } = usePartie();
@@ -68,34 +68,18 @@ export function LibreVrai({ guichet }: { guichet: (page?: Page) => void }) {
   const p = usePartie();
   const v = useVrai();
   const moi = useMoi();
-  const rangs = classement(p);
   const { mission, points } = v.vue.poche;
   const { retour } = v.vue;
   const encore = retour ? Math.ceil((retour.fin - v.maintenant()) / 1000) : 0;
+  const hote = tientLeGuichet(p, moi);
   return (
-    <Ecran
-      titre="Temps libre"
-      action={
-        <div className="space-y-[12px]">
-          {retour && encore > 0 && <Second onClick={() => v.agir({ type: "retablir" })}>{retour.quoi === "partie" ? "Rétablir la partie" : "Rétablir les scores"} ({encore} s)</Second>}
-          {/* Le même bouton chez tout le monde : de loin, rien ne dit qui a une mission. */}
-          <Second onClick={() => v.agir({ type: "mission" })}>Valider ta mission</Second>
-          <PiedDeSalle hote={<Bouton onClick={() => guichet({ nom: "suite" })}>Lancer la suite</Bouton>} />
-        </div>
-      }
+    <EnAttendant
+      poche={<Poche points={points} mission={mission && { ...mission, reste: mission.fin === null ? null : Math.max(0, Math.ceil((mission.fin - v.maintenant()) / 1000)) }} />}
+      valider={() => void v.agir({ type: "mission" })}
     >
-      <Lettre
-        className="flex-1"
-        repos={
-          <Liste pas={PAS_RANG} label="Classement" vers={rangs.findIndex((c) => c.index === moi)}>
-            {rangs.map((c) => <Rang key={c.index} place={c.place} nom={c.nom} points={c.points} moi={c.index === moi} />)}
-          </Liste>
-        }
-      >
-        <Poche points={points} mission={mission && { ...mission, reste: mission.fin === null ? null : Math.max(0, Math.ceil((mission.fin - v.maintenant()) / 1000)) }} />
-      </Lettre>
-      <p className="pt-[0.4em] text-brume">Garde le doigt pour ouvrir ta poche.</p>
-    </Ecran>
+      {retour && encore > 0 && <Second onClick={() => v.agir({ type: "retablir" })}>{retour.quoi === "partie" ? "Rétablir la partie" : "Rétablir les scores"} ({encore} s)</Second>}
+      {(hote || v.absents.includes(v.vue.hote)) && <PiedDeSalle hote={<Bouton onClick={() => guichet({ nom: "suite" })}>Lancer la suite</Bouton>} />}
+    </EnAttendant>
   );
 }
 
@@ -116,7 +100,7 @@ export function Pause({ guichet }: { guichet: () => void }) {
   const voix = useVoix();
   const reprendre = () => v.agir({ type: "reprendre", partie: v.vue.partie.id });
   return (
-    <div className="absolute inset-0 z-20 bg-nuit">
+    <div className="fond-nuit absolute inset-0 z-20">
       <Ecran sansChrono action={<PiedDeSalle hote={<div className="space-y-[12px]"><Second onClick={guichet}>{v.vue.partie.jeu ? "Gérer la partie" : "Gérer la soirée"}</Second>{voix.perdue ? <Bouton onClick={async () => { if (await voix.prendre()) void reprendre(); }}>Prendre la voix et repartir</Bouton> : <Bouton onClick={reprendre}>Reprendre la partie</Bouton>}</div>} />}>
         <Centre><Consigne corps="affiche" aide={voix.perdue ? "L'appareil qui parle ne répond plus." : hote ? "Les chronos t'attendent." : "Les chronos sont arrêtés."}>Pause.</Consigne></Centre>
       </Ecran>
@@ -299,7 +283,7 @@ export function Guichet({ fermer, depart, regles }: { fermer: () => void; depart
   if (page.nom === "village") return <div ref={boite} tabIndex={-1} role="dialog" aria-label={TITRES.village} onKeyDown={(e) => e.key === "Escape" && fermer()} className="village h-full bg-noirceur outline-none"><PreparerLoup retour={retour ?? fermer} fini={fermer} /></div>;
 
   return (
-    <div ref={boite} tabIndex={-1} role="dialog" aria-label={TITRES[page.nom]} onKeyDown={(e) => e.key === "Escape" && fermer()} className="flex h-full flex-col bg-nuit px-[24px] pb-[calc(24px+env(safe-area-inset-bottom))] outline-none">
+    <div ref={boite} tabIndex={-1} role="dialog" aria-label={TITRES[page.nom]} onKeyDown={(e) => e.key === "Escape" && fermer()} className="flex h-full flex-col px-[20px] pb-[calc(24px+env(safe-area-inset-bottom))] outline-none">
       <header className="flex h-[64px] shrink-0 items-center justify-between"><h1 className="consigne" onClick={page === racine && hote ? compter : undefined}>{TITRES[page.nom]}</h1></header>
       <div className="flex min-h-0 flex-1 flex-col">
         {page.nom === "partie" && (
@@ -316,6 +300,7 @@ export function Guichet({ fermer, depart, regles }: { fermer: () => void; depart
             {minuit}
             {v.vue.loup && <Paire><Second onClick={() => { void voix.repeter(); fermer(); }}>Répéter la phrase</Second>{voix.ailleurs ? <Second onClick={() => void voix.prendre()}>Prendre la voix</Second> : <Second disabled={!v.tv} onClick={() => void voix.rendre()}>Rendre la voix à la TV</Second>}</Paire>}
             <Second onClick={() => ouvrir({ nom: "soiree" })}>Gérer la soirée</Second>
+            <Second onClick={regles}>Relire les règles du jeu</Second>
             <Second disabled={!ouvert} onClick={sur("passer")}>Passer cette étape</Second>
             <Bouton onClick={faire({ type: pause === null ? "pause" : "reprendre", partie: partie.id })}>{pause === null ? "Mettre en pause" : "Reprendre la partie"}</Bouton>
           </div>
@@ -343,8 +328,11 @@ export function Guichet({ fermer, depart, regles }: { fermer: () => void; depart
               <Second onClick={() => ouvrir({ nom: "place" })}>Montrer le QR code</Second>
               <Second onClick={() => ouvrir({ nom: "moi" })}>Ouvrir ton menu</Second>
             </Paire>
+            <Paire>
+              <Second onClick={regles}>Relire les règles du jeu</Second>
+              <Second onClick={faire({ type: "resync" })}>Resynchroniser tout le monde</Second>
+            </Paire>
             {courrier && etape === "libre" && <Second onClick={() => ouvrir({ nom: "courrier" })}>Régler les enveloppes</Second>}
-            <Second onClick={faire({ type: "resync" })}>Resynchroniser tout le monde</Second>
             {minuit}
             {calme && <Bouton onClick={() => ouvrir({ nom: "suite" })}>Lancer une partie</Bouton>}
           </div>
@@ -476,7 +464,7 @@ export function MinuitDabord({ fermer }: { fermer: () => void }) {
   const boite = useRef<HTMLDivElement>(null);
   useEffect(() => garderFocus(boite.current), []);
   return (
-    <div ref={boite} tabIndex={-1} role="dialog" aria-label="Minuit approche" className="flex h-full flex-col bg-nuit px-[24px] pb-[calc(24px+env(safe-area-inset-bottom))] pt-[64px] outline-none">
+    <div ref={boite} tabIndex={-1} role="dialog" aria-label="Minuit approche" className="flex h-full flex-col px-[20px] pb-[calc(24px+env(safe-area-inset-bottom))] pt-[20px] outline-none">
       <Centre><Consigne aide="La table vote pendant une minute. Le jeu se met en pause, puis reprend où il en était.">Minuit approche. On vote maintenant&nbsp;?</Consigne></Centre>
       <div className="space-y-[16px]">
         <Bouton onClick={() => { v.agir({ type: "minuit" }); fermer(); }}>Minuit d&apos;abord</Bouton>

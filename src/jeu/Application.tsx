@@ -4,7 +4,8 @@ import { MotionConfig } from "motion/react";
 import { useEffect, useState } from "react";
 import { Television } from "@/ecrans/Television";
 import { Telephone } from "@/ecrans/Telephone";
-import { CachetPose } from "@/components/cire";
+import { Sceau } from "@/components/Sceau";
+import { Ciel, tonDe } from "@/components/Ciel";
 import { Reduit } from "@/components/ui";
 import { PartieCtx } from "@/lib/partie";
 import { reveillerSon } from "@/lib/son";
@@ -32,19 +33,20 @@ export function Application({ code }: { code?: string }) {
   const dedans = partie && !ailleurs && (!code || vue!.code === code);
   return (
     <MotionConfig reducedMotion="user">
-      <main className={`${village ? "village" : ""} grid h-dvh grid-cols-1 place-items-center bg-nuit pt-[env(safe-area-inset-top)] sm:bg-nuit-haute`}>
+      <main className={`${village ? "village" : ""} relative grid h-dvh grid-cols-1 place-items-center overflow-hidden bg-nuit pt-[env(safe-area-inset-top)]`}>
+        <Ciel ton={tonDe(dedans ? partie.phase.id : undefined)} />
         <div className="relative h-full w-full min-w-0 sm:h-[min(100dvh,932px)] sm:w-[430px]">
           {statut === "charge" ? null : dedans ? (
             <PartieCtx.Provider value={{ ...partie, vrai: { ...partie.vrai!, sEteint } }}>
               <Telephone joueur={vue!.moi ?? -1} key={vue!.resync} rejouer={() => {}} sortir={() => setAilleurs(true)} />
             </PartieCtx.Provider>
           ) : (
-            <div className="h-full w-full overflow-hidden bg-nuit [container-type:size]"><div className="h-full" style={{ fontSize: 20 }}><Entree code={ailleurs ? undefined : code} entrer={(r) => { setAilleurs(false); entrer(r); }} /></div></div>
+            <div className="h-full w-full overflow-hidden [container-type:size]"><div className="h-full" style={{ fontSize: 17 }}><Entree code={ailleurs ? undefined : code} entrer={(r) => { setAilleurs(false); entrer(r); }} /></div></div>
           )}
           {refus && (
             // Refusé par le serveur : le sceau se fend, une phrase dit quoi faire.
-            <p role="alert" className={`clac pointer-events-none absolute inset-x-6 top-[72px] z-40 flex items-center gap-3 rounded-lettre px-4 py-3 font-semibold leading-tight ${partie?.phase.id === "lg-nuit" ? "bg-nuit-haute text-brume" : "bg-papier text-encre"}`}>
-              <span className="relative h-14 w-14 shrink-0"><CachetPose moitie="gauche" taille={52} className="absolute -left-1 top-0 -rotate-12" /><CachetPose moitie="droite" taille={52} className="absolute left-1 top-1 rotate-12" /></span>
+            <p role="alert" className={`clac pointer-events-none absolute inset-x-6 top-[72px] z-40 flex items-center gap-3 rounded-lettre px-4 py-3 font-semibold leading-tight ${partie?.phase.id === "lg-nuit" ? "bg-nuit-haute text-brume" : "papier"}`}>
+              <span className="relative h-14 w-14 shrink-0"><Sceau moitie="gauche" taille={52} className="absolute -left-1 top-0 -rotate-12" /><Sceau moitie="droite" taille={52} className="absolute left-1 top-1 rotate-12" /></span>
               {refus}
             </p>
           )}
@@ -67,15 +69,16 @@ export function EcranTv({ code }: { code: string }) {
   }, []);
   return (
     <MotionConfig reducedMotion="user">
-      <main className={`${village ? "village" : ""} grid h-dvh place-items-center overflow-hidden bg-nuit`}>
+      <main className={`${village ? "village" : ""} relative grid h-dvh place-items-center overflow-hidden bg-nuit`}>
+        <Ciel ton={tonDe(partie?.phase.id)} />
         {partie ? (
           <PartieCtx.Provider value={partie}>
-            <Reduit largeur={1920} hauteur={1080} className="w-[min(100vw,177.78dvh)]"><Television key={partie.vrai!.vue.resync} /></Reduit>
+            <Reduit largeur={1920} hauteur={1080} className="z-[1] w-[min(100vw,177.78dvh)]"><Television key={partie.vrai!.vue.resync} /></Reduit>
           </PartieCtx.Provider>
         ) : statut === "dehors" ? (
-          <p className="titre px-8 text-center text-5xl">Aucune soirée ne porte le code {code}.</p>
+          <p className="titre px-8 relative text-center text-5xl">Aucune soirée ne porte le code {code}.</p>
         ) : null}
-        {muette && <button type="button" onClick={() => void reveillerSon().then((pret) => setMuette(!pret))} className="touche fixed bottom-[24px] right-[24px] min-h-[56px] rounded-lettre border-2 border-trait-nuit bg-nuit px-[24px] font-semibold">Activer le son</button>}
+        {muette && <button type="button" onClick={() => void reveillerSon().then((pret) => setMuette(!pret))} className="touche fixed bottom-[24px] right-[24px] min-h-[56px] verre-doux rounded-full px-[24px] font-semibold">Activer le son</button>}
       </main>
     </MotionConfig>
   );

@@ -39,24 +39,23 @@ Nass a déjà un autre projet personnel sur ses comptes Supabase et Vercel. **Il
 - Tests : `npm test`, puis `npm run e2e` sur une base Postgres locale (migration dans `supabase/migrations`).
 
 ## Univers
-Un bureau de poste clandestin qui n'ouvre qu'une nuit par an. Ce qui est secret est une lettre cachetée, ce qui est décidé reçoit un cachet, chaque jeu a son timbre.
-- Couleurs : nuit `#0E1B3D` (fond), papier `#F2F4EC` (lettres), cire `#E8432E` (jamais de petit texte), cire sombre `#B8301D` (texte rouge sur papier, ou fond sous un texte clair), or `#FFC23C` (rare : minuit, victoire), brume `#9FB0DA` (texte secondaire sur nuit).
-- Big Shoulders Display pour titres, chiffres et chronos ; Instrument Sans pour le reste.
-- Bords dentelés, oblitérations, cachets de cire, liserés par avion. Tout en SVG et CSS, original.
-- Interdits : cartes blanches arrondies, dégradé violet, verre dépoli, emoji à la place d'icônes.
+Un guichet de nuit, éclairé par une lampe en haut à gauche. Couleurs, matières, formes et mouvements : `DESIGN.md`. Maquettes : `docs/design`.
+- Chaque matière est une pièce unique de `src/components` : `Ciel`, `Papier`, `Verre` (et `Pilule`), `Bouton` (`Bouton` de cire, un seul par écran ; `Clair`, `Second`, `Rond`), `Sceau` (et `Empreinte`), `Enveloppe`, `Pastille`, `Jeton`, `PileDeJetons`, `ChronoCercle`, `Feuille`. Ombres, dégradés et rayons vivent dans `src/app/globals.css` : aucun écran n'en redéfinit.
+- `cire-sombre` pour un texte rouge sur papier ; `brume` pour le texte secondaire sur la nuit.
+- Interdits : violet, rose, verre sur verre, emoji à la place d'icônes.
 
-## Le geste signature : le cachet
-- Une décision importante se prend doigt appuyé : la cire se répand 700 ms, puis le sceau claque (son, vibration). Relâcher avant annule.
+## Le geste signature : le sceau
+- Une décision importante se prend doigt appuyé : l'anneau se remplit en 700 ms, puis le sceau tombe (son, vibration). Relâcher avant annule.
 - Un secret se lit doigt posé sur la lettre ; elle se replie au relâchement.
-- Toujours une alternative au clavier (maintenir Espace ou Entrée, ou un appui bref puis confirmer). Composants : `Cachet`, `Lettre` ; `Sceller` (sceau de 96 px, une seule décision), `Tuiles` et `Pli` (plusieurs choix).
+- Toujours une alternative au clavier (maintenir Espace ou Entrée, ou un appui bref puis confirmer). Composants : `Cachet` (le geste), `Lettre` ; `Sceller` (une seule décision), `Tuiles` et `Pli` (plusieurs choix).
 
 ## Règles d'écran
-- Une seule question par écran : « je fais quoi, là ? ». Consigne de 8 mots maximum.
+- Une seule question par écran : « je fais quoi, là ? ». Consigne de 8 mots maximum. Un objet principal, jamais un titre seul.
 - Action principale en bas, cible de 56 px minimum.
-- Aucun défilement à 375 x 667, sauf les listes. Texte de 20 px minimum pendant un jeu.
+- Aucun défilement à 375 x 667, sauf les listes. Texte de 17 px, 15 px au minimum pour une précision.
 - Aucun rôle ne se devine en regardant un téléphone de loin.
 - L'attente n'est jamais vide : montrer qui a répondu, jamais quoi.
-- Révélations de 2 à 4 s, le reste en moins de 250 ms. Animer seulement `transform` et `opacity`. Respecter `prefers-reduced-motion`.
-- Le bouton « ? » ouvre le règlement de tous les jeux depuis n'importe quel écran (`src/lib/reglement.ts`, à garder fidèle à `docs/JEUX.md`).
-- Une liste ne coupe jamais une ligne : utiliser `Liste`.
+- Révélations de 2 à 4 s, le reste en moins de 250 ms, sauf les gestes décrits dans `DESIGN.md`. Animer seulement `transform` et `opacity`. Respecter `prefers-reduced-motion`.
+- Le bouton « ⋯ » ouvre le menu du joueur ou le guichet de l'hôte, où l'on relit le règlement de tous les jeux depuis n'importe quel écran (`src/lib/reglement.ts`, à garder fidèle à `docs/JEUX.md`).
+- Une longue liste défile sous un fondu de bord : utiliser `Liste`.
 - Tutoiement, ton complice, boutons qui commencent par un verbe.

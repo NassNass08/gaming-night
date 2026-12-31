@@ -6,39 +6,46 @@ import { attendus, ontRepondu, reste, usePartie } from "@/lib/partie";
 import type { PhaseId } from "@/lib/phases";
 import { Cachet } from "./Cachet";
 import type { Main } from "@/lib/regles";
-import { CachetPose } from "./cire";
-import { Timbre } from "./Timbre";
+import { ChronoCercle } from "./ChronoCercle";
+import { initiales, Pastille } from "./Pastille";
+import { Empreinte } from "./Sceau";
+import { Pilule } from "./Verre";
+
+export { Bouton, Second } from "./Bouton";
+export { initiales };
 
 export const minutes = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 /** Un prénom claque en affiche ; à rallonge, il baisse d'un cran puis passe à la ligne. Jamais coupé. */
 export const corps = (nom: string) => (nom.length > 12 ? "consigne" : "affiche");
 
-/** Chiffres seuls. Les 5 dernières secondes, il double et bat. `taille` en em. */
-export function Chrono({ taille = 2.8, className = "" }: { taille?: number; className?: string }) {
+/** Chiffres seuls. Les 5 dernières secondes, il bat. `taille` en em. */
+export function Chrono({ taille = 2, className = "" }: { taille?: number; className?: string }) {
   const s = reste(usePartie());
   if (s === null) return null;
   return <Chiffres s={s} taille={taille} className={className} />;
 }
 const Chiffres = ({ s, taille, className = "" }: { s: number; taille: number; className?: string }) => (
-  <span className={`chiffres inline-block ${s <= 5 ? "bat" : ""} ${className}`} style={{ fontSize: `${s <= 5 ? taille * 2 : taille}em` }} role="timer">{s <= 5 ? s : minutes(s)}</span>
+  <span className={`chiffres inline-block ${s <= 5 ? "bat" : ""} ${className}`} style={{ fontSize: `${taille}em` }} role="timer">{minutes(s)}</span>
 );
-/** Le chrono au centre de l'écran : sa place est réservée, il double sans rien pousser. */
-export const GrandChrono = ({ s, taille = 4.5 }: { s?: number; taille?: number }) => (
-  <p className="grid shrink-0 place-items-center" style={{ height: `${taille * 1.9}em` }}>{s === undefined ? <Chrono taille={taille} /> : <Chiffres s={s} taille={taille} />}</p>
-);
-
-/** Gabarit de tous les écrans : le timbre du jeu et le chrono en haut, la question au milieu, l'action en bas. */
-export function Ecran({ children, action, titre, sansChrono = false }: { children: ReactNode; action?: ReactNode; titre?: string; sansChrono?: boolean }) {
+/** Le chrono au centre de l'écran. Celui de la phase s'entoure de son anneau. */
+export function GrandChrono({ s, taille = 4.5 }: { s?: number; taille?: number }) {
   const p = usePartie();
-  const { phase, vrai } = p;
+  const r = reste(p);
+  if (s !== undefined || r === null) return <p className="grid shrink-0 place-items-center" style={{ height: `${taille * 1.5}em` }}>{s !== undefined && <Chiffres s={s} taille={taille} />}</p>;
+  return <div className="grid shrink-0 place-items-center"><ChronoCercle reste={r} duree={p.phase.duree!} taille={taille * 2.6}><Chiffres s={r} taille={taille * 0.72} /></ChronoCercle></div>;
+}
+
+/** Gabarit de tous les écrans : le contexte et le chrono en haut, la question au milieu, l'action en bas. */
+export function Ecran({ children, action, titre, sansChrono = false, className = "" }: { children: ReactNode; action?: ReactNode; titre?: ReactNode; sansChrono?: boolean; className?: string }) {
+  const p = usePartie();
+  const contenu = titre ?? p.phase.chapitre;
   return (
-    <section className="flex h-full min-h-0 flex-col px-[24px] pb-[calc(24px+env(safe-area-inset-bottom))]">
-      {/* À droite, la place des boutons posés par Telephone. */}
-      <header className={`flex h-[64px] shrink-0 items-center gap-[10px] ${vrai ? "pr-[96px]" : "pr-[52px]"}`}>
-        <span className="w-[33px] shrink-0 [&>svg]:h-auto [&>svg]:w-full"><Timbre motif={phase.motif} /></span>
-        <span className="titre min-w-0 flex-1 text-[1.1em] text-brume">{titre ?? phase.chapitre}</span>
-        {!sansChrono && reste(p) !== null && <span className="relative h-full w-[4.5em] shrink-0"><Chrono className="absolute right-0 top-[7px] origin-top-right" /></span>}
+    <section className={`flex h-full min-h-0 flex-col px-[20px] pb-[calc(20px+env(safe-area-inset-bottom))] ${className}`}>
+      {/* À droite, la place du bouton posé par Telephone. */}
+      <header className="flex h-[64px] shrink-0 items-center justify-between gap-[10px] pr-[54px]">
+        {p.phase.motif === "poste" ? <span className="titre min-w-0 text-[25px]">{contenu}</span> : <Pilule>{contenu}</Pilule>}
+        {!sansChrono && <Chrono className="shrink-0" />}
       </header>
       <div className="flex min-h-0 flex-1 flex-col">{children}</div>
       {action && <footer className="shrink-0 pt-[16px]">{action}</footer>}
@@ -60,25 +67,13 @@ export const Centre = ({ children, className = "" }: { children: ReactNode; clas
   <div className={`flex min-h-0 flex-1 flex-col justify-center gap-[1.2em] ${className}`}>{children}</div>
 );
 
-const BOUTON = "touche min-h-[56px] w-full rounded-lettre px-[0.8em] py-[0.5em] font-semibold leading-[1.2] text-papier";
-
-/** L'action de l'écran, d'une touche : une seule par écran, et jamais à côté d'un sceau. */
-export function Bouton({ children, onClick, type = "button", disabled }: { children: ReactNode; onClick?: () => void; type?: "button" | "submit"; disabled?: boolean }) {
-  return <button type={type} onClick={onClick} disabled={disabled} className={`${BOUTON} bg-cire-sombre disabled:bg-nuit-haute disabled:text-brume`}>{children}</button>;
-}
-
-/** Bouton secondaire : un simple contour. */
-export const Second = ({ children, onClick, disabled }: { children: ReactNode; onClick: () => void; disabled?: boolean }) => (
-  <button type="button" onClick={onClick} disabled={disabled} className={`${BOUTON} border-2 border-trait-nuit disabled:border-nuit-haute disabled:text-brume`}>{children}</button>
-);
-
-/** Le sceau : 96 px de cire, son libellé dessous. Une seule décision à prendre sur l'écran. */
+/** Le sceau posé, son libellé dessous. Une seule décision à prendre sur l'écran. */
 export function Sceller({ children, onScelle, muet }: { children: ReactNode; onScelle: () => void; muet?: boolean }) {
   return (
     <Cachet onScelle={onScelle} muet={muet} className="sceau-seul w-full">
-      <span className="flex flex-col items-center gap-[0.25em]">
-        <CachetPose taille={96} />
-        <span className="libelle font-semibold leading-[1.2]">{children}</span>
+      <span className="flex flex-col items-center gap-[4px]">
+        <Empreinte taille={96} pose />
+        <span className="libelle pt-[8px] text-[19px] font-bold leading-[1.2]">{children}</span>
         <span aria-hidden className="leading-[1.2] text-brume">Garde le doigt appuyé</span>
       </span>
     </Cachet>
@@ -92,16 +87,15 @@ export const Picto = ({ main, className = "" }: { main: Main; className?: string
   </svg>
 );
 
-/** Deux lettres à cacheter, strictement identiques de loin : seuls le mot et le dessin changent. */
-export function Tuiles({ choix, onChoix, hauteur = "9em" }: { choix: { valeur: string; mot: string; main?: Main }[]; onChoix: (v: string) => void; hauteur?: string }) {
+/** Deux papiers à cacheter, strictement identiques de loin : seul le mot change. */
+export function Tuiles({ choix, onChoix }: { choix: { valeur: string; mot: string }[]; onChoix: (v: string) => void }) {
   return (
-    <div className="flex gap-[16px]">
+    <div className="flex gap-[12px]">
       {choix.map((c) => (
         <Cachet key={c.valeur} className="min-w-0 flex-1" onScelle={() => onChoix(c.valeur)}>
-          <span className="relative flex flex-col items-start justify-end gap-[0.4em] rounded-lettre bg-papier p-[0.7em] text-left" style={{ height: hauteur }}>
-            <span className="avion absolute inset-x-0 top-0 h-[0.4em]" />
-            {c.main && <Picto main={c.main} className="h-[2.4em] w-[2.4em]" />}
+          <span className="papier flex h-[104px] items-center justify-center gap-[14px] rounded-carte px-[10px]">
             <span className="consigne">{c.mot}</span>
+            <Empreinte taille={58} />
           </span>
         </Cachet>
       ))}
@@ -109,22 +103,17 @@ export function Tuiles({ choix, onChoix, hauteur = "9em" }: { choix: { valeur: s
   );
 }
 
-/** Une lettre par ligne, à cacheter. */
+/** Un papier par ligne, à cacheter. */
 export const Pli = ({ children, onScelle }: { children: ReactNode; onScelle: () => void }) => (
   <Cachet className="w-full" onScelle={onScelle}>
-    <span className="relative flex min-h-[64px] items-center rounded-lettre bg-papier py-[0.4em] pl-[1.1em] pr-[0.7em] text-left font-semibold leading-[1.2]">
-      <span className="avion absolute inset-y-0 left-0 w-[0.4em]" />
-      {children}
+    <span className="papier flex min-h-[72px] items-center justify-between gap-[14px] rounded-carte py-[8px] pl-[20px] pr-[16px] text-left">
+      <span className="titre text-[1.3em]">{children}</span>
+      <Empreinte taille={46} />
     </span>
   </Cachet>
 );
 
-export function initiales(nom: string) {
-  const mots = nom.split(/[\s-]+/).filter(Boolean);
-  return mots.length > 1 ? mots[0][0] + mots[1][0].toUpperCase() : nom.slice(0, 2);
-}
-
-/** Un petit timbre par joueur, oblitéré quand il a répondu. Montre qui, jamais quoi. */
+/** Une pastille par joueur, éteinte tant qu'il n'a pas répondu. Montre qui, jamais quoi. */
 export function Attente({ phase, verbe = "ont répondu" }: { phase: PhaseId; verbe?: string }) {
   const p = usePartie();
   const faits = ontRepondu(p, phase);
@@ -133,18 +122,8 @@ export function Attente({ phase, verbe = "ont répondu" }: { phase: PhaseId; ver
   const nb = table.length - manquants.length;
   return (
     <div className="w-full">
-      <ul className="grid w-full max-w-[17em] grid-cols-8 gap-[0.25em]">
-        {table.map((j) => (
-          <li key={j} aria-label={`${p.joueurs[j]} : ${faits[j] ? "a répondu" : "réfléchit"}`} className={`relative grid aspect-[3/4] place-items-center ${faits[j] ? "bg-papier text-encre" : "bg-nuit-haute text-brume"}`}>
-            <span className="titre text-[1em]">{initiales(p.joueurs[j])}</span>
-            {faits[j] && (
-              <svg viewBox="0 0 40 53" className="oblitere absolute inset-0 h-full w-full" fill="none" stroke="var(--color-encre-douce)" strokeWidth="2.5" aria-hidden>
-                <circle cx="30" cy="40" r="13" />
-                <path d="M-2 34q5-4 10 0t10 0M-2 40q5-4 10 0t10 0M-2 46q5-4 10 0t10 0" />
-              </svg>
-            )}
-          </li>
-        ))}
+      <ul className="flex w-full max-w-[23em] flex-wrap gap-[0.45em]">
+        {table.map((j) => <li key={j} aria-label={`${p.joueurs[j]} : ${faits[j] ? "a répondu" : "réfléchit"}`} className={`attend ${faits[j] ? "" : "attend-non"}`}><Pastille j={j} taille={2.4} /></li>)}
       </ul>
       <p className="mt-[0.7em] text-brume" role="status">
         {manquants.length === 0 ? "Tout le monde est prêt." : manquants.length === 1 ? `On attend ${manquants[0]}.` : `${nb} sur ${table.length} ${verbe}.`}
@@ -154,16 +133,15 @@ export function Attente({ phase, verbe = "ont répondu" }: { phase: PhaseId; ver
 }
 
 /**
- * Liste défilante qui ne coupe jamais une ligne : sa hauteur est un multiple de `pas`, et le défilement s'aligne dessus.
+ * Liste défilante. Un fondu de bord dit qu'il y a une suite ; le défilement s'aligne sur les lignes.
  * `vers` : la ligne à montrer d'emblée (la mienne).
  */
-export function Liste({ pas, children, label, vers = 0 }: { pas: string; children: ReactNode; label: string; vers?: number }) {
+export function Liste({ children, label, vers = 0 }: { /** Hauteur d'une ligne. */ pas?: string; children: ReactNode; label: string; vers?: number }) {
   const ref = useRef<HTMLOListElement>(null);
-  const [caches, setCaches] = useState(0);
+  const [suite, setSuite] = useState({ haut: false, bas: false });
   function compter() {
     const l = ref.current;
-    const ligne = l?.firstElementChild?.clientHeight;
-    if (l && ligne) setCaches(Math.round((l.scrollHeight - l.scrollTop - l.clientHeight) / ligne));
+    if (l) setSuite({ haut: l.scrollTop > 4, bas: l.scrollHeight - l.scrollTop - l.clientHeight > 4 });
   }
   useEffect(() => {
     const l = ref.current;
@@ -177,34 +155,23 @@ export function Liste({ pas, children, label, vers = 0 }: { pas: string; childre
     return () => o.disconnect();
   }, [vers]);
   return (
-    <div className="flex h-full min-h-0 w-full flex-col text-left">
-      <div className="min-h-0 flex-1">
-        <ol ref={ref} aria-label={label} onScroll={compter} className="relative max-h-full snap-y snap-mandatory overflow-y-auto overscroll-contain [&>li]:snap-start [scrollbar-width:none]" style={{ height: `round(down, 100%, ${pas})` }}>
-          {children}
-        </ol>
-      </div>
-      <p className="flex h-[1.7em] shrink-0 items-center gap-[0.4em] text-brume" aria-hidden>
-        {caches > 0 && (
-          <>
-            {caches === 1 ? "Encore 1, fais glisser" : `Encore ${caches}, fais glisser`}
-            <svg viewBox="0 0 24 24" className="h-[0.9em] w-[0.9em]" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 9l7 7 7-7" /></svg>
-          </>
-        )}
-      </p>
-    </div>
+    <ol ref={ref} aria-label={label} tabIndex={suite.haut || suite.bas ? 0 : undefined} onScroll={compter} data-haut={suite.haut} data-bas={suite.bas} className="liste relative max-h-full min-h-0 w-full snap-y overflow-y-auto overscroll-contain text-left [&>li]:snap-start [scrollbar-width:none]">
+      {children}
+    </ol>
   );
 }
 
-export const PAS_RANG = "2.3em";
+export const PAS_RANG = "var(--rang, 52px)";
 
-/** Une ligne du classement : place, nom, points. Le premier a un filet d'or, la mienne est en gras. */
-export function Rang({ place, nom, points, moi = false, retard }: { place: number; nom: string; points: number; moi?: boolean; retard?: number }) {
+/** Une ligne du classement : place, pastille, nom, points. */
+export function Rang({ place, j, nom, points, moi = false, retard }: { place: number; j: number; nom: string; points: number; moi?: boolean; retard?: number }) {
   return (
-    <motion.li layout="position" transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }} className="h-[2.3em]">
-      <span style={retard === undefined ? undefined : ({ "--retard": `${retard}ms` } as CSSProperties)} className={`${retard === undefined ? "" : "monte"} flex h-full items-center gap-[0.5em] border-b-2 ${place === 1 ? "border-or" : "border-transparent"} ${moi ? "font-bold" : ""}`}>
-        <span className="w-[1.4em] shrink-0 tabular-nums text-brume">{place}</span>
-        <span className="min-w-0 flex-1 truncate">{nom}</span>
-        <span className="chiffres text-[2em]">{points}</span>
+    <motion.li layout="position" transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }} className="filet h-[var(--rang,52px)]">
+      <span style={retard === undefined ? undefined : ({ "--retard": `${retard}ms` } as CSSProperties)} className={`${retard === undefined ? "" : "monte"} flex h-full items-center gap-[0.7em] ${moi ? "font-bold" : ""}`}>
+        <span className="chiffres w-[1.25em] shrink-0 text-brume">{place}</span>
+        <Pastille j={j} taille={1.9} />
+        <span className={`min-w-0 flex-1 truncate ${nom.length > 22 ? "text-[0.88em]" : ""}`}>{nom}</span>
+        <span className="chiffres text-[1.2em]">{points}</span>
       </span>
     </motion.li>
   );
@@ -212,7 +179,7 @@ export function Rang({ place, nom, points, moi = false, retard }: { place: numbe
 
 /** Une ligne de gain, sur papier. */
 export const Gain = ({ nom, points, retard }: { nom: string; points: number; retard: number }) => (
-  <li className="monte flex items-center justify-between gap-[0.6em] rounded-lettre bg-papier px-[0.8em] py-[0.4em] text-encre" style={{ "--retard": `${retard}ms` } as CSSProperties}>
+  <li className="monte flex items-center justify-between gap-[0.6em] papier rounded-moyen px-[1em] py-[0.6em]" style={{ "--retard": `${retard}ms` } as CSSProperties}>
     <span className="font-semibold leading-[1.2]">{nom}</span>
     <span className="chiffres text-[2em]">+{points}</span>
   </li>
@@ -226,8 +193,7 @@ export function Champ({ id, aide, valeur, onChange, erreur, code = 0 }: { id: st
     if (erreur) champ.current?.focus();
   }, [erreur]);
   return (
-    <div className="relative rounded-lettre bg-papier px-[0.8em] pb-[0.8em] pt-[0.9em]">
-      <span className="avion absolute inset-x-0 top-0 h-[0.4em]" />
+    <div className="papier rounded-carte px-[24px] py-[14px]">
       <input
         ref={champ}
         id={id}
@@ -242,8 +208,8 @@ export function Champ({ id, aide, valeur, onChange, erreur, code = 0 }: { id: st
         enterKeyHint="go"
         aria-invalid={erreur}
         aria-describedby={aide}
-        className={`titre w-full border-b-2 border-encre-douce bg-transparent py-[0.1em] text-encre caret-encre outline-none focus:border-encre ${code ? "tracking-[0.12em]" : ""}`}
-        style={{ fontSize: valeur.length > 20 ? "1em" : "2em" }}
+        className={`titre w-full bg-transparent py-[0.1em] text-encre caret-cire outline-none ${code ? "tracking-[0.12em]" : ""}`}
+        style={{ fontSize: valeur.length > 20 ? "1.1em" : "1.8em" }}
       />
     </div>
   );

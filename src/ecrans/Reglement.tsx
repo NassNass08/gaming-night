@@ -16,7 +16,7 @@ export function Reglement({ fermer }: { fermer: () => void }) {
     return garderFocus(boite.current);
   }, []);
   return (
-    <div ref={boite} tabIndex={-1} role="dialog" aria-label="Le règlement" onKeyDown={(e) => e.key === "Escape" && fermer()} className="flex h-full flex-col bg-nuit px-[24px] pb-[calc(24px+env(safe-area-inset-bottom))] outline-none">
+    <div ref={boite} tabIndex={-1} role="dialog" aria-label="Le règlement" onKeyDown={(e) => e.key === "Escape" && fermer()} className="flex h-full flex-col px-[20px] pb-[calc(24px+env(safe-area-inset-bottom))] outline-none">
       <header className="flex h-[64px] shrink-0 items-center justify-between">
         <h1 className="consigne">Le règlement</h1>
         <Chrono taille={1.4} />
@@ -28,7 +28,7 @@ export function Reglement({ fermer }: { fermer: () => void }) {
           </button>
         ))}
       </div>
-      <article key={c.motif} tabIndex={0} aria-label={c.nom} className="mt-[0.6em] grid min-h-0 flex-1 grid-cols-1 content-start gap-[1em] overflow-y-auto overscroll-contain rounded-lettre bg-papier px-[0.9em] py-[1em] text-encre">
+      <article key={c.motif} tabIndex={0} aria-label={c.nom} className="mt-[0.6em] grid min-h-0 flex-1 grid-cols-1 content-start gap-[1em] overflow-y-auto overscroll-contain papier rounded-carte px-[1.1em] py-[1.1em]">
         <h2 className="consigne">{c.nom}</h2>
         <p className="font-semibold">{c.accroche}</p>
         <ol className="space-y-[0.7em]">

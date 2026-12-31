@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
+import { maPlace } from "./partie";
 import { apparier, classer, gains, nbEnqueteurs, ordreRevelation, pointsRegle, resultatPari } from "./regles";
 
 test("les ex æquo partagent leur place", () => {
@@ -30,4 +31,13 @@ test("répartition et points de Trouve la règle", () => {
   assert.equal(pointsRegle("suspect", null, 1, 0), 3);
   assert.equal(pointsRegle("suspect", 2, 1, 1), 0);
   assert.equal(pointsRegle("arbitre", 3, 0, 0), 2);
+});
+
+test("ma place : retard, avance, égalités", () => {
+  const dit = (points: number[], moi: number) => maPlace(classer(["Léa", "Tom", "Inès"], points), moi);
+  assert.equal(dit([0, 0, 0], 1), "Tout reste à jouer");
+  assert.equal(dit([5, 3, 1], 2), "3e, à 2 points de Tom");
+  assert.equal(dit([5, 4, 1], 1), "2e, à 1 point de Léa");
+  assert.equal(dit([5, 3, 1], 0), "En tête, avec 2 points d'avance");
+  assert.equal(dit([5, 5, 1], 1), "En tête, à égalité avec Léa");
 });

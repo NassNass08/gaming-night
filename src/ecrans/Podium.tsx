@@ -163,7 +163,7 @@ export function PodiumFinal({ rejouer, guichet }: { rejouer: () => void; guichet
       <div className="mt-[0.5em] min-h-0 flex-1">
       <Liste pas={PAS_RANG} label="Suite du classement" vers={Math.max(0, suite.findIndex((r) => r.index === moi))}>
         {suite.map((r, i) => (
-          <Rang key={r.index} place={r.place} nom={r.nom} points={r.points} moi={r.index === moi} retard={retard(i)} />
+          <Rang key={r.index} j={r.index} place={r.place} nom={r.nom} points={r.points} moi={r.index === moi} retard={retard(i)} />
         ))}
       </Liste>
       </div>

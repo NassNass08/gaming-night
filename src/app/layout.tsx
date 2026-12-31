@@ -1,10 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Big_Shoulders, Instrument_Sans } from "next/font/google";
+import { Figtree, Gabarito } from "next/font/google";
 import "./globals.css";
 
-// Google a fusionné « Big Shoulders Display » dans cette famille : la coupe Display est l'axe opsz.
-const titre = Big_Shoulders({ variable: "--police-titre", subsets: ["latin", "latin-ext"], axes: ["opsz"] });
-const texte = Instrument_Sans({ variable: "--police-texte", subsets: ["latin", "latin-ext"] });
+const titre = Gabarito({ variable: "--police-titre", subsets: ["latin", "latin-ext"] });
+const texte = Figtree({ variable: "--police-texte", subsets: ["latin", "latin-ext"] });
 
 export const metadata: Metadata = {
   title: "La Poste de Minuit",
@@ -17,7 +16,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0E1B3D",
+  themeColor: "#0B1535",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
