@@ -1,0 +1,2337 @@
+{
+  "regles": [
+    {
+      "id": "R01",
+      "famille": "parole",
+      "consigne": "Place une couleur dans chaque réponse.",
+      "exempleQuestion": "Tu as bien dormi ?",
+      "exempleReponse": "Oui, j'ai fait une nuit blanche.",
+      "accepter": "ils disent toujours une couleur"
+    },
+    {
+      "id": "R02",
+      "famille": "parole",
+      "consigne": "Ne dis jamais « je », ni « j' ».",
+      "exempleQuestion": "Tu aimes voyager ?",
+      "exempleReponse": "Voyager, c'est génial.",
+      "accepter": "ils évitent de dire je"
+    },
+    {
+      "id": "R03",
+      "famille": "parole",
+      "consigne": "Réponds en exactement trois mots.",
+      "exempleQuestion": "Tu fais quoi demain ?",
+      "exempleReponse": "Rien du tout.",
+      "accepter": "trois mots par réponse"
+    },
+    {
+      "id": "R04",
+      "famille": "parole",
+      "consigne": "Glisse le prénom d'un joueur présent dans ta réponse.",
+      "exempleQuestion": "Ton plat préféré ?",
+      "exempleReponse": "Les lasagnes, comme Léa.",
+      "accepter": "ils citent un joueur présent"
+    },
+    {
+      "id": "R05",
+      "famille": "parole",
+      "consigne": "Finis toujours ta réponse par une question.",
+      "exempleQuestion": "Tu as faim ?",
+      "exempleReponse": "Un peu, pas toi ?",
+      "accepter": "ils finissent par une question"
+    },
+    {
+      "id": "R06",
+      "famille": "geste",
+      "consigne": "Touche ton visage avant de répondre.",
+      "exempleQuestion": "Tu as des frères ?",
+      "exempleReponse": "(se gratte le nez) Oui, deux.",
+      "accepter": "ils touchent leur visage"
+    },
+    {
+      "id": "R07",
+      "famille": "geste",
+      "consigne": "Regarde quelqu'un d'autre que la personne qui t'interroge.",
+      "exempleQuestion": "Quel est ton film préféré ?",
+      "exempleReponse": "(regarde son voisin) Titanic.",
+      "accepter": "ils ne regardent pas l'enquêteur"
+    },
+    {
+      "id": "R08",
+      "famille": "geste",
+      "consigne": "Réponds les bras ou les jambes croisés, et décroise-les ensuite.",
+      "exempleQuestion": "Tu chantes bien ?",
+      "exempleReponse": "(croise les bras) Pas du tout.",
+      "accepter": "ils se croisent pour répondre"
+    },
+    {
+      "id": "R09",
+      "famille": "geste",
+      "consigne": "Hoche la tête en disant non, ou secoue-la en disant oui, dans chaque réponse.",
+      "exempleQuestion": "Tu aimes le café ?",
+      "exempleReponse": "(secoue la tête) Oui, beaucoup.",
+      "accepter": "leur tête dit le contraire"
+    },
+    {
+      "id": "R10",
+      "famille": "geste",
+      "consigne": "Compte jusqu'à trois dans ta tête avant de répondre.",
+      "exempleQuestion": "Ton âge ?",
+      "exempleReponse": "(un, deux, trois) Trente ans.",
+      "accepter": "ils attendent avant de répondre"
+    },
+    {
+      "id": "R11",
+      "famille": "logique",
+      "consigne": "Réponds à la question posée au joueur précédent. Le premier répond ce qu'il veut.",
+      "exempleQuestion": "Tu préfères la mer ?",
+      "exempleReponse": "Une omelette, hier soir.",
+      "accepter": "ils répondent à la question précédente"
+    },
+    {
+      "id": "R12",
+      "famille": "logique",
+      "consigne": "Mens à chaque réponse.",
+      "exempleQuestion": "De quelle couleur est ton haut ?",
+      "exempleReponse": "Rouge. (il est bleu)",
+      "accepter": "ils mentent toujours"
+    },
+    {
+      "id": "R13",
+      "famille": "logique",
+      "consigne": "Dis la vérité à une personne debout, mens à une personne assise.",
+      "exempleQuestion": "Tu as mangé ?",
+      "exempleReponse": "Non. (à un enquêteur assis)",
+      "accepter": "cela dépend si l'enquêteur est debout ou assis"
+    },
+    {
+      "id": "R14",
+      "famille": "logique",
+      "consigne": "Mets toujours un nombre dans ta réponse.",
+      "exempleQuestion": "Tu aimes le sport ?",
+      "exempleReponse": "Oui, deux fois par semaine.",
+      "accepter": "il y a toujours un nombre"
+    },
+    {
+      "id": "R15",
+      "famille": "logique",
+      "consigne": "Commence ta réponse par le dernier mot de la question.",
+      "exempleQuestion": "Tu aimes le chocolat ?",
+      "exempleReponse": "Chocolat… oui, surtout noir.",
+      "accepter": "ils reprennent le dernier mot"
+    },
+    {
+      "id": "R16",
+      "famille": "relation",
+      "consigne": "Réponds comme si tu étais ton voisin de gauche.",
+      "exempleQuestion": "Quel est ton métier ?",
+      "exempleReponse": "(le métier du voisin de gauche)",
+      "accepter": "ils répondent pour leur voisin de gauche"
+    },
+    {
+      "id": "R17",
+      "famille": "relation",
+      "consigne": "Réponds comme si tu étais la personne qui t'interroge.",
+      "exempleQuestion": "Tu habites où ?",
+      "exempleReponse": "(la ville de l'enquêteur)",
+      "accepter": "ils répondent à la place de l'enquêteur"
+    },
+    {
+      "id": "R18",
+      "famille": "relation",
+      "consigne": "Tu es secrètement en désaccord avec ton voisin de droite : contredis sa dernière réponse.",
+      "exempleQuestion": "Tu aimes danser ?",
+      "exempleReponse": "Non, et contrairement à lui, j'adore l'hiver.",
+      "accepter": "ils contredisent leur voisin de droite"
+    },
+    {
+      "id": "R19",
+      "famille": "relation",
+      "consigne": "Réponds comme si l'hôte de la soirée écoutait et que tu voulais lui plaire.",
+      "exempleQuestion": "Bonne soirée ?",
+      "exempleReponse": "La meilleure de ma vie, quel accueil !",
+      "accepter": "ils flattent l'hôte"
+    },
+    {
+      "id": "R20",
+      "famille": "relation",
+      "consigne": "Réponds comme si tu avais 90 ans.",
+      "exempleQuestion": "Tu fais quoi ce week-end ?",
+      "exempleReponse": "Ma sieste, si mes genoux veulent bien.",
+      "accepter": "ils jouent des personnes âgées"
+    }
+  ],
+  "enveloppes": [
+    {
+      "id": "E01",
+      "type": "dilemme",
+      "texte": "Tu peux tout garder, ou faire plaisir à tout le monde.",
+      "A": {
+        "texte": "Je garde",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 3
+          }
+        ]
+      },
+      "B": {
+        "texte": "Je partage",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 2
+          },
+          {
+            "cible": "autres",
+            "points": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "E02",
+      "type": "dilemme",
+      "texte": "Le premier du classement ne se méfie pas.",
+      "A": {
+        "texte": "Je lui prends 2 points",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 2
+          },
+          {
+            "cible": "premier",
+            "points": -2
+          }
+        ]
+      },
+      "B": {
+        "texte": "Je reste sage",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      },
+      "condition": "moi n'est pas premier"
+    },
+    {
+      "id": "E03",
+      "type": "dilemme",
+      "texte": "La gloire, ou la discrétion.",
+      "A": {
+        "texte": "Mon nom en grand",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 4
+          }
+        ]
+      },
+      "B": {
+        "texte": "En silence",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 2
+          }
+        ]
+      },
+      "revelerSi": "A"
+    },
+    {
+      "id": "E04",
+      "type": "dilemme",
+      "texte": "{X} ne sait pas que tu tiens son sort entre tes mains.",
+      "A": {
+        "texte": "Je lui prends 2 points, à visage découvert",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 2
+          },
+          {
+            "cible": "X",
+            "points": -2
+          }
+        ]
+      },
+      "B": {
+        "texte": "Je lui offre 1 point",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 2
+          },
+          {
+            "cible": "X",
+            "points": 1
+          }
+        ]
+      },
+      "revelerSi": "A"
+    },
+    {
+      "id": "E05",
+      "type": "dilemme",
+      "texte": "Le dernier du classement a besoin d'aide.",
+      "A": {
+        "texte": "Chacun pour soi",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 3
+          }
+        ]
+      },
+      "B": {
+        "texte": "Je l'aide",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          },
+          {
+            "cible": "dernier",
+            "points": 3
+          }
+        ]
+      },
+      "condition": "moi n'est pas dernier"
+    },
+    {
+      "id": "E06",
+      "type": "dilemme",
+      "texte": "Une pièce est en l'air.",
+      "A": {
+        "texte": "Pile ou face : 5 points ou rien",
+        "effets": [],
+        "hasard": {
+          "chance": 0.5,
+          "effets": [
+            {
+              "cible": "moi",
+              "points": 5
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je prends 2 points",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "E07",
+      "type": "dilemme",
+      "texte": "Choisis qui profite de cette lettre.",
+      "A": {
+        "texte": "{X} et moi, à parts égales",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 2
+          },
+          {
+            "cible": "X",
+            "points": 2
+          }
+        ]
+      },
+      "B": {
+        "texte": "Moi seulement",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "E08",
+      "type": "dilemme",
+      "texte": "Un secret contre des points.",
+      "A": {
+        "texte": "L'app révèle que cette lettre était pour toi",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 3
+          }
+        ]
+      },
+      "B": {
+        "texte": "Je garde le secret",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      },
+      "revelerSi": "A"
+    },
+    {
+      "id": "E09",
+      "type": "dilemme",
+      "texte": "Prends maintenant, ou attends minuit.",
+      "A": {
+        "texte": "2 points tout de suite",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 2
+          }
+        ]
+      },
+      "B": {
+        "texte": "4 points à minuit",
+        "effets": [],
+        "differe": {
+          "quand": "minuit",
+          "effets": [
+            {
+              "cible": "moi",
+              "points": 4
+            }
+          ]
+        }
+      },
+      "condition": "avant 23 h 30"
+    },
+    {
+      "id": "E10",
+      "type": "dilemme",
+      "texte": "Tu peux rendre {X} riche.",
+      "A": {
+        "texte": "Je lui donne 3 points, il saura que c'est toi",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 2
+          },
+          {
+            "cible": "X",
+            "points": 3
+          }
+        ]
+      },
+      "B": {
+        "texte": "Je garde 3 points",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 3
+          }
+        ]
+      },
+      "revelerSi": "A"
+    },
+    {
+      "id": "E11",
+      "type": "mission",
+      "texte": "Fais dire « évidemment » à {X}.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "E12",
+      "type": "mission",
+      "texte": "Fais raconter à {X} un souvenir de vacances.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "E13",
+      "type": "mission",
+      "texte": "Fais chanter à {X} au moins une phrase d'une chanson.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "E14",
+      "type": "mission",
+      "texte": "Fais deviner à {X} ton film préféré.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "E15",
+      "type": "mission",
+      "texte": "Fais-toi expliquer par {X} quelque chose que tu sais déjà très bien.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "E16",
+      "type": "mission",
+      "texte": "Obtiens de {X} un compliment sur ta tenue, sans le demander.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "E17",
+      "type": "mission",
+      "texte": "Fais porter un toast à {X}, avec la boisson de son choix.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "E18",
+      "type": "mission",
+      "texte": "Fais dire à {X} un pays, une couleur et un animal en moins d'une minute.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "E19",
+      "type": "mission",
+      "texte": "Fais imiter une célébrité à {X}.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "E20",
+      "type": "mission",
+      "texte": "Échange ta place avec {X} sans donner de raison.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "E21",
+      "type": "mission",
+      "texte": "Fais avouer à {X} sa pire résolution de l'année.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "E22",
+      "type": "mission",
+      "texte": "Convaincs {X} de prendre une photo de groupe.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "E23",
+      "type": "mission",
+      "texte": "Fais dire à {X} « tu as raison » deux fois.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "E24",
+      "type": "mission",
+      "texte": "Fais rire {X} avec une blague ratée.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "E25",
+      "type": "mission",
+      "texte": "Obtiens de {X} une résolution pour 2027.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "E26",
+      "type": "mission",
+      "texte": "Fais applaudir {X} sans rien expliquer.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "E27",
+      "type": "mission",
+      "texte": "Fais parler {X} et {Y} ensemble d'un sujet absurde pendant une minute.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 4
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "E28",
+      "type": "dilemme",
+      "texte": "{X} et {Y} : un seul aura ton point bonus.",
+      "A": {
+        "texte": "Pour {X}",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 2
+          },
+          {
+            "cible": "X",
+            "points": 2
+          }
+        ]
+      },
+      "B": {
+        "texte": "Pour {Y}",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 2
+          },
+          {
+            "cible": "Y",
+            "points": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "E29",
+      "type": "dilemme",
+      "texte": "Sois généreux avec ceux qui perdent.",
+      "A": {
+        "texte": "Les trois derniers gagnent 2 points",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          },
+          {
+            "cible": "trois_derniers",
+            "points": 2
+          }
+        ]
+      },
+      "B": {
+        "texte": "Je gagne 2 points",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 2
+          }
+        ]
+      },
+      "condition": "moi n'est pas dans les trois derniers"
+    },
+    {
+      "id": "E30",
+      "type": "dilemme",
+      "texte": "Quelqu'un doit y gagner. Mais qui ?",
+      "A": {
+        "texte": "Un joueur au hasard gagne 4 points",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          },
+          {
+            "cible": "hasard",
+            "points": 4
+          }
+        ]
+      },
+      "B": {
+        "texte": "Je gagne 2 points",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "E31",
+      "type": "trahison",
+      "texte": "{X} ne surveille pas ses points.",
+      "A": {
+        "texte": "Je lui en prends 2, en secret",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 2
+          },
+          {
+            "cible": "X",
+            "points": -2
+          }
+        ]
+      },
+      "B": {
+        "texte": "Je passe mon chemin",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "E32",
+      "type": "trahison",
+      "texte": "Un vol, et deux suspects : toi et {Y}.",
+      "A": {
+        "texte": "Je vole 2 points à {X}. L'app annonce : « C'est {Y} ou {moi} »",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 3
+          },
+          {
+            "cible": "X",
+            "points": -2
+          }
+        ],
+        "annonceSuspects": [
+          "moi",
+          "Y"
+        ]
+      },
+      "B": {
+        "texte": "Je passe mon chemin",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "E33",
+      "type": "trahison",
+      "texte": "Les trois premiers se croient à l'abri.",
+      "A": {
+        "texte": "Je prends 1 point à chacun",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 3
+          },
+          {
+            "cible": "trois_premiers",
+            "points": -1
+          }
+        ]
+      },
+      "B": {
+        "texte": "Je gagne 1 point",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      },
+      "condition": "moi n'est pas dans les trois premiers"
+    },
+    {
+      "id": "E34",
+      "type": "trahison",
+      "texte": "Un sourire à {X}, un couteau pour {Y}.",
+      "A": {
+        "texte": "J'offre 1 point à {X} et j'en prends 2 à {Y}",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 2
+          },
+          {
+            "cible": "X",
+            "points": 1
+          },
+          {
+            "cible": "Y",
+            "points": -2
+          }
+        ]
+      },
+      "B": {
+        "texte": "Je ne fais de mal à personne",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "E35",
+      "type": "trahison",
+      "texte": "Quelqu'un t'a volé ce soir. Tu veux savoir qui ?",
+      "A": {
+        "texte": "Dis-moi son nom, à moi seul",
+        "effets": [],
+        "revelation": "dernier_voleur"
+      },
+      "B": {
+        "texte": "Je préfère 2 points",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 2
+          }
+        ]
+      },
+      "condition": "moi a perdu des points par une enveloppe"
+    },
+    {
+      "id": "E36",
+      "type": "mission",
+      "texte": "Fais croire à {X} que tu as reçu une enveloppe contre lui.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      },
+      "ton": "intrigue"
+    },
+    {
+      "id": "E37",
+      "type": "mission",
+      "texte": "Fais dire à {X} ce que contenait sa dernière enveloppe.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      },
+      "ton": "intrigue"
+    },
+    {
+      "id": "E38",
+      "type": "mission",
+      "texte": "Passe un accord secret avec {X} contre {Y}.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      },
+      "ton": "intrigue"
+    },
+    {
+      "id": "E39",
+      "type": "mission",
+      "texte": "Fais jurer à {X} qu'il ne te volera jamais.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      },
+      "ton": "intrigue"
+    },
+    {
+      "id": "E40",
+      "type": "mission",
+      "texte": "Fais accuser {Y} par {X}, sans l'accuser toi-même.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 4
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      },
+      "ton": "intrigue"
+    },
+    {
+      "id": "E41",
+      "type": "mission",
+      "texte": "Convaincs {X} que tu es le plus honnête de la soirée.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      },
+      "ton": "intrigue"
+    },
+    {
+      "id": "E42",
+      "type": "mission",
+      "texte": "Fais-toi accuser à tort par {X}.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 4
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      },
+      "ton": "intrigue"
+    },
+    {
+      "id": "G01",
+      "type": "groupe",
+      "titre": "Le pacte",
+      "texte": "{equipe} et toi êtes liés. Si vous tenez tous les deux, vous gagnez.",
+      "A": {
+        "texte": "Je trahis",
+        "effets": []
+      },
+      "B": {
+        "texte": "Je tiens parole",
+        "effets": []
+      },
+      "groupe": {
+        "taille": 2,
+        "traitre": "A",
+        "sansReponse": "B",
+        "bareme": {
+          "0": {
+            "loyal": 3,
+            "traitre": 0
+          },
+          "1": {
+            "loyal": 0,
+            "traitre": 5
+          },
+          "2": {
+            "loyal": 0,
+            "traitre": 0
+          }
+        }
+      },
+      "membresConnus": true
+    },
+    {
+      "id": "G02",
+      "type": "groupe",
+      "titre": "Le coffre à trois clés",
+      "texte": "Avec {equipe}, vous gardez un coffre. Un seul peut partir avec.",
+      "A": {
+        "texte": "Je pars avec le coffre",
+        "effets": []
+      },
+      "B": {
+        "texte": "Je monte la garde",
+        "effets": []
+      },
+      "groupe": {
+        "taille": 3,
+        "traitre": "A",
+        "sansReponse": "B",
+        "bareme": {
+          "0": {
+            "loyal": 3,
+            "traitre": 0
+          },
+          "1": {
+            "loyal": 0,
+            "traitre": 6
+          },
+          "2+": {
+            "loyal": 0,
+            "traitre": 0
+          }
+        }
+      },
+      "membresConnus": true
+    },
+    {
+      "id": "G03",
+      "type": "groupe",
+      "titre": "Le silence",
+      "texte": "Quelqu'un d'autre a la même lettre. Tu ignores qui. Il peut te dénoncer.",
+      "A": {
+        "texte": "Je dénonce",
+        "effets": []
+      },
+      "B": {
+        "texte": "Je me tais",
+        "effets": []
+      },
+      "groupe": {
+        "taille": 2,
+        "traitre": "A",
+        "sansReponse": "B",
+        "bareme": {
+          "0": {
+            "loyal": 2,
+            "traitre": 0
+          },
+          "1": {
+            "loyal": 0,
+            "traitre": 3,
+            "reveler": "loyaux"
+          },
+          "2": {
+            "loyal": 0,
+            "traitre": 0,
+            "reveler": "tous"
+          }
+        }
+      },
+      "membresConnus": false
+    },
+    {
+      "id": "G04",
+      "type": "groupe",
+      "titre": "Le complot",
+      "texte": "Avec {equipe}, vous pouvez dépouiller {X}. Il suffit que personne ne parle.",
+      "A": {
+        "texte": "Je préviens {X}",
+        "effets": []
+      },
+      "B": {
+        "texte": "Je participe",
+        "effets": []
+      },
+      "groupe": {
+        "taille": 3,
+        "traitre": "A",
+        "sansReponse": "B",
+        "bareme": {
+          "0": {
+            "loyal": 3,
+            "traitre": 0,
+            "cible": -2
+          },
+          "1": {
+            "loyal": 0,
+            "traitre": 4,
+            "reveler": "loyaux_a_X"
+          },
+          "2+": {
+            "loyal": 0,
+            "traitre": 2
+          }
+        }
+      },
+      "membresConnus": true
+    },
+    {
+      "id": "G05",
+      "type": "groupe",
+      "titre": "La chute du premier",
+      "texte": "Vous êtes cinq contre {premier}. Vous ne savez pas qui sont les autres.",
+      "A": {
+        "texte": "Je le préviens",
+        "effets": []
+      },
+      "B": {
+        "texte": "Je frappe",
+        "effets": []
+      },
+      "groupe": {
+        "taille": 5,
+        "traitre": "A",
+        "sansReponse": "B",
+        "bareme": {
+          "0": {
+            "loyal": 3,
+            "traitre": 0,
+            "cible": -3
+          },
+          "1": {
+            "loyal": 1,
+            "traitre": 4,
+            "cible": -1
+          },
+          "2+": {
+            "loyal": 0,
+            "traitre": 1
+          }
+        }
+      },
+      "membresConnus": false,
+      "cible": "premier",
+      "condition": "premier n'est pas destinataire"
+    },
+    {
+      "id": "G06",
+      "type": "groupe",
+      "titre": "La cagnotte",
+      "texte": "Avec {equipe}, vous partagez une cagnotte de 12 points. En principe.",
+      "A": {
+        "texte": "Je me sers d'abord",
+        "effets": []
+      },
+      "B": {
+        "texte": "Je partage",
+        "effets": []
+      },
+      "groupe": {
+        "taille": 4,
+        "traitre": "A",
+        "sansReponse": "B",
+        "bareme": {
+          "0": {
+            "loyal": 3,
+            "traitre": 0
+          },
+          "1": {
+            "loyal": 1,
+            "traitre": 5
+          },
+          "2": {
+            "loyal": 0,
+            "traitre": 2
+          },
+          "3+": {
+            "loyal": 0,
+            "traitre": 0
+          }
+        }
+      },
+      "membresConnus": true
+    },
+    {
+      "id": "G07",
+      "type": "groupe",
+      "titre": "Les gourmands",
+      "texte": "Vous êtes cinq. Prends 2 points sans risque, ou tente 5. Au-delà de deux gourmands, ils n'ont rien.",
+      "A": {
+        "texte": "Je tente 5",
+        "effets": []
+      },
+      "B": {
+        "texte": "Je prends 2",
+        "effets": []
+      },
+      "groupe": {
+        "taille": 5,
+        "traitre": "A",
+        "sansReponse": "B",
+        "bareme": {
+          "0": {
+            "loyal": 2,
+            "traitre": 0
+          },
+          "1": {
+            "loyal": 2,
+            "traitre": 5
+          },
+          "2": {
+            "loyal": 2,
+            "traitre": 5
+          },
+          "3+": {
+            "loyal": 2,
+            "traitre": 0
+          }
+        }
+      },
+      "membresConnus": false
+    },
+    {
+      "id": "G08",
+      "type": "groupe",
+      "titre": "Le bouc émissaire",
+      "texte": "Avec {equipe} : quelqu'un doit se sacrifier. Si personne ne bouge, vos trois noms sont affichés.",
+      "A": {
+        "texte": "Ce ne sera pas moi",
+        "effets": []
+      },
+      "B": {
+        "texte": "Je me sacrifie",
+        "effets": []
+      },
+      "groupe": {
+        "taille": 3,
+        "traitre": "A",
+        "sansReponse": "B",
+        "bareme": {
+          "0": {
+            "loyal": 2,
+            "traitre": 0
+          },
+          "1": {
+            "loyal": 1,
+            "traitre": 3
+          },
+          "2": {
+            "loyal": 0,
+            "traitre": 4
+          },
+          "3": {
+            "loyal": 0,
+            "traitre": 0,
+            "reveler": "tous"
+          }
+        }
+      },
+      "membresConnus": true
+    },
+    {
+      "id": "G09",
+      "type": "groupe",
+      "titre": "Le mur",
+      "texte": "Avec {equipe}, vous tenez un mur. Il supporte un seul lâche.",
+      "A": {
+        "texte": "Je lâche",
+        "effets": []
+      },
+      "B": {
+        "texte": "Je tiens",
+        "effets": []
+      },
+      "groupe": {
+        "taille": 4,
+        "traitre": "A",
+        "sansReponse": "B",
+        "bareme": {
+          "0": {
+            "loyal": 3,
+            "traitre": 0
+          },
+          "1": {
+            "loyal": 3,
+            "traitre": 4
+          },
+          "2+": {
+            "loyal": 0,
+            "traitre": 0
+          }
+        }
+      },
+      "membresConnus": true
+    },
+    {
+      "id": "Q01",
+      "type": "equipe",
+      "titre": "La photo",
+      "texte": "Avec {equipe} : obtenez une photo où toute la table lève la main gauche. Personne ne doit savoir pourquoi.",
+      "equipe": {
+        "taille": 3,
+        "minutes": 15,
+        "validateur": "temoin",
+        "reussite": 3
+      }
+    },
+    {
+      "id": "Q02",
+      "type": "equipe",
+      "titre": "La rumeur",
+      "texte": "Avec {equipe} : faites croire à {X} qu'il a oublié quelque chose d'important ce soir. Rien de grave, et vous le rassurez à la fin.",
+      "equipe": {
+        "taille": 3,
+        "minutes": 15,
+        "validateur": "temoin",
+        "reussite": 3
+      }
+    },
+    {
+      "id": "Q03",
+      "type": "equipe",
+      "titre": "Le refrain",
+      "texte": "Avec {equipe} : faites chanter toute la table en même temps. L'un de vous travaille contre les autres.",
+      "equipe": {
+        "taille": 4,
+        "minutes": 15,
+        "validateur": "temoin",
+        "reussite": 3,
+        "saboteur": {
+          "nombre": 1,
+          "siEchec": 5
+        }
+      }
+    },
+    {
+      "id": "Q04",
+      "type": "equipe",
+      "titre": "Le silence d'or",
+      "texte": "Avec {equipe} : obtenez dix secondes de silence complet. L'un de vous travaille contre les autres.",
+      "equipe": {
+        "taille": 4,
+        "minutes": 15,
+        "validateur": "temoin",
+        "reussite": 3,
+        "saboteur": {
+          "nombre": 1,
+          "siEchec": 5
+        }
+      }
+    },
+    {
+      "id": "Q05",
+      "type": "equipe",
+      "titre": "La ola",
+      "texte": "Avec {equipe} : lancez une ola que toute la table suit. L'un de vous travaille contre les autres.",
+      "equipe": {
+        "taille": 5,
+        "minutes": 15,
+        "validateur": "temoin",
+        "reussite": 3,
+        "saboteur": {
+          "nombre": 1,
+          "siEchec": 5
+        }
+      }
+    },
+    {
+      "id": "E43",
+      "type": "mission",
+      "texte": "Disparais à l'étage pendant cinq minutes, sans dire où tu vas.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      },
+      "ton": "maison",
+      "lieu": "etage",
+      "auGrandJour": false,
+      "validateur": "temoin"
+    },
+    {
+      "id": "E44",
+      "type": "mission",
+      "texte": "Lave cinq verres comme si de rien n'était.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      },
+      "ton": "maison",
+      "lieu": "cuisine",
+      "auGrandJour": false,
+      "validateur": "temoin"
+    },
+    {
+      "id": "E45",
+      "type": "mission",
+      "texte": "Allonge-toi sur le canapé jusqu'à ce que quelqu'un te demande si ça va.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      },
+      "ton": "maison",
+      "lieu": "canape",
+      "auGrandJour": false,
+      "validateur": "temoin"
+    },
+    {
+      "id": "E46",
+      "type": "mission",
+      "texte": "Fais une roulade au salon, là où il y a la place.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      },
+      "ton": "maison",
+      "lieu": "salon",
+      "auGrandJour": true,
+      "validateur": "temoin"
+    },
+    {
+      "id": "E47",
+      "type": "mission",
+      "texte": "Fais visiter une pièce à {X} comme un agent immobilier.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      },
+      "ton": "maison",
+      "lieu": "salon",
+      "auGrandJour": true,
+      "validateur": "X"
+    },
+    {
+      "id": "E48",
+      "type": "mission",
+      "texte": "Fais tenir quatre personnes sur le canapé en même temps, toi compris.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      },
+      "ton": "maison",
+      "lieu": "canape",
+      "auGrandJour": false,
+      "validateur": "temoin"
+    },
+    {
+      "id": "E49",
+      "type": "mission",
+      "texte": "Attire {X} et {Y} dans la cuisine au même moment.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 4
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      },
+      "ton": "maison",
+      "lieu": "cuisine",
+      "auGrandJour": false,
+      "validateur": "X"
+    },
+    {
+      "id": "E50",
+      "type": "mission",
+      "texte": "Cache une cuillère au salon et fais-la trouver à {X}, en disant seulement chaud ou froid.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      },
+      "ton": "maison",
+      "lieu": "salon",
+      "auGrandJour": true,
+      "validateur": "X"
+    },
+    {
+      "id": "E51",
+      "type": "mission",
+      "texte": "Fais débarrasser trois choses de la table à {X}, sans le lui demander directement.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      },
+      "ton": "maison",
+      "lieu": "table",
+      "auGrandJour": false,
+      "validateur": "X"
+    },
+    {
+      "id": "E52",
+      "type": "mission",
+      "texte": "Convaincs {X} d'échanger une chaussette avec toi.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 4
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      },
+      "ton": "maison",
+      "lieu": "salon",
+      "auGrandJour": false,
+      "validateur": "X"
+    },
+    {
+      "id": "E53",
+      "type": "mission",
+      "texte": "Fais préparer à {X} et {Y} un plateau pour toute la table.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 4
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      },
+      "ton": "maison",
+      "lieu": "cuisine",
+      "auGrandJour": false,
+      "validateur": "X"
+    },
+    {
+      "id": "E54",
+      "type": "mission",
+      "texte": "Lance un défilé dans le couloir : {X}, {Y} et toi devez passer.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 4
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      },
+      "ton": "maison",
+      "lieu": "couloir",
+      "auGrandJour": true,
+      "validateur": "X"
+    },
+    {
+      "id": "E55",
+      "type": "mission",
+      "texte": "Fais danser {X} dans la cuisine pendant un refrain entier.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 3
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      },
+      "ton": "maison",
+      "lieu": "cuisine",
+      "auGrandJour": false,
+      "validateur": "X"
+    },
+    {
+      "id": "E56",
+      "type": "mission",
+      "texte": "Obtiens de {X} qu'il aille chercher à l'étage un objet qui n'existe pas.",
+      "A": {
+        "texte": "J'accepte",
+        "effets": [],
+        "mission": {
+          "minutes": 20,
+          "reussite": [
+            {
+              "cible": "moi",
+              "points": 4
+            }
+          ]
+        }
+      },
+      "B": {
+        "texte": "Je refuse",
+        "effets": [
+          {
+            "cible": "moi",
+            "points": 1
+          }
+        ]
+      },
+      "ton": "maison",
+      "lieu": "etage",
+      "auGrandJour": false,
+      "validateur": "X"
+    },
+    {
+      "id": "D01",
+      "type": "duel",
+      "titre": "Le canapé",
+      "A": {
+        "texte": "Fais asseoir {X} sur le canapé."
+      },
+      "B": {
+        "texte": "Empêche {X} de s'asseoir sur le canapé."
+      },
+      "lieu": "canape",
+      "duel": {
+        "taille": 2,
+        "minutes": 10,
+        "gain": 4,
+        "arbitre": "X",
+        "question": "T'es-tu assis sur le canapé ?",
+        "siOui": "A",
+        "siNon": "B"
+      }
+    },
+    {
+      "id": "D02",
+      "type": "duel",
+      "titre": "La cuisine",
+      "A": {
+        "texte": "Fais entrer {X} dans la cuisine."
+      },
+      "B": {
+        "texte": "Garde {X} hors de la cuisine."
+      },
+      "lieu": "cuisine",
+      "duel": {
+        "taille": 2,
+        "minutes": 10,
+        "gain": 4,
+        "arbitre": "X",
+        "question": "Es-tu entré dans la cuisine ?",
+        "siOui": "A",
+        "siNon": "B"
+      }
+    },
+    {
+      "id": "D03",
+      "type": "duel",
+      "titre": "L'étage",
+      "A": {
+        "texte": "Fais monter {X} à l'étage."
+      },
+      "B": {
+        "texte": "Garde {X} en bas."
+      },
+      "lieu": "etage",
+      "duel": {
+        "taille": 2,
+        "minutes": 10,
+        "gain": 4,
+        "arbitre": "X",
+        "question": "Es-tu monté à l'étage ?",
+        "siOui": "A",
+        "siNon": "B"
+      }
+    },
+    {
+      "id": "D04",
+      "type": "duel",
+      "titre": "Le chapeau",
+      "A": {
+        "texte": "Fais porter à {X} quelque chose sur la tête."
+      },
+      "B": {
+        "texte": "Fais en sorte que {X} garde la tête nue."
+      },
+      "lieu": "salon",
+      "duel": {
+        "taille": 2,
+        "minutes": 10,
+        "gain": 4,
+        "arbitre": "X",
+        "question": "As-tu porté quelque chose sur la tête ?",
+        "siOui": "A",
+        "siNon": "B"
+      }
+    },
+    {
+      "id": "D05",
+      "type": "duel",
+      "titre": "Le mot",
+      "A": {
+        "texte": "Fais dire « escalier » à {X}."
+      },
+      "B": {
+        "texte": "Empêche {X} de dire « escalier »."
+      },
+      "lieu": "salon",
+      "duel": {
+        "taille": 2,
+        "minutes": 10,
+        "gain": 4,
+        "arbitre": "X",
+        "question": "As-tu dit le mot « escalier » ?",
+        "siOui": "A",
+        "siNon": "B"
+      }
+    },
+    {
+      "id": "D06",
+      "type": "duel",
+      "titre": "Le toast",
+      "A": {
+        "texte": "Fais trinquer {X} et {Y}, avec n'importe quelle boisson."
+      },
+      "B": {
+        "texte": "Empêche {X} et {Y} de trinquer ensemble."
+      },
+      "lieu": "table",
+      "duel": {
+        "taille": 2,
+        "minutes": 10,
+        "gain": 4,
+        "arbitre": "X",
+        "question": "As-tu trinqué avec {Y} ?",
+        "siOui": "A",
+        "siNon": "B"
+      }
+    }
+  ],
+  "enveloppeDeMinuit": {
+    "texte": "Il est presque minuit. Toute la table décide : que devient le classement ?",
+    "A": {
+      "texte": "Tout le monde gagne 5 points",
+      "effets": [
+        {
+          "cible": "tous",
+          "points": 5
+        }
+      ]
+    },
+    "B": {
+      "texte": "La dernière manche de Partage ou Vol vaut 10 au lieu de 6",
+      "effets": [],
+      "regle": "finale_10"
+    },
+    "vote": "majorité, égalité = A"
+  },
+  "demasquer": {
+    "tentatives": 3,
+    "bonneAccusation": {
+      "accusateur": 2,
+      "mission": "perdue",
+      "tentativeRendue": true
+    },
+    "fausseAccusation": {
+      "accuse": 1,
+      "tentativePerdue": true
+    },
+    "memeAccuseUneFois": true,
+    "concerne": "missions solo acceptées, sauf auGrandJour",
+    "pendantUnJeu": false
+  },
+  "rythme": {
+    "premiereVagueMin": 8,
+    "intervalleMin": [
+      6,
+      15
+    ],
+    "reprisApresJeuMin": 2,
+    "tailles": {
+      "1": 18,
+      "2": 32,
+      "3": 24,
+      "4": 16,
+      "5": 10
+    },
+    "partLiee": 0.5,
+    "mixSeul": {
+      "mission": 60,
+      "dilemme": 20,
+      "trahison": 20
+    },
+    "ecartMax": 2,
+    "pasDeuxVaguesDeSuite": true,
+    "pertesMaxParJoueur": {
+      "fois": 2,
+      "points": 4
+    },
+    "reutilisation": "un texte de trahison peut servir deux fois, avec d autres prénoms ; les autres une seule"
+  }
+}
