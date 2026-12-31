@@ -242,20 +242,41 @@ describe("une vague", () => {
     expect(() => agir(s, 1, { type: "enveloppe" }, H20 + 2000)).toThrow(Refus);
   });
 
-  test("45 s pour lire : sans réponse, B s'applique, que la lettre soit vide ou non", () => {
+  test("45 s pour lire : sans réponse, le sort choisit, que la lettre soit vide ou non", () => {
     const { s, t, v } = ouverte();
     for (const j of actifs(s)) agir(s, j, { type: "decacheter", vague: v.n }, t + 1000);
     expect(echeance(s.etat)).toBe(t + 1000 + LECTURE + GRACE);
     tic(s);
-    expect(Object.values(v.choix)).toEqual(Array(8).fill("B"));
+    expect(Object.keys(v.choix)).toHaveLength(8);
+    // Un vrai tirage, le même pour tous les écrans ; chacun ne voit que le sien.
+    expect(new Set(Object.values(v.choix))).toEqual(new Set(["A", "B"]));
+    for (const j of actifs(s)) expect(vuePour(s, j).vague).toMatchObject({ sort: true, monChoix: v.choix[j] });
+    expect(vuePour(s, null).vague).toMatchObject({ sort: false, monChoix: null });
+    const { choix } = v;
     tic(s);
     expect(vague(s)).toBeNull();
     expect(s.etat.annonce!.textes).toHaveLength(v.plis.length);
+    // Seuls les vrais destinataires ont une nouvelle dans leur courrier.
+    for (const j of actifs(s)) expect(vuePour(s, j).poche.billets.filter((b) => b.titre === `Le sort a choisi ${choix[j]} pour toi.`)).toHaveLength(Number(v.plis.some((p) => p.siege === j)));
+  });
+
+  test("jamais ouverte par un joueur présent : le sort choisit ; si un jeu commence, elle est rangée", () => {
+    const { s, t, v } = separees();
+    s.joueurs.forEach((j) => (j.vu = t));
+    const jeu = structuredClone(s);
+    tic(s);
+    expect(s.etat.courrier.rangees).toEqual([]);
+    for (const p of v.plis) expect(vuePour(s, p.siege).poche.billets.some((b) => /^Le sort a choisi [AB] pour toi\.$/.test(b.titre))).toBe(true);
+    agir(jeu, 1, { type: "lancer", jeu: "pov" }, t + 2000);
+    jusqua(jeu, (x) => x.etat.etape === "rencontre");
+    expect(jeu.etat.courrier.rangees).toHaveLength(v.plis.length);
   });
 
   test("jamais ouverte : rangée sans pénalité, elle revient à la même personne quand elle est là", () => {
     const { s, t, v } = separees();
-    tic(s);
+    // Téléphones éteints depuis avant la vague.
+    s.joueurs.forEach((j) => (j.vu = t - 1));
+    expect(avancer(s, echeance(s.etat)!)).toBe(true);
     // Une seule annonce, quel que soit le nombre de lettres.
     expect(s.etat.annonce!.textes).toEqual([{ titre: v.plis.length > 1 ? expect.stringMatching(/lettres sont restées fermées\.$/) : "Une lettre est restée fermée.", detail: "Le facteur repassera." }]);
     expect(s.points).toEqual([]);
@@ -594,8 +615,22 @@ describe("les pactes", () => {
     agir(s, 3, { type: "trancher", pacte: "G01", valeur: "B" }, t + 90_001);
     expect(tic(s)).toBe(t + 90_000);
     expect([sousPli(s, 2), sousPli(s, 3)]).toEqual([0, 0]);
-    // Sans réponse : loyal.
-    expect(tic(s2)).toBe(t + PACTE);
+    // Présent sans réponse : le sort choisit, à parts égales, et il l'apprend.
+    const tires = { A: 0, B: 0 };
+    for (let g = 0; g < 40; g++) {
+      const s3 = structuredClone(s2);
+      s3.etat.graine = `sort${g}`;
+      tic(s3);
+      const c = (["A", "B"] as const).find((k) => vuePour(s3, 3).poche.billets.some((b) => b.titre === `Le sort a choisi ${k} pour toi.`))!;
+      expect([sousPli(s3, 2), sousPli(s3, 3)]).toEqual(c === "A" ? [0, 0] : [5, 0]);
+      expect(vuePour(s3, 2).poche.billets.some((b) => b.titre.includes("sort"))).toBe(false);
+      tires[c]++;
+    }
+    expect(Math.min(tires.A, tires.B)).toBeGreaterThan(8);
+    // Téléphone éteint : loyal.
+    s2.joueurs.find((j) => j.siege === 3)!.vu = t - 1;
+    expect(echeance(s2.etat)).toBe(t + PACTE);
+    expect(avancer(s2, t + PACTE)).toBe(true);
     expect([sousPli(s2, 2), sousPli(s2, 3)]).toEqual([5, 0]);
   });
 

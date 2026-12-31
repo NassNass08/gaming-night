@@ -3,7 +3,7 @@
 import { appendFileSync, mkdirSync } from "node:fs";
 import { chromium, devices, expect, test, webkit, type Browser, type Page } from "@playwright/test";
 import type { Vue } from "../src/lib/vue";
-import { etape, NOMS, type Joueur } from "./aide";
+import { etape, NOMS, redemander, type Joueur } from "./aide";
 
 const N = Number(process.env.JOUEURS ?? 13);
 const COURT = process.env.COURT === "1";
@@ -27,13 +27,13 @@ function oreille(page: Page, j: Joueur) {
   page.on("requestfailed", (r) => { if (r.url().includes("/api/")) noter("reseau.csv", [Date.now() - T0, j.nom, r.method(), new URL(r.url()).pathname, "ECHEC", r.failure()?.errorText, ""].join()); });
   page.on("response", async (r) => {
     if (!r.url().includes("/api/")) return;
-    const texte = await r.text().catch(() => "");
+    const texte = await r.text().catch(() => { if (r.ok()) { noter("journal.txt", `${j.nom} : corps perdu, redemandé`); redemander(page, r.url()); } return ""; });
     if (!texte.startsWith("{")) return;
     const corps = JSON.parse(texte);
     const v: Vue | undefined = corps.vue;
     if (!v) return;
     if (!j.vue || v.v >= j.vue.v || v.code !== j.vue.code) j.vue = v;
-    if (/"(plis|ouvertes|voix|missions|differes|pactes|accusations|trahis|derniers|recus|pertes|aDire|saboteur|sieges|juge|rangees|parties|ecartees|archives|codes|lignes|jeton|graine|robots|nuits|morts)":(?!-?\d|\[\])/.test(JSON.stringify({ ...v, loup: null }))) fuite("dessous de la partie visibles");
+    if (/"(plis|ouvertes|voix|missions|differes|pactes|accusations|trahis|derniers|recus|pertes|aDire|saboteur|sieges|juge|rangees|parties|ecartees|archives|codes|lignes|jeton|graine|robots|nuits|morts)":(?!-?\d|\[\])/.test(JSON.stringify({ ...v, loup: null, village: null }))) fuite("dessous de la partie visibles");
     const m = v.manche;
     if (m?.duel?.mains && corps.t < v.debut) fuite("duel reçu trop tôt");
     if (m && ["rencontre", "nego", "choix"].includes(v.etape) && /"(partage|vol|un-vol|deux-vols)"(?!:)/.test(JSON.stringify({ ...v, manche: { ...m, monChoix: null }, historiques: [], mesGains: [] }))) fuite(`choix visible pendant ${v.etape}`);

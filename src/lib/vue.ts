@@ -78,6 +78,8 @@ export type Vue = {
     monChoix: AB | null;
     /** Mon pacte attend encore ma décision : elle se prend dans mon courrier. */
     suspens: boolean;
+    /** Trop tard : le sort a choisi pour moi. */
+    sort: boolean;
     /** Ma lettre, une fois ouverte. */
     lettre: null | LettreLue;
   };
@@ -150,6 +152,7 @@ function courrierPour(s: Soiree, siege: number | null, place: (j: number) => num
       lecture: ouverte === undefined ? null : ouverte + LECTURE,
       monChoix: siege === null ? null : (v.choix[siege] ?? null),
       suspens: siege !== null && v.suspens.includes(siege),
+      sort: siege !== null && !!v.sort?.includes(siege),
       lettre: ouverte === undefined ? null : pli
         ? lireLettre(s, pli.id, pli.siege, v.plis.filter((p) => p.id === pli.id).map((p) => p.siege), pli.x, pli.y, pli.camp, pli.saboteur)
         : { texte: ambiance(e.graine, siege!, v.n) },

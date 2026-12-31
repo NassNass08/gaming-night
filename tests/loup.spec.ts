@@ -167,6 +167,9 @@ test("une partie de Loup-Garou, à 13 et une TV", async ({ browser }) => {
 
   // ---------- Le débat, le vote, un verdict corrigé ----------
   await phase(joueurs, "debat");
+  // La phrase du conteur reste dans le ciel : plus bas, elle se perd sur les toits.
+  const phrase = (await ecran.locator("h1").first().boundingBox())!;
+  expect(phrase.y + phrase.height).toBeLessThan(305);
   await expect(loups[1].page.getByText("Tu es mort. Écoute, et tais-toi.")).toBeVisible();
   await hote.page.getByRole("button", { name: "+ 1 min" }).click();
   await expect(hote.page.getByRole("button", { name: "+ 1 min" })).toBeDisabled();

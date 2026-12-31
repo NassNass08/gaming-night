@@ -38,7 +38,7 @@ export const REGLEMENT: Chapitre[] = [
       "Démasquer : tu as 3 essais pour la soirée. Accuse à voix haute, puis cachette. Juste, tu gardes ton essai et sa mission tombe à l'eau. Faux, tu le perds.",
       "On accuse une même personne une seule fois. Équipes et duels ne comptent pas, seulement les missions en solo.",
       "Les lettres te prennent des points 2 fois au plus, et 4 en tout. Après, tu es intouchable. Profites-en.",
-      "Ouverte mais sans réponse ? Ce sera B. Pas ouverte ? Elle reviendra plus tard, sans rancune.",
+      "Pas choisi à temps ? Le sort choisit A ou B pour toi, même si ta lettre est restée fermée. Toi seul sauras ce qu'il a pris.",
       "Pendant un jeu, tout le courrier s'arrête, chronos compris.",
       "Ce que tu gagnes en secret reste sous pli jusqu'au podium. Garde le doigt sur ta poche pour compter.",
     ],

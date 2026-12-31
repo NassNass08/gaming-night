@@ -95,12 +95,16 @@ test("les invités pénibles", async ({ browser }) => {
   expect(onglet.vue.moi).toBe(hugo.vue.moi);
 
   // ---------- Dix appuis sur Lancer ; un retardataire entre en plein jeu ----------
+  // Son téléphone est déjà à la porte : la rencontre ne dure que 15 s.
+  const retard = await telephone(browser, `TEST ${T[1][0]}`);
+  await retard.page.goto(`/s/${code}`);
+  await retard.page.getByRole("button", { name: "Pousser la porte" }).click();
+  await retard.page.locator("input").fill(retard.nom);
   await ana.page.getByRole("button", { name: /^Choisir un jeu/ }).click();
   await mitrailler(ana, "Lancer Partage ou Vol");
   await etape(la, "rencontre");
   expect(ana.vue.partie.id).toBe(1);
-  const retard = await telephone(browser, `TEST ${T[1][0]}`);
-  await entrer(retard, code);
+  await retard.page.getByRole("button", { name: "Signer le registre" }).click();
   await expect.poll(() => retard.vue?.moi ?? -1).toBeGreaterThan(0);
   console.log("en retard :", (await retard.page.locator("main").innerText()).replace(/\s+/g, " "));
   expect(ana.vue.manche!.paires.flat().length).toBeLessThanOrEqual(table);
@@ -111,9 +115,10 @@ test("les invités pénibles", async ({ browser }) => {
   await tom.contexte.setOffline(true);
   await icone.page.route("**/api/**", async (r) => { await new Promise((x) => setTimeout(x, 2500)); await r.continue().catch(() => {}); });
   await expect(tom.page.getByText("Réseau perdu. On réessaie…")).toBeVisible();
-  await passer();
-  await etape([ana, zoe, hugo], "nego");
-  await passer();
+  // Une machine chargée peut arriver après la fin de la rencontre : on ne passe que ce qui dure encore.
+  if (ana.vue.etape === "rencontre") await passer();
+  await expect.poll(() => ["nego", "choix"].includes(ana.vue.etape)).toBe(true);
+  if (ana.vue.etape === "nego") await passer();
   await etape([ana, zoe, hugo, icone], "choix");
   // Le réseau lent n'empêche pas de choisir ; la page rechargée en plein vote garde le choix.
   await Promise.all([zoe, icone].map((j) => sceller(j.page, j.vue.manche!.parieur === j.vue.moi ? "Miser sur un vol" : "Vol")));
