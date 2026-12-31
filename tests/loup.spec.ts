@@ -40,6 +40,8 @@ async function salle(browser: Parameters<typeof telephone>[0], noms: string[]) {
   await expect(hote.page.getByText(`${noms.length} au guichet`)).toBeVisible();
   await hote.page.getByRole("button", { name: "Ouvrir la soirée" }).click();
   await etape(joueurs, "libre");
+  // La TV ne parle par défaut que si l'hôte la sait allumée.
+  await hote.page.waitForResponse(async (r) => r.url().includes("/api/etat") && (await r.json().catch(() => null))?.tv === true);
   return { hote, joueurs, ecran, tv, contexteTv };
 }
 /** Les trois écrans de l'hôte, avec les temps les plus courts. */
@@ -160,7 +162,7 @@ test("une partie de Loup-Garou, à 13 et une TV", async ({ browser }) => {
   const relire = dormeur.page.getByRole("button", { name: "Relire ma carte" });
   await relire.focus();
   await dormeur.page.keyboard.down("Enter");
-  await expect(dormeur.page.locator('.carte[data-visible="true"]')).toBeVisible();
+  await expect(relire.locator('.carte[data-visible="true"]')).toBeVisible();
   await dormeur.page.keyboard.up("Enter");
 
   // ---------- Le débat, le vote, un verdict corrigé ----------
