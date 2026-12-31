@@ -149,7 +149,7 @@ function Pouvoir({ faire, noms, s }: { faire: (g: Geste, j: number | null) => vo
   if (l.appel === "cupidon") {
     if (fait) return fini;
     const un = visee === null ? null : p.joueurs[visee];
-    return <Viser key={visee} titre={un ? `Qui aimera ${un}\u00a0?` : "Qui va tomber amoureux\u00a0?"} aide={un ? undefined : "Choisis deux personnes, toi compris si tu veux."} noms={noms((j) => j === visee)} s={s} sceau={(n) => (un ? `Lier à ${n.nom}` : `Choisir ${n.nom}`)} onScelle={(j) => faire("lier", j)} />;
+    return <Viser key={visee} titre={un ? `Qui aimera ${un}\u00a0?` : "Choisis deux amoureux"} aide={un ? undefined : "Tu peux te choisir."} noms={noms((j) => j === visee)} s={s} sceau={(n) => (un ? `Lier à ${n.nom}` : `Choisir ${n.nom}`)} onScelle={(j) => faire("lier", j)} />;
   }
   if (l.appel === "voyante") {
     if (ferme) return fini;
