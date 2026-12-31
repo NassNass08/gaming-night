@@ -40,7 +40,7 @@ Nass a déjà un autre projet personnel sur ses comptes Supabase et Vercel. **Il
 
 ## Univers
 Un guichet de nuit, éclairé par une lampe en haut à gauche. Couleurs, matières, formes et mouvements : `DESIGN.md`. Maquettes : `docs/design`.
-- Chaque matière est une pièce unique de `src/components` : `Ciel`, `Papier`, `Verre` (et `Pilule`), `Bouton` (`Bouton` de cire, un seul par écran ; `Clair`, `Second`, `Rond`), `Sceau` (et `Empreinte`), `Enveloppe`, `Pastille`, `Jeton`, `PileDeJetons`, `ChronoCercle`, `Feuille`. Ombres, dégradés et rayons vivent dans `src/app/globals.css` : aucun écran n'en redéfinit.
+- Chaque matière est une pièce unique de `src/components` : `Ciel`, `Papier` (et `DosScelles`), `Verre` (et `Pilule`), `Bouton` (`Bouton` de cire, un seul par écran ; `Clair`, `Second`, `Rond`), `Sceau` (et `Empreinte`), `Enveloppe`, `Pastille`, `Jeton`, `PileDeJetons`, `ChronoCercle`, `Feuille`, `Reglage` (`Segments`, `Compteur`, `Interrupteur`). Ombres, dégradés et rayons vivent dans `src/app/globals.css` : aucun écran n'en redéfinit.
 - `cire-sombre` pour un texte rouge sur papier ; `brume` pour le texte secondaire sur la nuit.
 - Interdits : violet, rose, verre sur verre, emoji à la place d'icônes.
 

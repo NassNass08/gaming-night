@@ -338,8 +338,6 @@ button {
 
 /* ---------- Divers ---------- */
 .clac { animation: rev-claque 180ms var(--ease-navigation) both; }
-.oblitere { animation: oblitere 180ms var(--ease-navigation) both; }
-@keyframes oblitere { from { opacity: 0; transform: scale(1.5); } }
 .bat { animation: bat 1s var(--ease-navigation) infinite; }
 @keyframes bat { from { transform: scale(1.06); } to { transform: scale(1); } }
 .monte { animation: monte 220ms var(--ease-navigation) both; animation-delay: var(--retard, 0ms); }
@@ -355,7 +353,7 @@ button {
   .cachet, .cachet[data-etat="appui"], .touche:active { transform: none !important; }
   .tampon { transform: none; transition: opacity 150ms linear !important; }
   .retourne { transition: none; }
-  .rev-bascule, .rev-verdict, .clac, .oblitere, .monte, .tombe, .arrive { animation-name: apparait; }
+  .rev-bascule, .rev-verdict, .clac, .monte, .tombe, .arrive { animation-name: apparait; }
   /* Même durée, mais on arrive à destination sans trajet. */
   .rev-face, .rev-roule { animation-timing-function: step-end; }
   .rev-face > * { animation: none; }

@@ -112,39 +112,3 @@ export function Timbre({ motif, taille = 40, valeur, className = "" }: { motif: 
     </svg>
   );
 }
-
-/** La cagnotte : un timbre dont la valeur est l'illustration. */
-export function TimbreValeur({ valeur, taille = 88, or = false, className = "" }: { valeur: number; taille?: number; or?: boolean; className?: string }) {
-  return (
-    <svg viewBox={`0 0 ${L} ${H}`} width={taille} height={taille * (H / L)} className={className} aria-hidden>
-      <path d={CONTOUR} fill="var(--color-papier)" stroke="var(--color-trait-nuit)" strokeWidth="0.8" />
-      <path d={`M7 7H${L - 7}V${H - 7}H7Z`} fill={or ? "var(--color-or)" : "var(--color-papier-ombre)"} />
-      <path d={`M7 92H${L - 7}`} stroke="var(--color-nuit)" strokeWidth="2" />
-      <text x="45" y="77" textAnchor="middle" fill="var(--color-nuit)" fontSize={valeur > 9 ? 56 : 64} fontWeight="900" style={{ fontFamily: "var(--font-titre)" }}>
-        {valeur}
-      </text>
-      <text x="45" y="107" textAnchor="middle" fill="var(--color-nuit)" fontSize="11.5" fontWeight="800" style={{ fontFamily: "var(--font-titre)" }}>
-        {valeur > 1 ? "points" : "point"}
-      </text>
-    </svg>
-  );
-}
-
-/** Oblitération : le cadran à douze crans et ses vagues. */
-export function Obliteration({ taille = 96, couleur = "currentColor", vagues = true, haut = "Minuit", bas = "31.12", className = "" }: { taille?: number; couleur?: string; vagues?: boolean; haut?: string; bas?: string; className?: string }) {
-  const largeur = vagues ? 200 : 100;
-  return (
-    <svg viewBox={`-50 -50 ${largeur} 100`} width={taille * (largeur / 100)} height={taille} className={className} fill="none" stroke={couleur} aria-hidden>
-      <circle r="46" strokeWidth="3" />
-      <circle r="31" strokeWidth="2" />
-      {Array.from({ length: 12 }, (_, i) => (
-        <path key={i} d="M0-43V-34" strokeWidth={i ? 2.5 : 6} transform={`rotate(${i * 30})`} />
-      ))}
-      <g fill={couleur} stroke="none" fontWeight="800" textAnchor="middle" style={{ fontFamily: "var(--font-titre)" }}>
-        <text y="-1" fontSize="17">{haut}</text>
-        <text y="16" fontSize="17">{bas}</text>
-      </g>
-      {vagues && [-24, -8, 8, 24].map((y) => <path key={y} d={`M50 ${y}q12-9 24 0t24 0 24 0 24 0`} strokeWidth="3" />)}
-    </svg>
-  );
-}
