@@ -132,6 +132,8 @@ test("une partie complète des Lettres anonymes, à 13 et une TV", async ({ brow
     const autres = restants.filter((j) => j !== auteur);
     if (rang === 1) {
       await Promise.all(restants.map((j) => expect(j.page.getByRole("button", { name: "Choisis un nom" })).toBeVisible()));
+      // L'écran de lecture finit de fondre.
+      await Promise.all(restants.map((j) => expect(j.page.getByRole("heading", { name: "Une lettre sans nom" })).toHaveCount(0)));
       expect(await silhouette(auteur.page)).toBe(await silhouette(autres.find((j) => j !== hote)!.page));
       await Promise.all([auteur, autres[1]].map((j) => j.page.reload()));
       await ecran.reload();
