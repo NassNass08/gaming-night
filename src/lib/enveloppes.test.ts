@@ -206,7 +206,7 @@ describe("une vague", () => {
 
   test("la première tombe après 8 min, les suivantes toutes les 6 à 15 min, avec une à cinq lettres", () => {
     const tailles = new Set<number>();
-    for (let g = 0; g < 60; g++) {
+    for (let g = 0; g < 100; g++) {
       const { s, v, t } = ouverte(10, `r${g}`);
       tailles.add(v.plis.length);
       expect(t - PREVENIR - H20).toBe(8 * MIN);
@@ -477,7 +477,7 @@ describe("minuit", () => {
   });
 
   test("aucune vague ne déborde sur le vote ni sur le compte à rebours", () => {
-    for (let g = 0; g < 60; g++) {
+    for (let g = 0; g < 100; g++) {
       const s = soiree(8, `d${g}`, MINUIT - (20 + g / 6) * MIN);
       while (s.etat.minuit.heure) {
         tic(s);
@@ -889,4 +889,81 @@ test("paquet épuisé : plus de vague, et rejouer n'y remet aucun texte déjà l
 test("les annonces nomment les bonnes personnes", () => {
   expect(annonceDe("E04", "A", { D: "Léa", C: "", X: "Tom", Y: "" }, false).titre).toBe("Léa a pris 2 points à Tom.");
   expect(annonceDe("E04", "A", { D: "Léa M.", C: "", X: "Léa B.", Y: "" }, false).titre).toBe("Léa M. a pris 2 points à Léa B.");
+});
+
+describe("l'heure de fin", () => {
+  test("passé l'heure, plus de vague, même envoyée à la main ; ce qui est parti se termine, et on peut prolonger", () => {
+    const s = soiree(8, "fin", MINUIT + 30 * MIN);
+    s.etat.minuit = { ...s.etat.minuit, heure: null, etat: "passe" };
+    agir(s, 1, { type: "arret", heure: 1 }, MINUIT + 30 * MIN);
+    expect([vuePour(s, 1).courrier!.arret, vuePour(s, 2).courrier]).toEqual([1, null]);
+    const departs: number[] = [];
+    for (let n = 0; echeance(s.etat) !== null; ) { const t = tic(s); if (vague(s) && s.etat.courrier.n !== n) { n = s.etat.courrier.n; departs.push(t); } }
+    expect(departs.length).toBeGreaterThan(0);
+    expect(Math.max(...departs)).toBeLessThan(MINUIT + 60 * MIN);
+    expect([vague(s), s.etat.annonce, s.etat.courrier.missions, s.etat.courrier.pactes]).toEqual([null, null, [], []]);
+    expect(() => agir(s, 1, { type: "enveloppe" }, MINUIT + 90 * MIN)).toThrow("Le facteur a fini sa nuit.");
+    // Prolonger ne fait pas tomber une vague à l'instant.
+    agir(s, 1, { type: "arret", heure: null }, MINUIT + 90 * MIN);
+    expect(echeance(s.etat)).toBeGreaterThanOrEqual(MINUIT + 96 * MIN - 1000);
+  });
+  test("à l'heure pile, plus rien ne part ; minuit et les autres jeux ne changent pas", () => {
+    const s = soiree(8);
+    const avant = echeance(s.etat);
+    agir(s, 1, { type: "arret", heure: 1 }, H20);
+    expect(echeance(s.etat)).toBe(avant);
+    s.etat.courrier.mode = "pause";
+    jusqua(s, (x) => x.etat.minuit.etat === "passe" && !x.etat.annonce);
+    s.etat.courrier.mode = "normal";
+    s.etat.courrier.prochaine = tempsLibre(s.etat, MINUIT + 60 * MIN);
+    expect(echeance(s.etat)).toBeNull();
+    agir(s, 1, { type: "lancer", jeu: "pov" }, MINUIT + 61 * MIN);
+    expect(s.etat.etape).toBe("rencontre");
+  });
+  test("une soirée ouverte avant ce réglage n'a pas de fin", () => {
+    const s = soiree(8);
+    const { arret, ...ancien } = s.etat.courrier;
+    expect([arret, completer({ ...s.etat, courrier: ancien as typeof s.etat.courrier }).courrier]).toEqual([null, s.etat.courrier]);
+  });
+});
+
+test("le témoin d'une équipe part et il ne reste qu'elle : il peut partir, l'équipe est annulée et prévenue", () => {
+  const s = soiree(4);
+  s.etat.courrier.missions = [{ id: "Q03", genre: "equipe", sieges: [1, 2, 3], saboteur: null, x: null, y: null, fin: 60 * MIN, juge: 4, limite: 50 * MIN }];
+  agir(s, 4, { type: "quitter" }, H20 + MIN);
+  expect([actifs(s), s.etat.courrier.missions]).toEqual([[1, 2, 3], []]);
+  expect(vuePour(s, 2).poche.billets[0].titre).toBe("Mission annulée.");
+});
+test("départs et retours à tout moment, avec du courrier en cours : rien ne se bloque, chacun garde ses points", () => {
+  const vus = { equipe: 0, duel: 0, mission: 0, pacte: 0, vague: 0, retour: 0 };
+  for (let g = 0; g < 100; g++) {
+    const alea = hasard(`depart${g}`);
+    const s = soiree(10, `depart${g}`);
+    for (let i = 0; i < 250 && s.etat.minuit.etat === "attend"; i++) {
+      const t = echeance(s.etat)!;
+      // Un téléphone éteint n'agit pas et ne donne plus signe de vie : siège 9.
+      s.joueurs.forEach((j) => { if (j.siege !== 9) j.vu = t; });
+      expect(avancer(s, t)).toBe(true);
+      const c = s.etat.courrier;
+      if (c.vague) for (const j of actifs(s)) if (j !== 9 && c.vague.table.includes(j) && !c.vague.ouvertes[j] && alea() < 0.8 && t <= c.vague.debut) { const { n, debut } = c.vague; agir(s, j, { type: "decacheter", vague: n }, debut); if (alea() < 0.6) agir(s, j, { type: "sceller", vague: n, valeur: alea() < 0.6 ? "A" : "B" }, debut + 1000); }
+      const cible = 2 + Math.floor(alea() * 9);
+      const j = s.joueurs[cible - 1];
+      const avant = total(s, cible) + sousPli(s, cible);
+      if (j.retire) { agir(s, s.etat.partis.includes(cible) ? cible : 1, s.etat.partis.includes(cible) ? { type: "revenir" } : { type: "ramener", siege: cible }, t); vus.retour++; }
+      else if (alea() < 0.5 && actifs(s).length > 3) {
+        for (const m of c.missions) if (m.sieges.includes(cible)) vus[m.genre]++;
+        if (c.pactes.some((p) => p.sieges.includes(cible))) vus.pacte++;
+        if (c.vague?.plis.some((p) => p.siege === cible)) vus.vague++;
+        if (alea() < 0.5) agir(s, cible, { type: "quitter" }, t); else agir(s, 1, { type: "retirer", siege: cible }, t);
+      }
+      expect(total(s, cible) + sousPli(s, cible)).toBe(avant);
+      expect(new Set(s.etat.courrier.missions.flatMap((m) => m.sieges)).size).toBe(s.etat.courrier.missions.flatMap((m) => m.sieges).length);
+      const la = actifs(s);
+      for (const m of s.etat.courrier.missions) for (const k of [...m.sieges, m.x, m.y, m.juge]) if (k !== null) expect(la).toContain(k);
+      for (const p of s.etat.courrier.pactes) if (p.x !== null) expect(la).toContain(p.x);
+      for (const k of la) expect(() => vuePour(s, k)).not.toThrow();
+    }
+    expect(s.etat.minuit.etat).not.toBe("attend");
+  }
+  for (const [quoi, n] of Object.entries(vus)) expect(n, quoi).toBeGreaterThan(5);
 });

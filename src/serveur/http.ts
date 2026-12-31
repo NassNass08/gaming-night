@@ -44,6 +44,7 @@ export const ActionRecue = z.object({
   action: z.discriminatedUnion("type", [
     z.object({ type: z.enum(["ouvrir", "clore", "rouvrir", "rejouer", "guichet", "quitter", "revenir", "resync", "zero", "retablir", "enveloppe", "minuit", "simuler", "mission"]) }),
     z.object({ type: z.literal("courrier"), mode: z.enum(["normal", "rare", "pause"]) }),
+    z.object({ type: z.literal("arret"), heure: z.number().int().min(1).max(4).nullable() }),
     z.object({ type: z.literal("decacheter"), vague }),
     z.object({ type: z.literal("sceller"), vague, valeur: ab }),
     z.object({ type: z.literal("temoin"), mission: z.string().max(8), oui: z.boolean() }),

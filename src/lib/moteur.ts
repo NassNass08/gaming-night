@@ -1,8 +1,8 @@
 // Le déroulé de la soirée, en fonctions pures : aucune base, aucune horloge. L'heure est toujours un argument (ms).
-import { accuser, clorePlusTot, decacheter, DECOMPTE, denouerPactes, envoyer, expirer, fermer, finDeMission, finDePacte, finDeVague, minuitProche, oublier, payerDifferes, programmer, reclamer, relancer, reprendreHorloge, sceller, temoigner, trancher, VOTE_AVANT, DUREE_ANNONCE } from "./enveloppes";
+import { accuser, clorePlusTot, courrierFini, decacheter, DECOMPTE, denouerPactes, envoyer, expirer, fermer, finDeMission, finDePacte, finDeVague, minuitProche, oublier, payerDifferes, programmer, reclamer, relancer, reprendreHorloge, sceller, temoigner, trancher, VOTE_AVANT, DUREE_ANNONCE } from "./enveloppes";
 import type { Lieu } from "./contenu";
 import { classer, gains, ordreRevelation, resultatPari, type Main } from "./regles";
-import { actifs, arreterHorloge, compter, courrierNeuf, dernierePartie, etatInitial, exiger, FINALE, GRACE, heureLibre, lignesDe, mainsRevelees, mancheEnCours, mancheFinie, manchesDe, manchesFinies, MINUIT, minuitNeuf, participants, partieNeuve, REGLAGES, SOUS_PLI, sousPli, total, type AB, type Annonce, type Etape, type Etat, type Jeu, type Ligne, type Manche, type PartieLancee, type Reglages, type Soiree } from "./soiree";
+import { actifs, arreterHorloge, compter, courrierNeuf, dernierePartie, etatInitial, exiger, FINALE, GRACE, heureLibre, lignesDe, mainsRevelees, mancheEnCours, mancheFinie, manchesDe, manchesFinies, MINUIT, minuitNeuf, participants, partieNeuve, REGLAGES, SOUS_PLI, sousPli, tempsLibre, total, type AB, type Annonce, type Etape, type Etat, type Jeu, type Ligne, type Manche, type PartieLancee, type Reglages, type Soiree } from "./soiree";
 import { memePrenom } from "./noms";
 import { hasard, tirerFinale, tirerPaires } from "./tirage";
 import type { ReglagesLoup } from "./loup";
@@ -29,6 +29,7 @@ export function completer(e: Etat): Etat {
     const { mode, n, prochaine, vus, differes, record } = e.courrier;
     complet.courrier = { ...courrierNeuf(vus), mode, n, prochaine, differes, record };
   }
+  else if (e.courrier) complet.courrier = { ...e.courrier, arret: e.courrier.arret ?? null };
   if (!e.parties && e.manches?.length) {
     const jeu: Jeu = e.manches.at(-1)!.numero === FINALE ? "finale" : "pov";
     complet.parties = [{ id: 1, jeu, reglages: REGLAGES, statut: ["libre", "bilan", "bonus", "moments", "podium"].includes(e.etape) ? "finie" : "en-cours", premiere: jeu === "finale" ? e.manches.length - 1 : 0, du: 0, au: null, ecartees: [] }];
@@ -75,7 +76,7 @@ function rendezVous(e: Etat): Evenement | null {
     else {
       noter("pacte", finDePacte(e));
       const t = c.prochaine === null || c.mode === "pause" ? null : heureLibre(e, c.prochaine);
-      if (t !== null && !minuitProche(e, t)) noter("vague", t);
+      if (t !== null && !minuitProche(e, t) && !courrierFini(e, t)) noter("vague", t);
     }
     // Pendant une vague, personne ne verrait la question d'un duel.
     if (!c.vague) noter("mission", finDeMission(e));
@@ -424,6 +425,7 @@ export type Action =
   | { type: "ouvrir" | "clore" | "rouvrir" | "rejouer" | "guichet" | "quitter" | "revenir" | "resync" | "zero" | "retablir" }
   | { type: "enveloppe" | "minuit" | "simuler" | "mission" }
   | { type: "courrier"; mode: "normal" | "rare" | "pause" }
+  | { type: "arret"; heure: number | null }
   | { type: "decacheter"; vague: number }
   | { type: "sceller"; vague: number; valeur: AB }
   | { type: "temoin"; mission: string; oui: boolean }
@@ -533,12 +535,20 @@ export function agir(s: Soiree, siege: number, a: Action, maintenant: number) {
       if (e.courrier.prochaine !== null) programmer(e, maintenant);
       return;
     }
+    case "arret": {
+      e.courrier.arret = a.heure;
+      // Une vague en retard sur l'ancienne fin ne tombe pas à l'instant où l'on prolonge.
+      const { prochaine } = e.courrier;
+      if (prochaine !== null && prochaine <= tempsLibre(e, maintenant)) programmer(e, maintenant);
+      return;
+    }
     case "lieu":
       e.courrier.lieuxFermes = [...e.courrier.lieuxFermes.filter((l) => l !== a.lieu), ...(a.ouvert ? [] : [a.lieu])];
       return;
     case "enveloppe":
       exiger(e.etape === "libre" && !e.apres, "Le courrier attend la fin du jeu.");
       exiger(!e.courrier.vague && !e.annonce, "Une enveloppe est déjà en route.");
+      exiger(!courrierFini(e, maintenant), "Le facteur a fini sa nuit. Change l'heure de fin.");
       exiger(!minuitProche(e, maintenant), "Minuit approche. Le facteur attend.");
       exiger(envoyer(s, maintenant), "Personne ne peut recevoir de lettre tout de suite.");
       return;

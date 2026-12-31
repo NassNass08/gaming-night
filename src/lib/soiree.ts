@@ -60,6 +60,8 @@ export type Mission = {
 export type Pacte = { id: string; sieges: number[]; x: number | null; fin: number; choix: Record<number, AB> };
 export type Courrier = {
   mode: "normal" | "rare" | "pause";
+  /** Heure de Paris, le 1er janvier, après laquelle plus aucune vague ne part. null : pas de fin. */
+  arret: number | null;
   /** Nombre de vagues déjà parties. */
   n: number;
   /** Prochaine vague, sur l'horloge du temps libre. */
@@ -208,7 +210,7 @@ export const FINALE = 5;
 /** Le 31 décembre 2026 à minuit, heure de Paris. */
 export const MINUIT = Date.UTC(2026, 11, 31, 23);
 
-export const courrierNeuf = (vus: string[]): Courrier => ({ mode: "normal", n: 0, prochaine: null, vus, recus: {}, derniers: [], pertes: [], trahis: {}, lieuxFermes: [], rangees: [], vague: null, missions: [], pactes: [], accusations: [], billets: [], aDire: [], differes: [], record: 0 });
+export const courrierNeuf = (vus: string[]): Courrier => ({ mode: "normal", arret: null, n: 0, prochaine: null, vus, recus: {}, derniers: [], pertes: [], trahis: {}, lieuxFermes: [], rangees: [], vague: null, missions: [], pactes: [], accusations: [], billets: [], aDire: [], differes: [], record: 0 });
 /** Tout ce qui repart de zéro quand on rejoue. Les textes déjà lus restent exclus. */
 export const partieNeuve = (vus: string[] = []) => ({ manches: [], parties: [], retour: null, fermeture: 0, coeurTombe: false, vote: null, libre: { cumul: 0, depuis: null }, courrier: courrierNeuf(vus), annonce: null, apres: null, loup: null }) satisfies Partial<Etat>;
 export const minuitNeuf = (heure: number | null = MINUIT, simule = false): Minuit => ({ heure, simule, etat: heure === null ? "passe" : "attend", debut: 0, fin: 0, voix: {}, gele: null });
