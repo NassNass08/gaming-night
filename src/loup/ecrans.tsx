@@ -57,7 +57,7 @@ export function Composition({ joueurs, mode, reserve, loups, offerts = UNIQUES, 
           </Verre>
         ))}
       </div>
-      <ul className="mt-[10px] grid min-h-0 flex-1 content-start grid-cols-3 gap-[10px]" style={{ gridAutoRows: "minmax(0,150px)" }}>
+      <ul className={`mt-[10px] grid min-h-0 flex-1 content-start grid-cols-3 gap-x-[10px] ${mode === "mystere" ? "gap-y-[5px]" : "gap-y-[10px]"}`} style={{ gridAutoRows: "minmax(0,150px)" }}>
         {offerts.map((qui) => {
           const mis = reserve[qui] > 0;
           return (
