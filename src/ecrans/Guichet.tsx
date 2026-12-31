@@ -393,7 +393,7 @@ export function Guichet({ fermer, depart, regles }: { fermer: () => void; depart
             <Second onClick={() => ouvrir({ nom: "lieux" })}>Choisir les lieux ouverts</Second>
           </div>
         )}
-        {page.nom === "lieux" && <PageLieux fini={() => setPile((l) => l.slice(0, -1))} />}
+        {page.nom === "lieux" && <PageLieux />}
         {page.nom === "lettres" && <PageLettres fermer={fermer} />}
         {page.nom === "demasquer" && <PageDemasquer />}
         {page.nom === "repetition" && (

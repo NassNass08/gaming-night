@@ -39,7 +39,7 @@ export function Lettre({ children, repos, className = "" }: { children: ReactNod
         aria-label="Lire la lettre"
         aria-description="Garde appuyé pour lire, relâche pour replier"
         aria-expanded={ouverte}
-        className="relative h-[6em] w-full shrink-0 text-encre"
+        className="relative h-[6em] w-full [@media(max-height:700px)]:h-[5em] shrink-0 text-encre"
         style={{ touchAction: "none" }}
         onContextMenu={(e) => e.preventDefault()}
         onPointerDown={(e) => {

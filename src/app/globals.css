@@ -223,6 +223,8 @@ button {
 
 /* ---------- La lettre ---------- */
 .lettre .feuille {
+  /* Repliée, elle reste posée, invisible, sur les boutons du dessous. */
+  pointer-events: none;
   opacity: 0;
   transform: translateY(46%);
   transition:

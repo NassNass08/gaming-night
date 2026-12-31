@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Lettre } from "@/components/Lettre";
-import { Bouton, Centre, Consigne, Liste, minutes, Sceller, Second, Tuiles } from "@/components/ui";
+import { Centre, Consigne, Liste, minutes, Sceller, Second, Tuiles } from "@/components/ui";
 import { LIEUX, type Lieu } from "@/lib/contenu";
 import { useMoi, usePartie } from "@/lib/partie";
 import type { LettreLue } from "@/lib/vue";
@@ -14,23 +14,29 @@ export function PageLettres({ fermer }: { fermer: () => void }) {
   const v = useVrai();
   const { pacte, mission } = v.vue.poche;
   const declarable = !pacte && mission && mission.genre !== "duel" && !mission.attend;
-  const lettre: LettreLue = pacte ?? (declarable
+  const lettre: LettreLue = pacte ? { ...pacte } : (declarable
     ? { titre: mission.titre, texte: mission.texte, note: mission.note, choix: { A: { texte: "C'est réussi", effet: mission.genre === "equipe" ? "Un témoin doit confirmer." : "Quelqu'un doit confirmer." }, B: { texte: "Pas encore", effet: "Rien ne change." } } }
     : mission ? { titre: mission.titre, texte: mission.texte, note: mission.attend ? (mission.temoin ? `${mission.temoin} doit confirmer sur son téléphone.` : "On attend la réponse.") : mission.note }
     : { texte: "Rien à décider pour l'instant. Garde l'air occupé." });
   const fin = pacte ? pacte.fin : mission?.fin;
+  // Le temps qui reste prend la place de la durée de départ : une ligne de moins sur un petit écran.
+  if (fin) {
+    const encore = `Encore ${minutes(Math.max(0, Math.ceil((fin - v.maintenant()) / 1000)))}.`;
+    const note = lettre.note ?? "";
+    const place = /(Tu as )?\d+ minutes\./;
+    lettre.note = place.test(note) ? note.replace(place, encore) : `${note} ${encore}`.trim();
+  }
   const choisir = (valeur: string) => {
     if (pacte) void v.agir({ type: "trancher", pacte: pacte.id, valeur: valeur as "A" | "B" });
     else if (declarable && valeur === "A") void v.agir({ type: "mission" });
     fermer();
   };
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-[16px]">
+    <div className="flex min-h-0 flex-1 flex-col gap-[12px]">
       <Lettre className="flex-1" repos={<Consigne aide="Garde le doigt sur la lettre pour la lire.">Lis, puis scelle A ou B.</Consigne>}>
         <TexteDeLettre lettre={lettre} />
-        {fin && <p className="pt-[0.3em] tabular-nums">Encore {minutes(Math.max(0, Math.ceil((fin - v.maintenant()) / 1000)))}</p>}
       </Lettre>
-      <Tuiles hauteur="5em" choix={[{ valeur: "A", mot: "A" }, { valeur: "B", mot: "B" }]} onChoix={choisir} />
+      <Tuiles hauteur="3.6em" choix={[{ valeur: "A", mot: "A" }, { valeur: "B", mot: "B" }]} onChoix={choisir} />
     </div>
   );
 }
@@ -86,7 +92,7 @@ export function PageDemasquer() {
 }
 
 /** Réservé à l'hôte : là où les lettres peuvent envoyer du monde. */
-export function PageLieux({ fini }: { fini: () => void }) {
+export function PageLieux() {
   const v = useVrai();
   const fermes = v.vue.courrier?.lieuxFermes ?? [];
   return (
@@ -97,7 +103,6 @@ export function PageLieux({ fini }: { fini: () => void }) {
           {LIEUX[l]}<span className="font-normal">{fermes.includes(l) ? "fermé" : "ouvert"}</span>
         </button>
       ))}
-      <div className="pt-[8px]"><Bouton onClick={fini}>Garder ces lieux</Bouton></div>
     </div>
   );
 }

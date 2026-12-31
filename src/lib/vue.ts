@@ -123,7 +123,7 @@ function lireLettre(s: Soiree, id: string, siege: number, sieges: number[], x: n
   return {
     ...(l.titre ? { titre: l.titre } : {}),
     texte: noms(l.texte),
-    ...(l.groupe ? { note: `Tu hésites\u00a0? Ne scelle rien\u00a0: tu as 5 minutes pour négocier.${Object.values(l.groupe.bareme).some((v) => v.reveler) ? " Des noms peuvent être révélés." : ""}` } : l.auGrandJour ? { note: "Au grand jour\u00a0: personne ne peut te démasquer." } : {}),
+    ...(l.groupe ? { note: "On compte les A. Tu as 5 minutes." } : l.auGrandJour ? { note: "Au grand jour\u00a0: personne ne peut te démasquer." } : {}),
     choix: { A: dire("A", l.A), B: dire("B", l.B) },
   };
 }

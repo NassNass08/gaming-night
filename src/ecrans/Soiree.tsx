@@ -106,8 +106,8 @@ export function Poche({ pacte, mission, billets = [], points }: EnPoche) {
           {mission.attend ? <p className="mt-[0.2em] text-encre-douce">{mission.temoin ? `${mission.temoin} doit confirmer sur son téléphone.` : "On attend la réponse."}</p> : mission.note && <p className="mt-[0.2em] text-encre-douce">{mission.note}</p>}
         </div>
       )}
-      {billet && <p><b className="font-semibold">{billet.titre}</b> {billet.detail}</p>}
-      {points > 0 && <p><b className="font-semibold">{points} points sous pli</b>, pour le podium.</p>}
+      {billet && <p><b className="font-semibold">{billet.titre}</b> {!mission && billet.detail}</p>}
+      {points > 0 && <p><b className="font-semibold">{points} point{points > 1 && "s"} sous pli.</b></p>}
     </div>
   );
 }
@@ -215,7 +215,7 @@ export function EnveloppeOuverte() {
       </Ecran>
     );
   return (
-    <Ecran action={<Tuiles hauteur="5.4em" choix={[{ valeur: "A", mot: "A" }, { valeur: "B", mot: "B" }]} onChoix={(v) => p.repondre("env-lettre", moi, v)} />}>
+    <Ecran action={<Tuiles hauteur="4.2em" choix={[{ valeur: "A", mot: "A" }, { valeur: "B", mot: "B" }]} onChoix={(v) => p.repondre("env-lettre", moi, v)} />}>
       <Lettre className="flex-1" repos={<Consigne aide="Garde le doigt sur la lettre pour la lire.">Lis, puis scelle A ou B.</Consigne>}>
         <TexteDeLettre lettre={lettre} />
       </Lettre>

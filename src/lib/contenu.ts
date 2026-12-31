@@ -89,13 +89,13 @@ export function decrire(o: Option, x: string, y: string): string {
 /** Ce que vaut A ou B dans un pacte, sans dire lequel trahit : le texte de la lettre s'en charge. */
 export function decrirePacte(l: Enveloppe, choix: "A" | "B"): string {
   const { bareme } = l.groupe!;
-  const compte: Record<string, string> = { "0": "Personne en A", "1": choix === "A" ? "Seul en A" : "Un seul en A", "2": "Deux en A", "2+": "Deux en A ou plus", "3": "Trois en A", "3+": "Trois en A ou plus" };
+  const compte: Record<string, string> = choix === "A" ? { "1": "Seul", "2": "À deux", "2+": "À deux ou plus", "3": "À trois", "3+": "À trois ou plus" } : { "0": "0 A", "1": "1 A", "2": "2 A", "2+": "2 A ou plus", "3+": "3 A ou plus" };
   const lignes = Object.entries(bareme).flatMap(([n, v]) => (choix === "A" ? n !== "0" : n !== String(l.groupe!.taille)) ? [{ n, points: choix === "A" ? v.traitre : v.loyal }] : []);
   if (lignes.every((x) => x.points === lignes[0].points)) return `${signe(lignes[0].points)}, quoi qu'il arrive`;
-  return [...lignes.filter((x) => x.points).map((x) => `${compte[x.n]}\u00a0: ${signe(x.points)}`), ...(lignes.some((x) => !x.points) ? ["Sinon\u00a0: 0"] : [])].join(". ");
+  return [...lignes.filter((x) => x.points).map((x) => `${compte[x.n]}\u00a0: ${signe(x.points)}`), ...(lignes.some((x) => !x.points) ? ["Sinon\u00a00"] : [])].join(". ");
 }
 
-export const nommer = (texte: string, x: string, y: string) => texte.replaceAll("{X}", x).replaceAll("{Y}", y);
+export const nommer = (texte: string, x: string, y: string) => texte.replaceAll("{X}", x).replaceAll("{Y}", y).replace(/\.\.$/, ".");
 
 /** Phrases d'ambiance pour ceux qui n'ont pas reçu de vraie lettre. */
 export const AMBIANCE = [

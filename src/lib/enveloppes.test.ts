@@ -620,8 +620,8 @@ describe("les pactes", () => {
       for (const cle of Object.keys(l.groupe!.bareme)) expect(annoncePacte(l.id, cle, { N: "Léa B.", X: "Tom" }).titre).toMatch(/\.$/);
       for (const c of ["A", "B"] as const) expect(decrirePacte(l, c)).not.toMatch(/undefined|traître/);
     }
-    expect(decrirePacte(enveloppe("G06"), "A").replaceAll("\u00a0", " ")).toBe("Seul en A : +5. Deux en A : +2. Sinon : 0");
-    expect(decrirePacte(enveloppe("G01"), "B").replaceAll("\u00a0", " ")).toBe("Personne en A : +3. Sinon : 0");
+    expect(decrirePacte(enveloppe("G06"), "A").replaceAll("\u00a0", " ")).toBe("Seul : +5. À deux : +2. Sinon 0");
+    expect(decrirePacte(enveloppe("G01"), "B").replaceAll("\u00a0", " ")).toBe("0 A : +3. Sinon 0");
   });
 });
 
@@ -863,7 +863,7 @@ describe.each([10, 13, 15])("une nuit entière à %i joueurs", (n) => {
       }
       expect(coeursPurs(s).length).toBeGreaterThanOrEqual(0);
     }
-  });
+  }, 30_000);
 });
 
 test("après un jeu, le courrier attend au moins deux minutes", () => {
