@@ -22,6 +22,7 @@ export function Cachet({
   className = "",
   dansListe = false,
   disabled = false,
+  muet = false,
   "aria-label": label,
 }: {
   children: ReactNode;
@@ -30,6 +31,8 @@ export function Cachet({
   /** Laisse le défilement vertical au navigateur (il annule alors le geste). */
   dansListe?: boolean;
   disabled?: boolean;
+  /** La nuit du Loup-Garou : ni son ni vibration, ils trahiraient celui qui joue. */
+  muet?: boolean;
   "aria-label"?: string;
 }) {
   const [etat, setEtat] = useState<Etat>("repos");
@@ -54,7 +57,7 @@ export function Cachet({
     clearTimeout(minuteur.current);
     couper.current();
     setEtat("scelle");
-    sonSceau();
+    if (!muet) sonSceau();
     suite.current = setTimeout(livrer, REGARD);
   }
 
@@ -70,7 +73,7 @@ export function Cachet({
     setEtat("appui");
     depuis.current = performance.now();
     couper.current();
-    couper.current = sonCire();
+    if (!muet) couper.current = sonCire();
     clearTimeout(minuteur.current);
     minuteur.current = setTimeout(claquer, DUREE);
   }

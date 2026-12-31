@@ -147,6 +147,15 @@ Un guichetier de nuit : complice, bref, pince-sans-rire. Tutoiement.
 - « C'est scellé. Trop tard pour les remords. »
 - « Pas de réponse. On a choisi pour toi. »
 
+## Le Village (Loup-Garou)
+
+Thème propre à ce jeu, posé sur les mêmes composants, le même sceau et les mêmes polices : la classe `.village` change seulement les encres. Valeurs et interdits : `docs/LOUP-GAROU.md`, section 6.
+- `noirceur`, `foret` : la nuit. `lune` : texte et cartes. `brouillard` : texte secondaire. `aube` : le ciel du jour, sous un texte `noirceur`.
+- `sang` : texte et contours sur `noirceur` seulement. `sang-profond` : sceau et bouton, sous un texte `lune`.
+- Le jour, le ciel porte le texte et la colline porte les gestes.
+- Une carte ne se distingue jamais d'une autre de loin : même cadre, même masse claire, deux couleurs.
+- La nuit, aucun son ni vibration sur un téléphone.
+
 ## Do's and Don'ts
 
 **À faire**

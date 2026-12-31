@@ -73,9 +73,9 @@ export const Second = ({ children, onClick, disabled }: { children: ReactNode; o
 );
 
 /** Le sceau : 96 px de cire, son libellé dessous. Une seule décision à prendre sur l'écran. */
-export function Sceller({ children, onScelle }: { children: ReactNode; onScelle: () => void }) {
+export function Sceller({ children, onScelle, muet }: { children: ReactNode; onScelle: () => void; muet?: boolean }) {
   return (
-    <Cachet onScelle={onScelle} className="sceau-seul w-full">
+    <Cachet onScelle={onScelle} muet={muet} className="sceau-seul w-full">
       <span className="flex flex-col items-center gap-[0.25em]">
         <CachetPose taille={96} />
         <span className="libelle font-semibold leading-[1.2]">{children}</span>

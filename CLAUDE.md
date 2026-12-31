@@ -3,7 +3,7 @@
 # La Poste de Minuit
 
 Application web de jeux pour un réveillon : 10 à 15 amis dans la même pièce, chacun sur son téléphone, TV facultative. Elle doit être belle, fluide et fiable.
-Règles des jeux : `docs/JEUX.md` (section 3, Les Tricheurs, **hors périmètre**). Contenu : `docs/contenu.json`. Particularités de Next.js : `AGENTS.md`.
+Règles des jeux : `docs/JEUX.md` (section 3, Les Tricheurs, **hors périmètre**). Loup-Garou : `docs/LOUP-GAROU.md` fait foi. Contenu : `docs/contenu.json`. Particularités de Next.js : `AGENTS.md`.
 Visuel : `DESIGN.md` fait foi. Étapes et prompts : `docs/PROMPTS.md`.
 
 ## Méthode
