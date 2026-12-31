@@ -167,7 +167,7 @@ function Plume({ q }: { q: VueEnquete }) {
           />
         </div>
         <p id="regle-aide" role="status" className="flex shrink-0 justify-between gap-[12px] pt-[10px] text-brume">
-          <span className="min-w-0 truncate">{doublee ? `${auteur} vient d'en écrire une autre.` : aEnregistrer && propre ? "Pas encore enregistrée." : auteur ? `Dernière version : ${auteur}.` : "Les autres suspects la verront."}</span>
+          <span className="min-w-0 truncate">{doublee ? `${auteur || "Un suspect"} vient d'en écrire une autre.` : aEnregistrer && propre ? "Pas encore enregistrée." : auteur ? `Dernière version : ${auteur}.` : "Les autres suspects la verront."}</span>
           <span className="shrink-0 tabular-nums">{texte.length}/{LONGUEUR}</span>
         </p>
       </Ecran>

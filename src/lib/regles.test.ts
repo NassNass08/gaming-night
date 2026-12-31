@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { maPlace } from "./partie";
+import { initiales } from "../components/Pastille";
+import { memePrenom, nettoyer } from "./noms";
 import { apparier, classer, gains, nbEnqueteurs, ordreRevelation, pointsRegle, resultatPari } from "./regles";
 
 test("les ex æquo partagent leur place", () => {
@@ -37,4 +39,13 @@ test("ma place : retard, avance, égalités", () => {
   assert.equal(dit([5, 4, 1], 1), "2e, à 1 point de Léa");
   assert.equal(dit([5, 3, 1], 0), "En tête, avec 2 points d'avance");
   assert.equal(dit([5, 5, 1], 1), "En tête, à égalité avec Léa");
+});
+test("prénoms : signes invisibles, espaces, emoji", () => {
+  assert.equal(nettoyer(" \u200b\ufeff "), "");
+  assert.equal(nettoyer("Lé\u200ba   B."), "Léa B.");
+  assert.equal(nettoyer("👩‍🎤 Zoé"), "👩‍🎤 Zoé");
+  assert.ok(memePrenom("Léa", "Lé\u200ba"));
+  assert.equal(initiales("🎉 Zoé"), "🎉Z");
+  assert.equal(initiales("🎉🎉"), "🎉🎉");
+  assert.equal(initiales("Jean-Marc"), "JM");
 });

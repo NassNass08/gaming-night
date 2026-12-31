@@ -209,7 +209,7 @@ export const rejoindre = (action: string, code: string, nom: string) =>
     }
     const presents = s.joueurs.filter((j) => !j.retire);
     if (presents.length >= MAX_JOUEURS) throw new Refus("La salle est pleine : 16 joueurs au plus.");
-    if (s.joueurs.some((j) => memePrenom(j.nom, nom))) throw new Refus("Ce prénom est pris. Ajoute une initiale.");
+    if (s.joueurs.some((j) => memePrenom(j.nom, nom))) throw new Refus("Ce prénom est pris. Ajoute une initiale. Si c'est toi, reviens en arrière et touche « Reprendre ta place ».");
     return asseoir(c, r.id, action, s.joueurs.length + 1, nom);
   });
 
