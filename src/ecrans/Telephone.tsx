@@ -91,7 +91,7 @@ export function Telephone({ joueur, rejouer, sortir = () => {} }: { joueur: numb
   const sorti = vue && (!vue.joueurs[joueur] || vue.joueurs[joueur].retire);
   return (
     <MoiCtx.Provider value={joueur}>
-      <div className="h-full w-full overflow-hidden [container-type:size]">
+      <div className="h-full w-full overflow-clip [container-type:size]">
         <div className="relative h-full" style={{ fontSize: 17 }}>
           <div className="h-full" inert={ouvert}>
           <AnimatePresence initial={false}>

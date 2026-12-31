@@ -19,7 +19,7 @@ const FONDS: Record<Motif, string> = {
   regle: "var(--color-trait-nuit)",
   minuit: "var(--color-nuit)",
   poste: "var(--color-papier-ombre)",
-  loup: "var(--color-foret)",
+  loup: "var(--color-nuit-haute)",
 };
 
 /** Une main qui vient de la gauche : manche, paume, quatre doigts, pouce. */
@@ -71,9 +71,9 @@ function Dessin({ motif }: { motif: Motif }) {
     case "loup":
       return (
         <g>
-          <circle cx="40" cy="48" r="33" fill="var(--color-lune)" />
-          <path d="M14 92Q14 78 26 72L22 54 17 47 23 40 20 12 33 27Q40 24 47 27L60 12 57 40 63 47 58 54 54 72Q66 78 66 92Z" fill="var(--color-noirceur)" />
-          <path d="M25 47 35 52 27 54ZM55 47 45 52 53 54ZM36 64H44L40 69Z" fill="var(--color-lune)" />
+          <circle cx="40" cy="48" r="33" fill="#eadfbf" />
+          <path d="M14 92Q14 78 26 72L22 54 17 47 23 40 20 12 33 27Q40 24 47 27L60 12 57 40 63 47 58 54 54 72Q66 78 66 92Z" fill="var(--color-nuit-0)" />
+          <path d="M25 47 35 52 27 54ZM55 47 45 52 53 54ZM36 64H44L40 69Z" fill="#eadfbf" />
         </g>
       );
     case "minuit":

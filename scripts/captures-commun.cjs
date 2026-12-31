@@ -8,11 +8,11 @@ function controler() {
   if (!c) return document.body.innerText.includes("trébuché") ? ["ÉCRAN PLANTÉ"] : [];
   const r = [];
   // La cire déborde exprès du bouton : on ne la mesure pas.
-  const cires = [...document.querySelectorAll(".cire")];
+  const cires = [...document.querySelectorAll(".tampon, .sceau, .creux")];
   cires.forEach((x) => (x.style.display = "none"));
   if (document.documentElement.scrollHeight > innerHeight + 1 || document.documentElement.scrollWidth > innerWidth) r.push("la page défile");
   for (const e of document.querySelectorAll("main *")) {
-    if (e.closest("svg") || e.closest(".cire") || e.closest("[aria-hidden=true]")) continue;
+    if (e.closest("svg") || e.closest("[aria-hidden=true]")) continue;
     const b = e.getBoundingClientRect();
     const texte = [...e.childNodes].some((x) => x.nodeType === 3 && x.textContent.trim());
     const quoi = (e.textContent || e.getAttribute("aria-label") || "").trim().slice(0, 30);

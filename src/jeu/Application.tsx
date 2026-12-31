@@ -21,7 +21,6 @@ export function Application({ code }: { code?: string }) {
   const veille = vue && (vue.etape === "salon" || (vue.etape === "libre" && vue.hote !== vue.moi && partie.phase.id === "libre"));
   const sEteint = useEcranAllume(Boolean(vue && !veille));
   useConteur(vue, maintenant, vue?.moi ?? -2);
-  const village = partie?.phase.id.startsWith("lg-") ?? false;
   useEffect(() => {
     const reveiller = () => void reveillerSon();
     window.addEventListener("pointerup", reveiller);
@@ -33,7 +32,7 @@ export function Application({ code }: { code?: string }) {
   const dedans = partie && !ailleurs && (!code || vue!.code === code);
   return (
     <MotionConfig reducedMotion="user">
-      <main className={`${village ? "village" : ""} relative grid h-dvh grid-cols-1 place-items-center overflow-hidden bg-nuit pt-[env(safe-area-inset-top)]`}>
+      <main className="relative grid h-dvh grid-cols-1 place-items-center overflow-clip bg-nuit pt-[env(safe-area-inset-top)]">
         <Ciel ton={tonDe(dedans ? partie.phase.id : undefined)} />
         <div className="relative h-full w-full min-w-0 sm:h-[min(100dvh,932px)] sm:w-[430px]">
           {statut === "charge" ? null : dedans ? (
@@ -60,7 +59,6 @@ export function Application({ code }: { code?: string }) {
 export function EcranTv({ code }: { code: string }) {
   const { partie, statut, maintenant } = useJeu(code);
   useConteur(partie?.vrai?.vue, maintenant, -1);
-  const village = partie?.phase.id.startsWith("lg-") ?? false;
   useEcranAllume(true);
   // Un navigateur garde une page muette tant que personne ne l'a touchée.
   const [muette, setMuette] = useState(false);
@@ -69,7 +67,7 @@ export function EcranTv({ code }: { code: string }) {
   }, []);
   return (
     <MotionConfig reducedMotion="user">
-      <main className={`${village ? "village" : ""} relative grid h-dvh place-items-center overflow-hidden bg-nuit`}>
+      <main className="relative grid h-dvh place-items-center overflow-hidden bg-nuit">
         <Ciel ton={tonDe(partie?.phase.id)} />
         {partie ? (
           <PartieCtx.Provider value={partie}>
