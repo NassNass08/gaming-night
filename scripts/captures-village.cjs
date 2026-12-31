@@ -58,7 +58,7 @@ if (!/@localhost[:/]/.test(process.env.DATABASE_URL ?? "")) throw new Error("Bas
   await hote.click("text=Faire parler la voix"); await hote.click("text=On l'entend bien"); await hote.click("text=Lancer le Loup-Garou");
   await dodo(1500);
   // Les cartes : 1 et 4 loups avec 5 ; le 2 change de carte à chaque appel.
-  for (let j = 1; j <= 15; j++) await carte(j, [4, 5, 6].includes(j) ? "loup" : "villageois");
+  for (let j = 1; j <= 15; j++) await carte(j, j === 4 ? "loup-noir" : [5, 6].includes(j) ? "loup" : "villageois");
   await carte(2, "voyante"); await carte(3, "chasseur"); await carte(7, "sorciere");
   await grand.click("[aria-label='Retourner ma carte']"); await grand.click("text=J'ai vu ma carte");
   await voir("10-distribution");
@@ -66,16 +66,16 @@ if (!/@localhost[:/]/.test(process.env.DATABASE_URL ?? "")) throw new Error("Bas
   await appel("voyante"); await ami.click("button:has-text('Hugo')"); await voir("12-voyante"); await geste(ami, "regarder", 4); await voir("13-vision", [vues[1], vues[3]]);
   await carte(7, "villageois"); await appel("loup"); await carte(2, "loup"); await dodo(1200); await ami.click("button:has-text('Marie-Charlotte')"); await voir("14-loups", [vues[1], vues[2]]);
   await changer("jsonb_set(etat, '{loup,choix}', $1)", JSON.stringify({ 2: 1, 4: 1, 5: 1, 6: 1 })); await voir("15-devorer", [vues[1]]);
-  await geste(ami, "devorer", 1); await voir("16-fini", [vues[1]]);
+  await carte(2, "loup-noir"); await carte(4, "loup"); await geste(ami, "devorer", 1); await voir("16-mordre", [vues[1]]); await geste(ami, "infecter"); await voir("16-fini", [vues[1]]); await carte(4, "loup-noir");
   await carte(2, "sorciere"); await appel("sorciere"); await voir("17-sauver", [vues[1]]); await geste(ami, "sauver"); await voir("18-poison", [vues[1]]); await ami.click("button:has-text('Léa B.')"); await voir("19-poison-choisi", [vues[1]]);
   await geste(ami, "empoisonner", 3);
   await jusqua("aube"); await voir("20-aube"); await jusqua("annonce"); await voir("21-annonce");
   await jusqua("tir"); await parler(); await voir("22-tir"); await geste(grand, "tirer", 4); await dodo(2500); await voir("23-emporte");
-  await jusqua("debat"); await voir("24-debat"); await hote.click("[aria-label='Ouvrir le guichet']"); await voir("25-menu", [vues[0]]); await hote.keyboard.press("Escape");
+  await jusqua("relire"); await voir("23-relire"); const relire = await hote.locator("[aria-label='Relire ma carte']").boundingBox(); await hote.mouse.move(relire.x + 40, relire.y + 60); await hote.mouse.down(); await voir("23-relire-ouverte", [vues[0]]); await hote.mouse.up(); await jusqua("debat"); await voir("24-debat"); await hote.click("[aria-label='Ouvrir le guichet']"); await voir("25-menu", [vues[0]]); await hote.keyboard.press("Escape");
   await geste(hote, "voter"); await voir("26-vote"); await jusqua("designation"); await voir("27-designation"); await hote.click("button:has-text('Égalité')"); await voir("28-egalite", [vues[0]]);
-  await geste(hote, "designer", 5); await voir("29-verdict"); await jusqua("annonce"); await voir("30-elimine");
+  await carte(2, "idiot"); await geste(hote, "designer", 2); await voir("29-verdict"); await jusqua("annonce"); await voir("30-idiot");
   await jusqua("tombee"); await agir(hote, { type: "pause" }); await voir("31-pause"); await agir(hote, { type: "reprendre" });
-  await appel("loup"); await carte(2, "loup"); await dodo(1200); await jusqua("debat"); await geste(hote, "voter"); await jusqua("designation"); await geste(hote, "designer", 6); await jusqua("annonce"); await carte(2, "villageois"); await sauter(); await dodo(1500); await voir("32-fin");
+  await appel("loup"); await carte(2, "loup"); await dodo(1200); await jusqua("debat"); await carte(2, "idiot"); await geste(hote, "voter"); await voir("26-vote-idiot", [vues[1]]); await jusqua("designation"); await geste(hote, "designer", 5); await jusqua("annonce"); await voir("31-elimine"); await carte(2, "villageois"); await carte(6, "villageois"); await sauter(); await dodo(1500); await voir("32-fin");
   await agir(hote, { type: "passer", instant: (await lire(hote)).instant }); await voir("33-bilan");
   console.log(defauts.size ? [...defauts].join("\n") : "Aucun défaut.");
   await n.close(); await db.end();

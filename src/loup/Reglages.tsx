@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { useAdresse } from "@/ecrans/Affiche";
 import { useVrai } from "@/ecrans/Guichet";
 import { minutes } from "@/components/ui";
-import { blocage, LOUPS_EN_PLUS, parDefaut, PRETS, type ReglagesLoup } from "@/lib/loup";
+import { blocage, LOUPS_EN_PLUS, NOIR_EN_PLUS, parDefaut, PRETS, type ReglagesLoup } from "@/lib/loup";
 import { Agir, Compteur, Composition, Contour, Page } from "./ecrans";
 
 function Choix<T>({ titre, options, valeur, choisir }: { titre: string; options: { v: T; nom: string; detail?: string; ferme?: boolean }[]; valeur: T; choisir: (v: T) => void }) {
@@ -47,7 +47,7 @@ export function PreparerLoup({ retour, fini }: { retour: () => void; fini: () =>
           <div><p className="pb-[6px] font-semibold">Le débat du jour</p><Compteur nom="Durée du débat" valeur={r.debat} pas={30} min={60} max={600} ecrire={minutes} onChange={(debat) => setR({ ...r, debat })} /></div>
           <div>
             <Choix titre="Chaque personnage, la nuit" valeur={r.nuit} choisir={(nuit) => setR({ ...r, nuit })} options={[{ v: 15 as const, nom: "Court", detail: "15 s" }, { v: 20 as const, nom: "Normal", detail: "20 s" }, { v: 30 as const, nom: "Long", detail: "30 s" }]} />
-            <p className="pt-[6px] text-brouillard">Les loups ont {LOUPS_EN_PLUS} s de plus.</p>
+            <p className="pt-[6px] text-brouillard">Les loups ont {LOUPS_EN_PLUS + (r.reserve["loup-noir"] ? NOIR_EN_PLUS : 0)} s de plus.</p>
           </div>
           <Choix titre="Montrer la carte des morts" valeur={r.reveler} choisir={(reveler) => setR({ ...r, reveler })} options={[{ v: true, nom: "Oui" }, { v: false, nom: "Non" }]} />
         </div>

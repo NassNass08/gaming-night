@@ -1,198 +1,214 @@
 {
  "essai": {
-  "texte": "Vous m'entendez ?",
-  "ms": 1698
+  "texte": "Vous m'entendez ? Approchez. Approchez encore.",
+  "ms": 3849
  },
  "distribution": {
-  "texte": "Le village se remplit. Prenez vos téléphones.",
-  "ms": 3971
+  "texte": "Le village se remplit. Prenez vos téléphones. Et gardez votre secret.",
+  "ms": 5306
  },
  "nuit-1": {
-  "texte": "La nuit tombe. Fermez les yeux, et posez vos téléphones devant vous.",
-  "ms": 5433
+  "texte": "La nuit tombe sur le village. Fermez les yeux, et posez vos téléphones.",
+  "ms": 4952
  },
  "nuit-2": {
-  "texte": "Le village s'endort. Fermez les yeux, et posez vos téléphones devant vous.",
-  "ms": 5773
+  "texte": "Les volets se ferment, un à un. Fermez les yeux, et posez vos téléphones.",
+  "ms": 5149
  },
  "nuit-3": {
-  "texte": "Il se fait tard. Fermez les yeux, et posez vos téléphones devant vous.",
-  "ms": 5407
+  "texte": "Le vent se lève. Soufflez les bougies. Fermez les yeux, et posez vos téléphones.",
+  "ms": 5808
  },
  "voyante-1": {
-  "texte": "La Voyante se réveille.",
-  "ms": 2090
+  "texte": "Dans le noir, une boule de cristal s'allume. La Voyante se réveille.",
+  "ms": 4443
  },
  "voyante-2": {
-  "texte": "La Voyante ouvre les yeux.",
-  "ms": 2220
+  "texte": "Une main écarte le rideau. La Voyante ouvre les yeux.",
+  "ms": 3339
  },
  "voyante-3": {
-  "texte": "C'est l'heure de la Voyante.",
-  "ms": 2168
+  "texte": "Rien n'échappe à son regard. La Voyante se réveille.",
+  "ms": 3539
  },
  "voyante-dort-1": {
-  "texte": "La Voyante se rendort.",
-  "ms": 2064
+  "texte": "La boule de cristal s'éteint. La Voyante se rendort.",
+  "ms": 3539
  },
  "voyante-dort-2": {
-  "texte": "La Voyante referme les yeux.",
-  "ms": 2299
+  "texte": "La Voyante referme les yeux. Elle n'oubliera pas.",
+  "ms": 3180
  },
  "voyante-dort-3": {
   "texte": "La Voyante retourne à ses rêves.",
-  "ms": 2456
+  "ms": 1988
  },
  "loup-1": {
-  "texte": "Les Loups-Garous se réveillent.",
-  "ms": 2299
+  "texte": "Écoutez. Ils ont faim. Les Loups-Garous se réveillent.",
+  "ms": 4468
  },
  "loup-2": {
-  "texte": "Les Loups-Garous ouvrent les yeux.",
-  "ms": 2586
+  "texte": "Des griffes raclent la porte. Les Loups-Garous ouvrent les yeux.",
+  "ms": 4219
  },
  "loup-3": {
-  "texte": "C'est l'heure des Loups-Garous.",
-  "ms": 1959
+  "texte": "La lune est haute. Les Loups-Garous sortent du bois.",
+  "ms": 3579
  },
  "loup-dort-1": {
-  "texte": "Les Loups-Garous se rendorment.",
-  "ms": 2377
+  "texte": "Les hurlements s'éloignent. Les Loups-Garous se rendorment.",
+  "ms": 3913
  },
  "loup-dort-2": {
-  "texte": "Les Loups-Garous referment les yeux.",
-  "ms": 2717
+  "texte": "Le silence revient. Les Loups-Garous referment les yeux.",
+  "ms": 3963
  },
  "loup-dort-3": {
   "texte": "Les Loups-Garous retournent dans l'ombre.",
-  "ms": 3056
+  "ms": 2472
  },
  "sorciere-1": {
-  "texte": "La Sorcière se réveille.",
-  "ms": 2351
+  "texte": "Un chaudron bouillonne, dans le noir. La Sorcière se réveille.",
+  "ms": 4028
  },
  "sorciere-2": {
-  "texte": "La Sorcière ouvre les yeux.",
-  "ms": 2664
+  "texte": "Une potion pour la vie. Une potion pour la mort. La Sorcière ouvre les yeux.",
+  "ms": 4884
  },
  "sorciere-3": {
-  "texte": "C'est l'heure de la Sorcière.",
-  "ms": 2116
+  "texte": "Une odeur de soufre. La Sorcière se réveille.",
+  "ms": 3077
  },
  "sorciere-dort-1": {
-  "texte": "La Sorcière se rendort.",
-  "ms": 2299
+  "texte": "Le feu s'éteint. La Sorcière se rendort.",
+  "ms": 2796
  },
  "sorciere-dort-2": {
   "texte": "La Sorcière referme les yeux.",
-  "ms": 2377
+  "ms": 1781
  },
  "sorciere-dort-3": {
-  "texte": "La Sorcière range ses potions.",
-  "ms": 2351
+  "texte": "La Sorcière range ses potions, et disparaît.",
+  "ms": 3029
  },
  "aube-1": {
-  "texte": "Le soleil se lève. Ouvrez les yeux.",
-  "ms": 3500
+  "texte": "Le coq a chanté. Ouvrez les yeux.",
+  "ms": 2614
  },
  "aube-2": {
-  "texte": "Le jour revient. Ouvrez les yeux.",
-  "ms": 3370
+  "texte": "Le soleil se lève sur le village. Ouvrez les yeux.",
+  "ms": 3381
  },
  "aube-3": {
-  "texte": "Voilà le matin. Ouvrez les yeux.",
-  "ms": 3265
+  "texte": "Voilà le matin. Ouvrez les yeux, et comptez-vous.",
+  "ms": 3686
  },
  "mort-1": {
-  "texte": "Quelqu'un manque à l'appel.",
-  "ms": 2168
+  "texte": "Une porte est restée ouverte. Quelqu'un manque à l'appel.",
+  "ms": 3377
  },
  "mort-2": {
-  "texte": "Une fenêtre s'est éteinte cette nuit.",
-  "ms": 2586
+  "texte": "Une fenêtre s'est éteinte cette nuit. Pour toujours.",
+  "ms": 3138
  },
  "mort-3": {
-  "texte": "Le village a perdu quelqu'un.",
-  "ms": 2377
+  "texte": "Le village se réveille. Mais pas tout le monde.",
+  "ms": 2996
  },
  "morts": {
-  "texte": "Deux fenêtres se sont éteintes cette nuit.",
-  "ms": 2664
+  "texte": "Deux fenêtres se sont éteintes cette nuit. Oui. Deux.",
+  "ms": 5012
  },
  "personne": {
-  "texte": "Personne n'est mort cette nuit.",
-  "ms": 2220
+  "texte": "Personne n'est mort cette nuit. C'est presque décevant.",
+  "ms": 3192
  },
  "debat-1": {
-  "texte": "Parlez. L'un de vous ment.",
-  "ms": 2821
+  "texte": "Le débat est ouvert. L'un de vous est un menteur.",
+  "ms": 3129
  },
  "debat-2": {
-  "texte": "Le débat est ouvert.",
-  "ms": 1933
+  "texte": "Regardez-vous bien. Un loup vous sourit.",
+  "ms": 2870
  },
  "debat-3": {
-  "texte": "Regardez-vous bien. Et parlez.",
-  "ms": 3291
+  "texte": "Il est l'heure de parler. Quelqu'un tremble déjà.",
+  "ms": 2853
  },
  "minute": {
-  "texte": "Il reste une minute.",
-  "ms": 2116
+  "texte": "Il vous reste une minute. Une seule.",
+  "ms": 2655
  },
  "dix": {
   "texte": "Plus que dix secondes.",
-  "ms": 2038
+  "ms": 1402
  },
  "vote": {
-  "texte": "Le temps est écoulé. À trois, désignez votre coupable. Un. Deux. Trois.",
-  "ms": 8176
+  "texte": "Le temps est écoulé. À trois, désignez votre coupable. Un ! Deux ! Trois !",
+  "ms": 7270
  },
  "vote-avance": {
-  "texte": "Passons au vote. À trois, désignez votre coupable. Un. Deux. Trois.",
-  "ms": 7889
+  "texte": "Assez parlé ! À trois, désignez votre coupable. Un ! Deux ! Trois !",
+  "ms": 6927
  },
  "verdict": {
   "texte": "Le village a choisi.",
-  "ms": 1933
+  "ms": 1322
  },
  "verdict-personne": {
-  "texte": "Le village n'a choisi personne.",
-  "ms": 2586
+  "texte": "Le village n'a choisi personne. Les loups vous remercient.",
+  "ms": 3449
  },
  "egalite": {
   "texte": "Égalité. Personne n'est éliminé.",
-  "ms": 3474
+  "ms": 2572
  },
  "carte": {
-  "texte": "Voyons qui c'était.",
-  "ms": 1855
+  "texte": "Voyons qui c'était, vraiment.",
+  "ms": 1553
  },
  "elimine": {
-  "texte": "Une fenêtre s'éteint.",
-  "ms": 2011
+  "texte": "Une fenêtre s'éteint. Le doute, lui, reste allumé.",
+  "ms": 3138
  },
  "chasseur": {
-  "texte": "C'était le Chasseur. Il lui reste une balle.",
-  "ms": 3892
+  "texte": "C'était le Chasseur. Et il lui reste une balle.",
+  "ms": 2759
  },
  "tir": {
   "texte": "Le coup est parti.",
-  "ms": 1855
+  "ms": 1119
  },
  "tir-personne": {
   "texte": "Le Chasseur a baissé son arme.",
-  "ms": 2482
+  "ms": 1905
  },
  "victoire-village": {
-  "texte": "Le dernier loup est tombé. Le village a gagné.",
-  "ms": 4075
+  "texte": "Le dernier loup est tombé. Dormez tranquilles. Le village a gagné.",
+  "ms": 4758
  },
  "victoire-loups": {
-  "texte": "Les loups sont chez eux, maintenant. Ils ont gagné.",
-  "ms": 4153
+  "texte": "Il n'y a plus de village. Il n'y a qu'une meute. Les loups ont gagné.",
+  "ms": 4424
  },
  "victoire-personne": {
-  "texte": "Plus personne. Le village est vide.",
-  "ms": 3605
+  "texte": "Plus personne. Plus un bruit. Le village est vide.",
+  "ms": 3874
+ },
+ "relire-1": {
+  "texte": "Avant de parler, regardez votre carte. Une morsure change tout.",
+  "ms": 4441
+ },
+ "relire-2": {
+  "texte": "La nuit laisse des traces. Regardez encore votre carte.",
+  "ms": 3791
+ },
+ "relire-3": {
+  "texte": "Êtes-vous toujours le même ? Regardez votre carte.",
+  "ms": 3253
+ },
+ "idiot": {
+  "texte": "C'est l'Idiot du village. On n'élimine pas un idiot. Il reste.",
+  "ms": 4377
  }
 }

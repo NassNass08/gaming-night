@@ -1,7 +1,7 @@
 "use client";
 
 import { Attente } from "@/components/ui";
-import { PERSONNAGES } from "@/lib/loup";
+import { estLoup, PERSONNAGES } from "@/lib/loup";
 import { reste, usePartie } from "@/lib/partie";
 import { NOCTURNES, PHRASES } from "@/lib/village";
 import { Carte } from "./Carte";
@@ -44,6 +44,7 @@ export function LoupTv() {
         </>
       )}
       {l.phase === "tir" && <><Grand>{heure < l.action ? "C'était le Chasseur." : "Le Chasseur vise…"}</Grand>{heure >= l.action ? <div className="absolute bottom-[9%] left-[5%]"><span className={`chiffres ${s <= 5 ? "bat" : ""}`} style={{ fontSize: "6em" }} role="timer">{s}</span></div> : <Dit>{dit}</Dit>}</>}
+      {l.phase === "relire" && <><Grand>Relisez votre carte.</Grand><Dit>{dit}</Dit></>}
       {l.phase === "debat" && <div className="absolute inset-0"><DebatTv joueurs={jeu.map((j) => p.joueurs[j])} vivants={vivants} s={s} dit={dit} /></div>}
       {l.phase === "vote" && <><Grand>À trois, désignez votre coupable.</Grand><Dit>{dit}</Dit></>}
       {l.phase === "designation" && <Grand>Le village délibère.</Grand>}
@@ -56,7 +57,7 @@ export function LoupTv() {
             {jeu.map((j) => l.cartes[j] && (
               <li key={j} className={`monte w-[4.3em] ${l.vivants[j] ? "" : "opacity-60"}`}>
                 <Carte qui={l.cartes[j]!} visible />
-                <p className={`mt-[0.2em] truncate font-semibold ${l.cartes[j] === "loup" ? "text-sang" : ""}`} aria-label={`${p.joueurs[j]} : ${PERSONNAGES[l.cartes[j]!].nom}`}>{p.joueurs[j]}</p>
+                <p className={`mt-[0.2em] truncate font-semibold ${estLoup(l.cartes[j]!) ? "text-sang" : ""}`} aria-label={`${p.joueurs[j]} : ${PERSONNAGES[l.cartes[j]!].nom}`}>{p.joueurs[j]}</p>
               </li>
             ))}
           </ul>

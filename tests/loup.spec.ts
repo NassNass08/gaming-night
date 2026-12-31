@@ -16,10 +16,10 @@ function ecouterVillage(page: Page, j: Pick<Joueur, "fuites"> & Partial<Joueur>)
     poids.add(JSON.stringify(l).length);
     if (poids.size > 1) j.fuites.push(`réponses de tailles différentes : ${[...poids]}`);
     if (l.ecartees.length || l.gagnant) j.fuites.push("cartes écartées ou vainqueur avant la fin");
-    l.cartes.forEach((c, i) => { if (c && l.vivants[i]) j.fuites.push(`carte d'un vivant pendant ${l.phase}`); });
+    l.cartes.forEach((c, i) => { if (c && l.vivants[i] && c !== "idiot") j.fuites.push(`carte d'un vivant pendant ${l.phase}`); });
     const p = l.pouvoir;
     if (!p.aMoi && (p.vu || p.meute.length || p.visee !== null || p.potions || p.fait)) j.fuites.push(`choix de nuit pendant ${l.phase}`);
-    if (p.aMoi && l.phase === "appel" && l.maCarte !== l.appel) j.fuites.push("pouvoir d'un autre");
+    if (p.aMoi && l.phase === "appel" && l.maCarte !== l.appel && !(l.appel === "loup" && l.maCarte === "loup-noir")) j.fuites.push("pouvoir d'un autre");
     if (v.moi === null && (l.maCarte || p.aMoi)) j.fuites.push("la TV en sait trop");
   });
 }
@@ -88,8 +88,9 @@ test("une partie de Loup-Garou, à 13 et une TV", async ({ browser }) => {
 
   const de = (c: string) => joueurs.filter((j) => j.vue.loup!.maCarte === c);
   const [voyante, sorciere, chasseur] = ["voyante", "sorciere", "chasseur"].map((c) => de(c)[0]);
-  const loups = de("loup");
-  expect([loups.length, de("villageois").length]).toEqual([3, 7]);
+  const [noir] = de("loup-noir");
+  const loups = [...de("loup"), noir];
+  expect([loups.length, de("idiot").length, de("villageois").length]).toEqual([3, 1, 6]);
   await phase(joueurs, "tombee");
   await expect(ecran.getByText(/Fermez les yeux/)).toBeVisible();
   await expect(hote.page.getByRole("button", { name: "Ouvrir le guichet" })).toBeHidden();
@@ -114,14 +115,18 @@ test("une partie de Loup-Garou, à 13 et une TV", async ({ browser }) => {
   await dormeur.contexte.setOffline(true);
   await Promise.all(loups.map((l) => l.page.getByRole("button", { name: chasseur.nom, exact: true }).or(l.page.getByRole("button", { name: `${chasseur.nom}, choisi par` })).first().click()));
   await sceller(loups[1].page, `Dévorer ${chasseur.nom}`);
-  await expect(loups[2].page.getByText("C'est fait. Ferme les yeux.")).toBeVisible();
+  // Le Loup Noir décide après la meute, seul : les autres loups ont déjà fini.
+  await expect(loups[0].page.getByText("C'est fait. Ferme les yeux.")).toBeVisible();
+  await expect(noir.page.getByText(`Changer ${chasseur.nom} en loup ?`)).toBeVisible();
+  await noir.page.getByRole("button", { name: "Laisser dévorer" }).click();
+  await expect(noir.page.getByText("C'est fait. Ferme les yeux.")).toBeVisible();
   await hote.page.waitForTimeout(20_000);
   await dormeur.contexte.setOffline(false);
 
   // ---------- Une pause, sur l'écran noir de l'hôte ----------
   await phase(joueurs, "repos", "loup");
-  const noir = hote.page.getByRole("button", { name: "Garder appuyé pour mettre en pause" });
-  await noir.focus();
+  const ecranNoir = hote.page.getByRole("button", { name: "Garder appuyé pour mettre en pause" });
+  await ecranNoir.focus();
   await hote.page.keyboard.down("Enter");
   await expect(hote.page.getByRole("heading", { name: "Pause." })).toBeVisible();
   await hote.page.keyboard.up("Enter");
@@ -145,7 +150,16 @@ test("une partie de Loup-Garou, à 13 et une TV", async ({ browser }) => {
   await phase(joueurs, "tir");
   await expect(dormeur.page.getByText("Le Chasseur vise…")).toBeVisible();
   await viser(chasseur, loups[1].nom, `Tirer sur ${loups[1].nom}`);
-  await expect(ecran.getByText(`Le Chasseur emporte ${loups[1].nom}.`)).toBeVisible();
+  await expect(ecran.getByText(`Le Chasseur emporte ${loups[1].nom.replace(/\.$/, "")}.`)).toBeVisible();
+
+  // ---------- Tout le monde relit sa carte, avec le même écran ----------
+  await phase(joueurs, "relire");
+  await expect(ecran.getByText("Relisez votre carte.", { exact: true })).toBeVisible();
+  const relire = dormeur.page.getByRole("button", { name: "Relire ma carte" });
+  await relire.focus();
+  await dormeur.page.keyboard.down("Enter");
+  await expect(dormeur.page.locator('.carte[data-visible="true"]')).toBeVisible();
+  await dormeur.page.keyboard.up("Enter");
 
   // ---------- Le débat, le vote, un verdict corrigé ----------
   await phase(joueurs, "debat");
@@ -159,7 +173,7 @@ test("une partie de Loup-Garou, à 13 et une TV", async ({ browser }) => {
   await viser(hote, "Égalité", "Déclarer l'égalité");
   await hote.page.getByRole("button", { name: "Corriger" }).click();
   await viser(hote, loups[2].nom, `Éliminer ${loups[2].nom}`);
-  await expect(ecran.getByText(`Le village a choisi ${loups[2].nom}.`)).toBeVisible();
+  await expect(ecran.getByText(`Le village a choisi ${loups[2].nom.replace(/\.$/, "")}.`)).toBeVisible();
 
   // ---------- La fin ----------
   await phase(joueurs, "fin", undefined, 40_000);
@@ -202,7 +216,7 @@ test("trois téléphones, des joueurs simulés, et la TV qui s'éteint", async (
   await hote.page.getByRole("button", { name: "Prendre la voix et repartir" }).click();
   await parle;
   await expect(joueurs[1].page.getByRole("heading", { name: "Pause." })).toBeHidden();
-  await phase(joueurs, "debat", undefined, 150_000);
+  await phase(joueurs, "debat", undefined, 180_000);
 
   // Un joueur part en plein jour : sa carte est montrée. Puis on annule tout, et on ferme le village.
   await joueurs[2].page.getByRole("button", { name: "Ouvrir ton menu" }).click();

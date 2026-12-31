@@ -88,7 +88,7 @@ export function Composition({ joueurs, mode, reserve, loups, offerts = UNIQUES, 
           return (
             <li key={qui} className="min-h-0">
               <button type="button" aria-pressed={mis} onClick={() => mettre(qui, mis ? 0 : 1)} className={`touche flex h-full min-h-[56px] w-full flex-col overflow-hidden rounded-lettre text-left ${mis ? "bg-lune text-noirceur" : "bg-foret text-brouillard"}`}>
-                <span className={`relative min-h-0 w-full flex-1 overflow-hidden ${mis ? "" : "opacity-35"}`}><Portrait qui={qui} className="absolute inset-0 h-full w-full" /></span>
+                <span className={`relative min-h-0 w-full flex-1 overflow-hidden ${mis ? "" : "opacity-35"}`}><Portrait qui={qui} entier={mode === "mystere"} className="absolute inset-0 h-full w-full bg-foret" /></span>
                 <span className="titre flex h-[30px] shrink-0 items-center whitespace-nowrap px-[6px] text-[1em]">{PERSONNAGES[qui].nom}</span>
               </button>
             </li>
@@ -125,6 +125,17 @@ export function PetiteCarte({ qui, montree = false }: { qui: Personnage; montree
       <div className={`pointer-events-none absolute inset-0 z-30 grid place-items-center bg-noirceur ${tenu ? "" : "invisible"}`}>
         {tenu && <div className="clac w-[min(300px,78%)]"><Carte qui={qui} visible /></div>}
       </div>
+    </>
+  );
+}
+
+/** Tout le monde relit sa carte en même temps : même geste, même papier, que la carte ait changé ou non. */
+export function Relire({ qui }: { qui: Personnage }) {
+  const { tenu, gestes } = useAppui();
+  return (
+    <>
+      <div className="flex min-h-0 flex-1 items-center justify-center [container-type:size]"><button {...gestes} aria-label="Relire ma carte" className="w-[min(100cqw,71cqh)]"><Carte qui={qui} visible={tenu} /></button></div>
+      <p className="shrink-0 pt-[8px] text-center text-brouillard">{tenu ? "Relâche pour la refermer" : "Garde le doigt appuyé"}</p>
     </>
   );
 }
@@ -192,6 +203,14 @@ export function Meute({ cibles, loups, moi, choix, s, onChoix, onDevorer }: { ci
     </Page>
   );
 }
+
+/** Le Loup Noir, une fois la victime choisie : la dévorer, ou la garder. */
+export const Mordre = ({ nom, s, onMordre }: { nom: string; s: number; onMordre: (oui: boolean) => void }) => (
+  <Page action={<div className="space-y-[16px]"><Sceller muet onScelle={() => onMordre(true)}>Changer en loup</Sceller><Contour onClick={() => onMordre(false)}>Laisser dévorer</Contour></div>}>
+    <Titre s={s}>Changer {nom} en loup ?</Titre>
+    <p className="mt-[20px] text-brouillard">Une seule fois dans la partie.</p>
+  </Page>
+);
 
 const Fiole = ({ pleine, nom }: { pleine: boolean; nom: string }) => (
   <span className="flex items-center gap-[6px] text-brouillard">

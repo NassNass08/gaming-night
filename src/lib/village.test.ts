@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { distribuer, parDefaut, proposer, total as cartesDe, type Personnage, type ReglagesLoup } from "./loup";
+import { distribuer, estLoup, parDefaut, proposer, total as cartesDe, type Personnage, type ReglagesLoup } from "./loup";
 import { actifs, agir as agirVraiment, avancer, echeance, etatInitial, instant, MINUIT, RETABLIR, SILENCE, total, veiller, type Action, type Soiree } from "./moteur";
 import { hasard } from "./tirage";
 import { GRACE_NUIT, PAUSE_NUIT, PHRASES, vainqueur, type Geste, type PhaseLoup, type Village } from "./village";
@@ -12,7 +12,7 @@ const V = (s: Soiree): Village => s.etat.loup!;
 
 /** Une partie où l'on choisit qui reçoit quoi : `cartes[0]` va au siège 1, l'hôte. */
 function village(cartes: string, extra: Partial<ReglagesLoup> = {}, robots: number[] = []) {
-  const noms: Record<string, Personnage> = { L: "loup", V: "villageois", Y: "voyante", S: "sorciere", C: "chasseur" };
+  const noms: Record<string, Personnage> = { L: "loup", V: "villageois", Y: "voyante", S: "sorciere", C: "chasseur", N: "loup-noir", I: "idiot" };
   const n = cartes.length;
   const s: Soiree = { code: "BCDF", version: 1, etat: etatInitial("g"), joueurs: Array.from({ length: n }, (_, i) => ({ siege: i + 1, nom: `J${i + 1}`, retire: false, vu: T0 })), points: [] };
   s.etat.robots = robots;
@@ -61,7 +61,7 @@ describe("distribution", () => {
         const { cartes, ecartees } = distribuer(n, r, hasard(`${mode}${g}`));
         expect(cartes).toHaveLength(n);
         expect(cartes.length + ecartees.length).toBe(cartesDe(r.reserve));
-        const loups = cartes.filter((c) => c === "loup").length;
+        const loups = cartes.filter(estLoup).length;
         if (mode === "exact") expect(ecartees).toEqual([]);
         else { expect(loups).toBeGreaterThanOrEqual(r.loups.min); expect(loups).toBeLessThanOrEqual(r.loups.max); }
       }
@@ -324,10 +324,125 @@ describe("la fin", () => {
   });
 });
 
+describe("Loup Noir et Idiot du village", () => {
+  /** La meute scelle, puis le Loup Noir (siège 3) répond. */
+  const mordre = (s: Soiree, cible: number, oui = true) => {
+    jusqua(s, "appel", "loup");
+    for (const l of [2, 3]) if (!V(s).morts.includes(l)) faire(s, l, "viser", cible);
+    faire(s, 2, "devorer", cible);
+    faire(s, 3, "infecter", oui ? cible : null);
+  };
+  const relire = (s: Soiree) => jusqua(s, "relire");
+
+  test("Loup Noir : la victime ne meurt pas, elle devient loup et l'apprend seule au matin, une seule fois dans la partie", () => {
+    const s = village("VLNYSCVVVVVV");
+    mordre(s, 6);
+    expect(vuePour(s, 3).loup!.pouvoir).toMatchObject({ noir: false, fait: true });
+    expect(V(s).cartes[6]).toBe("chasseur"); // rien avant l'aube
+    jusqua(s, "annonce");
+    expect(V(s).annonces).toEqual([]);
+    relire(s);
+    expect(vuePour(s, 6).loup!.maCarte).toBe("loup");
+    for (const j of [1, 2, 3, null]) expect(vuePour(s, j).loup!.cartes.some(Boolean)).toBe(false);
+    voter(s, null);
+    jusqua(s, "appel", "loup");
+    // La nouvelle recrue se lève avec la meute, et le pouvoir est vide.
+    expect(vuePour(s, 6).loup!.pouvoir.meute).toHaveLength(3);
+    for (const l of [2, 3, 6]) faire(s, l, "viser", 7);
+    faire(s, 6, "devorer", 7);
+    expect(vuePour(s, 3).loup!.pouvoir).toMatchObject({ noir: false, fait: true });
+    faire(s, 3, "infecter", 7);
+    jusqua(s, "annonce");
+    expect(V(s).annonces).toEqual([7]);
+  });
+  test("Loup Noir : lui seul décide, après la meute ; refuser garde le pouvoir ; la Sorcière peut sauver, le poison tue quand même", () => {
+    const s = village("VLNYSCVVVVVV");
+    jusqua(s, "appel", "loup");
+    expect(() => faire(s, 3, "infecter", 7)).toThrow("pas ton tour");
+    for (const l of [2, 3]) faire(s, l, "viser", 7);
+    faire(s, 2, "devorer", 7);
+    expect(vuePour(s, 3).loup!.pouvoir).toMatchObject({ noir: true, fait: false, visee: 6 });
+    expect(vuePour(s, 2).loup!.pouvoir).toMatchObject({ noir: false, fait: true, visee: null });
+    expect(() => faire(s, 2, "infecter", 7)).toThrow("pas ton tour");
+    expect(() => faire(s, 3, "infecter", 8)).toThrow("victime");
+    faire(s, 3, "infecter", null);
+    jusqua(s, "annonce");
+    expect(V(s).annonces).toEqual([7]);
+    voter(s, null);
+    mordre(s, 8);
+    jusqua(s, "appel", "sorciere");
+    faire(s, 5, "sauver", 8);
+    jusqua(s, "annonce");
+    expect([V(s).annonces, V(s).cartes[8], V(s).noirUtilise]).toEqual([[], "villageois", true]);
+
+    const p = village("VLNYSCVVVVVV");
+    mordre(p, 8);
+    jusqua(p, "appel", "sorciere");
+    faire(p, 5, "sauver", null);
+    faire(p, 5, "empoisonner", 8);
+    jusqua(p, "annonce");
+    expect([V(p).annonces, V(p).cartes[8]]).toEqual([[8], "villageois"]);
+  });
+  test("Loup Noir : il compte comme un loup pour la victoire et les points, et la morsure peut faire gagner la meute", () => {
+    const s = village("VLNYSCVV");
+    nuit(s, { loups: 7 }); // 7 vivants, 2 loups
+    voter(s, 8);
+    mordre(s, 1); // 6 vivants, bientôt 3 loups
+    jusqua(s, "fin");
+    expect(V(s).gagnant).toBe("loups");
+    expect(vuePour(s, 1).loup!.victoire).toBe(true);
+    tic(s);
+    for (const j of [1, 2, 3]) expect(total(s, j)).toBe(5);
+    expect(total(s, 4)).toBe(0);
+  });
+  test("relire sa carte : chaque matin s'il est dans la réserve, même écarté ; plus jamais une fois sa mort montrée", () => {
+    const phases = (s: Soiree) => { const vues: PhaseLoup[] = []; jusqua(s, "aube"); while (V(s).phase !== "debat") { vues.push(V(s).phase); tic(s); } return vues; };
+    const s = village("VLNYSCVVVVVV");
+    expect(phases(s)).toContain("relire");
+    voter(s, 3);
+    expect(phases(s)).not.toContain("relire");
+    expect(phases(village(CLASSIQUE))).not.toContain("relire");
+    const cache = village("VLNYSCVVVVVV", { reveler: false });
+    voter(cache, 3);
+    expect(phases(cache)).toContain("relire");
+  });
+  test("la réserve avec un Loup Noir donne 10 s de plus aux loups, qu'il soit distribué ou non", () => {
+    const duree = (s: Soiree) => { jusqua(s, "appel", "loup"); return s.etat.fin! - s.etat.debut - V(s).action; };
+    const s = village("VLNYSCVVVVVV");
+    const sans = village("VLNYSCVVVVVV");
+    V(sans).cartes[3] = "villageois";
+    expect([duree(s), duree(sans), duree(village(CLASSIQUE))]).toEqual([45_000, 45_000, 35_000]);
+  });
+  test("Idiot : éliminé au vote, il montre sa carte et reste ; la deuxième fois, il part ; la nuit, il meurt comme les autres", () => {
+    const s = village("VLLYSIVVVVVV", { reveler: false });
+    voter(s, 6);
+    jusqua(s, "annonce");
+    expect(vuePour(s, 1).loup).toMatchObject({ cause: "idiot", annonces: [5] });
+    expect(vuePour(s, 1).loup!.cartes[5]).toBe("idiot");
+    expect(vuePour(s, 1).loup!.vivants[5]).toBe(true);
+    voter(s, 6);
+    jusqua(s, "annonce");
+    expect(V(s).cause).toBe("vote");
+    expect(V(s).morts).toContain(6);
+    expect(nuit(village("VLLYSIVVVVVV"), { loups: 6 })).toEqual([6]);
+  });
+  test("Idiot gracié puis mordu : tout le monde le croit encore Idiot, et le vote suivant l'élimine", () => {
+    const s = village("VLNYSIVVVVVV");
+    voter(s, 6);
+    mordre(s, 6);
+    relire(s);
+    expect(vuePour(s, 6).loup!.maCarte).toBe("loup");
+    for (const j of [1, null]) expect(vuePour(s, j).loup!.cartes[5]).toBe("idiot");
+    voter(s, 6);
+    jusqua(s, "annonce");
+    expect(V(s).morts).toContain(6);
+  });
+});
+
 describe("indices", () => {
-  test("rien de secret ne sort, à aucun moment, vers personne", () => {
-    const s = village("VLLYSCVVVV", { mode: "mystere", reserve: { ...proposer(10, "mystere").reserve }, loups: { min: 2, max: 3 } });
-    [..."VLLYSCVVVV"].forEach((c, i) => { V(s).cartes[i + 1] = { V: "villageois", L: "loup", Y: "voyante", S: "sorciere", C: "chasseur" }[c] as Personnage; });
+  test.each(["VLLYSCVVVV", "ILNYSCVVVV"])("rien de secret ne sort, à aucun moment, vers personne (%s)", (cartes) => {
+    const noir = cartes.includes("N") ? 1 : 0;
+    const s = village(cartes, { mode: "mystere", reserve: { ...proposer(10, "mystere").reserve, loup: 3 - noir, "loup-noir": noir }, loups: { min: 2, max: 3 } });
     V(s).ecartees = ["loup", "villageois", "villageois"];
     let tours = 0;
     const controler = () => {
@@ -340,11 +455,11 @@ describe("indices", () => {
         const appele = l.phase === "appel" ? l.appels[l.rang] : null;
         // Ma carte, et rien d'autre que les cartes montrées à tous.
         expect(v.maCarte).toBe(j === null ? null : l.cartes[j]);
-        v.cartes.forEach((c, i) => expect(c).toBe(l.publiques.includes(i + 1) ? l.cartes[i + 1] : null));
+        v.cartes.forEach((c, i) => expect(c).toBe(l.publiques.includes(i + 1) ? l.cartes[i + 1] : i + 1 === l.idiot ? "idiot" : null));
         expect([v.ecartees, v.gagnant]).toEqual([[], null]);
         // Un pouvoir ne sort que vers son propriétaire vivant, pendant son appel.
-        const aMoi = j !== null && ((appele !== null && l.cartes[j] === appele && !l.morts.includes(j)) || (l.phase === "tir" && l.chasseur === j));
-        if (!aMoi) expect(v.pouvoir).toEqual({ aMoi: false, fait: false, vu: null, meute: [], visee: null, potions: null, vieDite: false });
+        const aMoi = j !== null && ((appele !== null && (l.cartes[j] === appele || (appele === "loup" && l.cartes[j] === "loup-noir")) && !l.morts.includes(j)) || (l.phase === "tir" && l.chasseur === j));
+        if (!aMoi) expect(v.pouvoir).toEqual({ aMoi: false, fait: false, vu: null, meute: [], visee: null, potions: null, vieDite: false, noir: false });
         // Hors de sa propre carte et de son pouvoir, tout le monde reçoit la même chose, l'hôte compris.
         const commun = { ...v, maCarte: null, pouvoir: null, lest: "" };
         expect(commun).toEqual({ ...vuePour(s, null).loup!, pouvoir: null, lest: "" });
@@ -358,10 +473,11 @@ describe("indices", () => {
       if (V(s).phase === "designation") { faire(s, 1, "designer", Object.keys(V(s).cartes).map(Number).find((j) => !V(s).morts.includes(j))!); continue; }
       const p = V(s).phase === "appel" ? V(s).appels[V(s).rang] : null;
       const la = (j: number) => !V(s).morts.includes(j);
-      const cible = [7, 8, 9, 10, 1].find(la)!;
+      const cible = [7, 8, 9, 10, 1].find((j) => la(j) && !estLoup(V(s).cartes[j]))!;
       if (p === "voyante" && la(4)) faire(s, 4, "regarder", [2, 3, 5, 7, 8].find(la)!);
       controler();
       if (p === "loup") for (const l of [2, 3].filter(la)) { faire(s, l, "viser", cible); controler(); }
+      if (p === "loup" && noir && la(3) && V(s).nuit === 2) { faire(s, 3, "devorer", cible); controler(); faire(s, 3, "infecter", cible); controler(); }
       if (p === "sorciere" && la(5) && V(s).nuit === 1) { faire(s, 5, "sauver", V(s).nuits[0].visee); controler(); faire(s, 5, "empoisonner", 6); controler(); }
       tic(s);
     }

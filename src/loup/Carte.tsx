@@ -85,6 +85,27 @@ const DESSINS: Record<Personnage, ReactNode> = {
       <path d="M50 72 53.5 82 64 82 55.5 88.500 59 99 50 92.500 41 99 44.500 88.500 36 82 46.500 82Z" fill={N} />
     </>
   ),
+  // De profil, il hurle, la gorge offerte à la lune.
+  "loup-noir": (
+    <>
+      <path d="M10 110 20 100 18 92 27 86 25 77 34 70Q36 60 33 52L23 40 17 27Q27 38 38 39L31 22 27 9 34 5Q46 12 54 25L60 30Q70 27 85 33 78 42 68 46 78 58 81 72L90 78 88 88 97 96 98 110Z" fill={N} />
+      <path d="M41 24 50 32" stroke={L} strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M64 34 77 35 67 40Z" fill={L} />
+      <path d="M44 58 49 66 47 74 55 80 53 90 62 96M62 60 66 68 64 75" fill="none" stroke={L} strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
+    </>
+  ),
+  // Bonnet à deux pointes, grelots, et un sourire que rien n'atteint.
+  idiot: (
+    <>
+      <path d="M12 110Q14 86 36 78L40 70Q32 62 33 48H67Q68 62 60 70L64 78Q86 86 88 110Z" fill={N} />
+      <path d="M31 50Q34 34 28 26 20 18 12 26 14 8 32 10 46 12 50 28 54 12 68 10 86 8 88 26 80 18 72 26 66 34 69 50Q50 42 31 50Z" fill={N} />
+      <circle cx="12" cy="31" r="6" fill={N} /><circle cx="88" cy="31" r="6" fill={N} />
+      <path d="M50 28V45" stroke={L} strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M40 54h6M54 54h6" stroke={L} strokeWidth="3" strokeLinecap="round" />
+      <path d="M39 61Q50 73 61 61Q50 66 39 61Z" fill={L} />
+      <path d="M22 88 32 80 38 92 50 82 62 92 68 80 78 88 74 100 62 96 50 106 38 96 26 100Z" fill={L} />
+    </>
+  ),
   // Un œil dans l'entrebâillement d'une porte.
   "petite-fille": (
     <>
@@ -102,8 +123,9 @@ const DESSINS: Record<Personnage, ReactNode> = {
 
 const Disque = () => <circle cx="50" cy="54" r="45" fill={L} />;
 
-export const Portrait = ({ qui, className = "" }: { qui: Personnage; className?: string }) => (
-  <svg viewBox="0 0 100 110" className={className} preserveAspectRatio="xMidYMax slice" aria-hidden>
+/** `entier` : tout le dessin, même dans une case très basse. */
+export const Portrait = ({ qui, className = "", entier }: { qui: Personnage; className?: string; entier?: boolean }) => (
+  <svg viewBox="0 0 100 110" className={className} preserveAspectRatio={entier ? "xMidYMax meet" : "xMidYMax slice"} aria-hidden>
     <path d="M0 0H100V110H0Z" fill="var(--color-foret)" />
     <Disque />
     {DESSINS[qui]}

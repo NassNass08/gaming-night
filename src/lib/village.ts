@@ -1,6 +1,6 @@
 // Une partie de Loup-Garou (docs/LOUP-GAROU.md), en fonctions pures. L'heure est toujours un argument (ms).
 // Tout ce que contient `Village` est secret : seule `vueLoup` décide de ce qui sort.
-import { blocage, distribuer, JOUEURS_MIN, LOUPS_EN_PLUS, PRETS, TOUS, type Personnage, type ReglagesLoup } from "./loup";
+import { blocage, distribuer, estLoup, JOUEURS_MIN, LOUPS_EN_PLUS, loupsDe, NOIR_EN_PLUS, PRETS, TOUS, type Personnage, type ReglagesLoup } from "./loup";
 import { actifs, exiger, type Etat, type Soiree } from "./soiree";
 import { hasard, melanger } from "./tirage";
 import phrases from "./voix.json";
@@ -8,14 +8,14 @@ import phrases from "./voix.json";
 export type Phrase = keyof typeof phrases;
 export const PHRASES: Record<Phrase, { texte: string; ms: number }> = phrases;
 
-export type PhaseLoup = "distribution" | "tombee" | "appel" | "repos" | "aube" | "annonce" | "tir" | "debat" | "vote" | "designation" | "verdict" | "fin";
+export type PhaseLoup = "distribution" | "tombee" | "appel" | "repos" | "aube" | "annonce" | "tir" | "relire" | "debat" | "vote" | "designation" | "verdict" | "fin";
 /** Pendant ces phases, les téléphones sont noirs et muets : rien ne s'ouvre, personne ne sort. */
 export const NOCTURNES: PhaseLoup[] = ["tombee", "appel", "repos", "aube"];
 export type Camp = "village" | "loups" | "personne";
 /** L'ordre des appels. Un personnage de plus, c'est une ligne dans loup.ts, une ici et son écran. */
 export const ORDRE: Personnage[] = ["voyante", "loup", "sorciere"];
 
-export type Nuit = { visee: number | null; vu: { siege: number; qui: Personnage } | null; sauve: boolean; poison: number | null };
+export type Nuit = { visee: number | null; vu: { siege: number; qui: Personnage } | null; sauve: boolean; poison: number | null; /** Le Loup Noir a répondu ; sa victime change de camp. */ noirDit?: boolean; infecte?: boolean };
 export type Village = {
   reglages: ReglagesLoup;
   phase: PhaseLoup;
@@ -43,11 +43,17 @@ export type Village = {
   nuits: Nuit[];
   /** Ceux qu'on annonce en ce moment. */
   annonces: number[];
-  cause: "nuit" | "vote" | "tir";
+  cause: "nuit" | "vote" | "tir" | "idiot";
   /** Ce qui a ouvert la série d'annonces : après la nuit vient le débat, après le vote vient la nuit. */
   suite: "debat" | "nuit";
   /** Le Chasseur mort qui n'a pas encore tiré. */
   chasseur: number | null;
+  /** Le Loup Noir a déjà changé quelqu'un de camp. */
+  noirUtilise?: boolean;
+  /** Chaque matin, tout le monde relit sa carte : la personne mordue l'apprend sans que rien la montre. */
+  relire?: boolean;
+  /** L'Idiot du village a été gracié : sa carte est connue. */
+  idiot?: number | null;
   prolonge: boolean;
   /** L'élu du vote. null : personne. */
   elu: number | null;
@@ -70,12 +76,15 @@ export const TIR = 20 * S;
 export const VERDICT = 8 * S;
 const ANNONCE = 8 * S;
 const FIN = 30 * S;
+const RELIRE = 8 * S;
 /** Un choix posé à la dernière seconde a encore le temps d'arriver. */
 export const GRACE_NUIT = 1200;
 
 const village = (e: Etat) => e.loup!;
 export const vivants = (l: Village) => Object.keys(l.cartes).map(Number).filter((j) => !l.morts.includes(j));
-const enVie = (l: Village, qui: Personnage) => vivants(l).filter((j) => l.cartes[j] === qui);
+/** Qui se réveille à cet appel : le Loup Noir se lève avec la meute. */
+const appelDe = (p: Personnage): Personnage => (estLoup(p) ? "loup" : p);
+const enVie = (l: Village, qui: Personnage) => vivants(l).filter((j) => appelDe(l.cartes[j]) === qui);
 const nuitDe = (l: Village) => l.nuits.at(-1)!;
 
 /** Une phrase parmi ses variantes, toujours la même pour un moment donné. */
@@ -85,10 +94,33 @@ export function phrase(graine: string, l: Village, base: string): Phrase {
   return variantes[(l.nuit + Math.floor(hasard(`${graine}:${base}`)() * variantes.length)) % variantes.length];
 }
 
-/** Ce que dit la voix dans cette phase, et quand : en ms depuis le début. */
+/** Le bruitage de chaque phrase (public/sons), et combien de temps il se fait entendre avant que le conteur parle. Il ne dépend que de ce que tout le monde sait déjà. */
+export const DECORS: Record<string, { son: string; avant: number }> = {
+  nuit: { son: "nuit", avant: 2600 },
+  voyante: { son: "voyante", avant: 1400 },
+  loup: { son: "loup", avant: 3200 },
+  "loup-dort": { son: "loup-dort", avant: 0 },
+  sorciere: { son: "sorciere", avant: 1600 },
+  aube: { son: "aube", avant: 2000 },
+  mort: { son: "mort", avant: 1200 },
+  morts: { son: "mort", avant: 1200 },
+  personne: { son: "calme", avant: 700 },
+  chasseur: { son: "chasseur", avant: 1300 },
+  tir: { son: "tir", avant: 1000 },
+  verdict: { son: "verdict", avant: 900 },
+  "verdict-personne": { son: "verdict", avant: 900 },
+  egalite: { son: "verdict", avant: 900 },
+  dix: { son: "dix", avant: 0 },
+  "victoire-village": { son: "victoire-village", avant: 1800 },
+  "victoire-loups": { son: "victoire-loups", avant: 1800 },
+  "victoire-personne": { son: "victoire-personne", avant: 1800 },
+};
+export const decorDe = (id: Phrase) => DECORS[id] ?? DECORS[id.replace(/-\d$/, "")];
+
+/** Ce que dit la voix dans cette phase, et quand : en ms depuis le début. Le bruitage passe d'abord. */
 export function repliques(e: Etat): { id: Phrase; a: number }[] {
   const l = village(e);
-  const dire = (base: string, a = 0) => ({ id: phrase(e.graine, l, base), a });
+  const dire = (base: string, a = 0) => ({ id: phrase(e.graine, l, base), a: a + (DECORS[base]?.avant ?? 0) });
   const dernier = l.annonces.length;
   switch (l.phase) {
     case "distribution": return [dire("distribution", 500)];
@@ -98,9 +130,11 @@ export function repliques(e: Etat): { id: Phrase; a: number }[] {
     case "aube": return [dire("aube", 200)];
     case "annonce":
       if (l.cause === "nuit") return [dire(dernier > 1 ? "morts" : dernier ? "mort" : "personne")];
+      if (l.cause === "idiot") return [dire("idiot")];
       if (l.cause === "tir") return [dire(dernier ? "tir" : "tir-personne")];
       return [dire(l.reglages.reveler ? "carte" : "elimine")];
     case "tir": return [dire("chasseur")];
+    case "relire": return [dire("relire")];
     case "debat": {
       const duree = e.fin! - e.debut;
       return [dire("debat"), ...(duree > 90 * S ? [dire("minute", duree - 60 * S)] : []), dire("dix", duree - 10 * S)];
@@ -122,9 +156,10 @@ function poser(e: Etat, phase: PhaseLoup, t: number, extra: Partial<Village> = {
     tombee: parle + 3 * S,
     appel: 0,
     repos: parle + PAUSE_NUIT,
-    aube: AUBE,
+    aube: Math.max(AUBE, parle + 2 * S),
     annonce: Math.max(ANNONCE, parle + 4 * S),
     tir: 0,
+    relire: parle + RELIRE,
     debat: l.reglages.debat * S,
     vote: parle + S,
     designation: null,
@@ -132,7 +167,7 @@ function poser(e: Etat, phase: PhaseLoup, t: number, extra: Partial<Village> = {
     fin: FIN,
   }[phase];
   if (phase === "appel" || phase === "tir") l.action = parle + 300;
-  const agir = phase === "tir" ? TIR : (l.reglages.nuit + (l.appels[l.rang] === "loup" ? LOUPS_EN_PLUS : 0)) * S;
+  const agir = phase === "tir" ? TIR : (l.reglages.nuit + (l.appels[l.rang] === "loup" ? LOUPS_EN_PLUS + (l.reglages.reserve["loup-noir"] ? NOIR_EN_PLUS : 0) : 0)) * S;
   e.fin = duree === null ? null : t + (l.action ? l.action + agir : duree);
 }
 
@@ -166,8 +201,9 @@ function tomber(s: Soiree, t: number) {
   l.nuit++;
   l.nuits.push({ visee: null, vu: null, sauve: false, poison: null });
   // Tout personnage de la réserve est appelé, même écarté. Il se tait seulement si sa carte a été montrée à tous.
-  const montre = (p: Personnage) => p !== "loup" && l.publiques.some((j) => l.cartes[j] === p);
-  l.appels = ORDRE.filter((p) => l.reglages.reserve[p] > 0 && !montre(p));
+  const montre = (p: Personnage) => l.publiques.some((j) => l.cartes[j] === p);
+  l.appels = ORDRE.filter((p) => (p === "loup" ? loupsDe(l.reglages.reserve) > 0 : l.reglages.reserve[p] > 0 && !montre(p)));
+  l.relire = l.reglages.reserve["loup-noir"] > 0 && !montre("loup-noir");
   l.rang = 0;
   poser(e, "tombee", t);
 }
@@ -195,10 +231,11 @@ function mourir(l: Village, siege: number, publique = l.reglages.reveler) {
   return true;
 }
 
-/** À l'aube, dans cet ordre : loups, potion de vie, potion de mort. */
+/** À l'aube, dans cet ordre : loups, potion de vie, potion de mort. Une morsure du Loup Noir ne tue pas : elle change la carte. */
 function resoudre(l: Village): number[] {
-  const { visee, sauve, poison } = nuitDe(l);
-  return [...new Set([...(visee !== null && !sauve ? [visee] : []), ...(poison !== null ? [poison] : [])])].sort((a, b) => a - b).filter((j) => mourir(l, j));
+  const { visee, sauve, poison, infecte } = nuitDe(l);
+  if (infecte && !sauve && visee !== null && visee !== poison) l.cartes[visee] = "loup";
+  return [...new Set([...(visee !== null && !sauve && !infecte ? [visee] : []), ...(poison !== null ? [poison] : [])])].sort((a, b) => a - b).filter((j) => mourir(l, j));
 }
 
 export function vainqueur(l: Village): Camp | null {
@@ -223,6 +260,7 @@ function continuer(s: Soiree, t: number) {
   l.gagnant = vainqueur(l);
   if (l.gagnant) return poser(e, "fin", t);
   if (l.suite === "nuit") return tomber(s, t);
+  if (l.relire && l.phase !== "relire") return poser(e, "relire", t);
   poser(e, "debat", t, { prolonge: false, ecoule: false });
 }
 
@@ -261,12 +299,16 @@ export function suiteVillage(s: Soiree, t: number): boolean {
       annoncer(e, cible && mourir(l, cible) ? [cible] : [], "tir", t);
       break;
     }
+    case "relire": continuer(s, t); break;
     case "debat": poser(e, "vote", t, { ecoule: e.fin !== null }); break;
     case "vote": poser(e, "designation", t, { elu: null, egalite: false }); break;
     case "designation": break;
     case "verdict":
       l.suite = "nuit";
-      if (l.elu !== null && mourir(l, l.elu)) annoncer(e, [l.elu], "vote", t);
+      if (l.elu !== null && l.elu !== l.idiot && l.cartes[l.elu] === "idiot" && !l.morts.includes(l.elu)) {
+        l.idiot = l.elu;
+        annoncer(e, [l.elu], "idiot", t);
+      } else if (l.elu !== null && mourir(l, l.elu)) annoncer(e, [l.elu], "vote", t);
       else continuer(s, t);
       break;
     case "fin": return true;
@@ -277,6 +319,15 @@ export function suiteVillage(s: Soiree, t: number): boolean {
 /* ---------- Les joueurs simulés ---------- */
 const auSort = (s: Soiree, sieges: number[]) => melanger(sieges, hasard(`${s.etat.graine}:robot:${s.etat.compteur}:${village(s.etat).n}`))[0];
 
+/** Un Loup Noir simulé mord dès la deuxième nuit. */
+function noirSimule(s: Soiree) {
+  const l = village(s.etat);
+  const n = nuitDe(l);
+  const noir = vivants(l).find((j) => l.cartes[j] === "loup-noir");
+  if (!noir || !s.etat.robots.includes(noir) || l.nuit < 2 || l.noirUtilise || n.visee === null) return;
+  n.infecte = l.noirUtilise = true;
+}
+
 /** Ils décident dès l'appel. Les loups simulés suivent un vrai loup s'il y en a un. */
 function jouerRobots(s: Soiree) {
   const { robots } = s.etat;
@@ -285,11 +336,12 @@ function jouerRobots(s: Soiree) {
   const moi = enVie(l, qui);
   if (!robots.length || !moi.length || !moi.every((j) => robots.includes(j))) return;
   const n = nuitDe(l);
-  const autres = vivants(l).filter((j) => l.cartes[j] !== qui);
+  const autres = vivants(l).filter((j) => appelDe(l.cartes[j]) !== qui);
   if (qui === "voyante") n.vu = { siege: auSort(s, autres), qui: l.cartes[auSort(s, autres)] };
   if (qui === "loup") {
     n.visee = auSort(s, autres);
     l.scelle = true;
+    noirSimule(s);
   }
   if (qui === "sorciere" && n.visee !== null && l.potions.vie) {
     n.sauve = true;
@@ -298,7 +350,7 @@ function jouerRobots(s: Soiree) {
 }
 
 /* ---------- Ce que chacun peut faire ---------- */
-export type Geste = "pret" | "regarder" | "viser" | "devorer" | "sauver" | "empoisonner" | "tirer" | "commencer" | "prolonger" | "voter" | "designer" | "egalite" | "corriger" | "voix" | "repeter";
+export type Geste = "pret" | "regarder" | "viser" | "devorer" | "infecter" | "sauver" | "empoisonner" | "tirer" | "commencer" | "prolonger" | "voter" | "designer" | "egalite" | "corriger" | "voix" | "repeter";
 const DE_L_HOTE: Geste[] = ["commencer", "prolonger", "voter", "designer", "egalite", "corriger", "voix", "repeter"];
 
 /** `cible` : un siège, ou null pour « personne ». Une action d'une autre phase arrive trop tard : on l'ignore sans un mot. */
@@ -347,7 +399,7 @@ export function agirVillage(s: Soiree, siege: number, geste: Geste, n: number, c
 
   // Les pouvoirs de la nuit : seulement les siens, seulement pendant son appel, seulement vivant.
   const appele = l.appels[l.rang];
-  exiger(l.phase === "appel" && l.cartes[siege] === appele && !l.morts.includes(siege), "Ce n'est pas ton tour.");
+  exiger(l.phase === "appel" && l.cartes[siege] !== undefined && appelDe(l.cartes[siege]) === appele && !l.morts.includes(siege), "Ce n'est pas ton tour.");
   const nuit = nuitDe(l);
   const vise = () => {
     exiger(cible !== null && vivants(l).includes(cible), "Choisis un vivant.");
@@ -366,7 +418,7 @@ export function agirVillage(s: Soiree, siege: number, geste: Geste, n: number, c
       exiger(appele === "loup", "Ce n'est pas ton tour.");
       if (l.scelle) return;
       const j = vise();
-      exiger(l.cartes[j] !== "loup", "Un loup ne mange pas un loup.");
+      exiger(!estLoup(l.cartes[j]), "Un loup ne mange pas un loup.");
       l.choix[siege] = j;
       // Les loups simulés suivent.
       for (const r of enVie(l, "loup")) if (e.robots.includes(r)) l.choix[r] = j;
@@ -375,8 +427,19 @@ export function agirVillage(s: Soiree, siege: number, geste: Geste, n: number, c
       if (!enVie(l, "loup").every((x) => l.choix[x] === j)) return;
       l.scelle = true;
       nuit.visee = j;
+      noirSimule(s);
       return;
     }
+    // Après la meute, une seule fois dans la partie : sa victime ne meurt pas, elle change de camp.
+    case "infecter":
+      exiger(l.cartes[siege] === "loup-noir" && l.scelle, "Ce n'est pas ton tour.");
+      if (nuit.noirDit || l.noirUtilise) return;
+      if (cible !== null) {
+        exiger(cible === nuit.visee, "Ce n'est pas la victime de cette nuit.");
+        nuit.infecte = l.noirUtilise = true;
+      }
+      nuit.noirDit = true;
+      return;
     case "sauver":
       exiger(appele === "sorciere", "Ce n'est pas ton tour.");
       if (l.vieDite) return;
@@ -418,7 +481,7 @@ export function quitterVillage(s: Soiree, siege: number, t: number) {
   }
 }
 
-export const gagnants = (l: Village) => Object.keys(l.cartes).map(Number).filter((j) => (l.gagnant === "loups" ? l.cartes[j] === "loup" : l.gagnant === "village" && l.cartes[j] !== "loup"));
+export const gagnants = (l: Village) => Object.keys(l.cartes).map(Number).filter((j) => (l.gagnant === "loups" ? estLoup(l.cartes[j]) : l.gagnant === "village" && !estLoup(l.cartes[j])));
 
 /* ---------- Ce qui sort du serveur ---------- */
 export type VueLoup = {
@@ -461,6 +524,8 @@ export type VueLoup = {
     visee: number | null;
     potions: { vie: boolean; mort: boolean } | null;
     vieDite: boolean;
+    /** Le Loup Noir peut encore changer la victime de camp. */
+    noir: boolean;
   };
   /** Ramène toutes les réponses à la même taille : leur poids ne dit rien. */
   lest: string;
@@ -475,10 +540,10 @@ export function vueLoup(s: Soiree, siege: number | null, sieges: number[]): VueL
   const maCarte = siege === null ? null : (l.cartes[siege] ?? null);
   const fini = l.phase === "fin";
   const appel = l.phase === "appel" || l.phase === "repos" ? l.appels[l.rang] : null;
-  const aMoi = siege !== null && ((l.phase === "appel" && maCarte === appel && !l.morts.includes(siege)) || (l.phase === "tir" && siege === l.chasseur));
+  const aMoi = siege !== null && ((l.phase === "appel" && maCarte !== null && appelDe(maCarte) === appel && !l.morts.includes(siege)) || (l.phase === "tir" && siege === l.chasseur));
   const deNuit = aMoi && l.phase === "appel";
   const nuit = l.nuits.at(-1);
-  const pouvoir: VueLoup["pouvoir"] = { aMoi, fait: false, vu: null, meute: [], visee: null, potions: null, vieDite: false };
+  const pouvoir: VueLoup["pouvoir"] = { aMoi, fait: false, vu: null, meute: [], visee: null, potions: null, vieDite: false, noir: false };
   if (aMoi && l.phase === "tir") pouvoir.fait = l.choix[siege!] !== undefined;
   if (deNuit && appel === "voyante") {
     pouvoir.vu = nuit!.vu && { j: place(nuit!.vu.siege), qui: nuit!.vu.qui };
@@ -486,7 +551,9 @@ export function vueLoup(s: Soiree, siege: number | null, sieges: number[]): VueL
   }
   if (deNuit && appel === "loup") {
     pouvoir.meute = enVie(l, "loup").map((j) => ({ j: place(j), cible: l.choix[j] ? place(l.choix[j]) : null }));
-    pouvoir.fait = l.scelle;
+    pouvoir.noir = maCarte === "loup-noir" && l.scelle && !l.noirUtilise && !nuit!.noirDit;
+    if (pouvoir.noir) pouvoir.visee = place(nuit!.visee!);
+    pouvoir.fait = l.scelle && !pouvoir.noir;
   }
   if (deNuit && appel === "sorciere") {
     pouvoir.potions = { ...l.potions };
@@ -505,7 +572,7 @@ export function vueLoup(s: Soiree, siege: number | null, sieges: number[]): VueL
     lune: l.phase === "tombee" ? 0 : l.phase === "appel" ? (l.rang + 1) / pas : l.phase === "repos" ? (l.rang + 1.5) / pas : 1,
     dansLeJeu: sieges.map((j) => l.cartes[j] !== undefined),
     vivants: sieges.map((j) => l.cartes[j] !== undefined && !l.morts.includes(j)),
-    cartes: sieges.map((j) => (fini || l.publiques.includes(j) ? (l.cartes[j] ?? null) : null)),
+    cartes: sieges.map((j) => (fini || l.publiques.includes(j) ? (l.cartes[j] ?? null) : j === l.idiot && !l.morts.includes(j) ? "idiot" : null)),
     ecartees: fini ? l.ecartees : [],
     maCarte,
     prets: l.phase === "distribution" ? l.prets.map(place) : [],

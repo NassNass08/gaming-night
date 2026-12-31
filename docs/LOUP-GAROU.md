@@ -31,8 +31,8 @@ Une grille de cartes illustrées, avec un compteur « moins / plus » pour les L
 | Joueurs | Mode exact | Mode mystère |
 |---|---|---|
 | 8 à 9 | 2 loups, Voyante, Sorcière, Chasseur, villageois | 3 cartes en plus, 2 loups |
-| 10 à 11 | 2 loups, Voyante, Sorcière, Chasseur, Cupidon, villageois | 3 cartes en plus, dont 3 loups ; de 2 à 3 |
-| 12 à 15 | 3 loups, Voyante, Sorcière, Chasseur, Cupidon, Salvateur, villageois | 3 cartes en plus, dont 4 loups ; de 2 à 4 |
+| 10 à 11 | 2 loups, Voyante, Sorcière, Chasseur, Cupidon, Idiot, villageois | 3 cartes en plus, dont 3 loups ; de 2 à 3 |
+| 12 à 15 | 3 loups dont le Loup Noir, Voyante, Sorcière, Chasseur, Cupidon, Salvateur, Idiot, villageois | 3 cartes en plus, dont 4 loups ; de 2 à 4 |
 | 16 | 4 loups, les mêmes, Petite Fille, villageois | 3 cartes en plus, dont 5 loups ; de 3 à 5 |
 
 ### 2.2 Régler les temps
@@ -58,6 +58,8 @@ Test du son obligatoire : « Vous m'entendez ? », avec le bouton « On l'entend
 | **Cupidon** | première nuit | Désigne deux amoureux, lui compris s'il veut |
 | **Salvateur** | chaque nuit | Protège un joueur, lui compris, jamais le même deux nuits de suite |
 | **Petite Fille** | pendant l'appel des loups | Aucune sur le téléphone : elle peut entrouvrir les yeux, à ses risques |
+| **Loup Noir** | avec les loups | Chasse avec sa meute ; une fois dans la partie, change la victime en loup |
+| **Idiot du village** | au vote | Aucune : éliminé une première fois, il montre sa carte et reste |
 
 Un personnage est un module : nom, camp, texte, moment d'appel, action. On doit pouvoir en ajouter un sans toucher au reste.
 
@@ -67,6 +69,8 @@ Un personnage est un module : nom, camp, texte, moment d'appel, action. On doit 
 - **Sorcière.** Une potion de vie et une potion de mort, **chacune une seule fois dans toute la partie**. Elle choisit elle-même, potion par potion : « Sauver Léa », « Empoisonner… », « Ne rien faire ». Elle peut se sauver, et utiliser les deux la même nuit. Une potion utilisée reste visible, vide. Si elle n'a plus de potion de vie, on ne lui montre plus la victime. Sans réponse, rien n'est utilisé.
 - **Salvateur.** Sa protection bloque les loups, pas la potion de mort. Un joueur à la fois protégé et sauvé survit.
 - **Chasseur.** Son tir est public, après l'annonce de sa mort : 20 s pour choisir sur son téléphone, sinon personne. Il tire quelle que soit la cause de sa mort.
+- **Loup Noir** (ajout de Nass, 31/12). Un loup comme les autres : il compte dans la fourchette, la victoire et les points. Quand la meute a scellé sa victime, lui seul peut la changer en loup au lieu de la dévorer, une fois dans la partie. La Sorcière voit la victime comme d'habitude : la sauver annule la morsure, et le pouvoir est perdu ; l'empoisonner la tue. À l'aube, personne ne meurt, et la victime perd son ancien pouvoir. **Règle contre les indices :** tant que la mort du Loup Noir n'est pas connue de tous, chaque matin tout le monde relit sa carte en même temps, même s'il est écarté ou a déjà mordu. Avec lui dans la réserve, l'appel des loups dure 10 s de plus.
+- **Idiot du village** (ajout de Nass, 31/12). La première fois que le vote l'élimine, sa carte est montrée à tous, même si l'on ne révèle pas les morts, et il reste en vie. Il ne pointe plus personne. La deuxième fois, ou la nuit, il meurt comme les autres. S'il est mordu, il est loup : plus de grâce.
 - **Amoureux.** Si l'un meurt, l'autre meurt aussitôt. S'ils sont de camps opposés, ils forment leur propre camp et doivent rester les deux derniers.
 - **Capitaine.** Élu le premier jour, à main levée. En cas d'égalité lors d'un vote, il tranche. À sa mort, il choisit son successeur sur son téléphone : 20 s, sinon tirage au sort parmi les vivants.
 
@@ -170,7 +174,7 @@ Le jeu a son propre thème, posé sur les mêmes composants, le même sceau et l
 - Un seul appareil parle. S'il se déconnecte, la partie se met en pause et l'hôte peut dire « Je prends la voix ».
 - Le texte dit s'affiche aussi sur la TV.
 - Boutons de l'hôte : pause, reprendre, répéter la dernière phrase.
-- Ton : conteur calme, un peu inquiétant, jamais grandiloquent.
+- Ton : conteur très théâtral, voix grave avec du grain (demande de Nass, 31/12). Un bruitage par moment, avant la voix : cloche et vent au soir, hurlements à l'appel des loups, chaudron, cristal, coq, tambour. Il ne dépend jamais d'un secret.
 
 ## 8. Technique
 

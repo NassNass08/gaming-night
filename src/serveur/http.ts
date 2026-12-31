@@ -24,7 +24,7 @@ const reglages = z.object({ manches: z.union([z.literal(1), z.literal(2), z.lite
 const cartes = z.number().int().min(0).max(30);
 const loup = z.object({
   mode: z.enum(["exact", "mystere"]),
-  reserve: z.object({ loup: cartes, villageois: cartes, voyante: cartes, sorciere: cartes, chasseur: cartes, cupidon: cartes, salvateur: cartes, "petite-fille": cartes }),
+  reserve: z.object({ loup: cartes, villageois: cartes, voyante: cartes, sorciere: cartes, chasseur: cartes, cupidon: cartes, salvateur: cartes, "petite-fille": cartes, "loup-noir": cartes.default(0), idiot: cartes.default(0) }),
   loups: z.object({ min: cartes, max: cartes }),
   debat: z.number().int().min(60).max(600).multipleOf(30),
   nuit: z.union([z.literal(15), z.literal(20), z.literal(30)]),
@@ -49,7 +49,7 @@ export const ActionRecue = z.object({
     z.object({ type: z.literal("temoin"), mission: z.string().max(8), oui: z.boolean() }),
     z.object({ type: z.literal("voter"), valeur: ab }),
     z.object({ type: z.literal("lancer"), partie, jeu: z.enum(["pov", "finale", "loup"]), reglages: reglages.optional(), loup: loup.optional() }),
-    z.object({ type: z.literal("loup"), partie, n: z.number().int().min(0).max(9999), cible: siege.nullable(), geste: z.enum(["pret", "regarder", "viser", "devorer", "sauver", "empoisonner", "tirer", "commencer", "prolonger", "voter", "designer", "egalite", "corriger", "voix", "repeter"]) }),
+    z.object({ type: z.literal("loup"), partie, n: z.number().int().min(0).max(9999), cible: siege.nullable(), geste: z.enum(["pret", "regarder", "viser", "devorer", "infecter", "sauver", "empoisonner", "tirer", "commencer", "prolonger", "voter", "designer", "egalite", "corriger", "voix", "repeter"]) }),
     z.object({ type: z.literal("essai"), ou: z.enum(["tv", "hote"]) }),
     z.object({ type: z.literal("simules"), combien: z.number().int().min(0).max(15) }),
     z.object({ type: z.literal("interrupteur"), oui: z.boolean() }),

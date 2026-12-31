@@ -2,18 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Attente, Consigne, Liste } from "@/components/ui";
-import { PERSONNAGES, TOUS, type Personnage } from "@/lib/loup";
+import { estLoup, PERSONNAGES, TOUS, type Personnage } from "@/lib/loup";
 import { reste, tientLeGuichet, useMoi, usePartie } from "@/lib/partie";
 import type { Geste, VueLoup } from "@/lib/village";
 import { useVrai } from "@/ecrans/Guichet";
 import { Carte } from "./Carte";
-import { Agir, Contour, Debat, Endormi, FermeLesYeux, Jour, MaCarte, Meute, Page, PotionsVides, Sorciere, Viser, Vision } from "./ecrans";
+import { Agir, Contour, Debat, Endormi, FermeLesYeux, Jour, MaCarte, Meute, Mordre, Page, PotionsVides, Relire, Sorciere, Viser, Vision } from "./ecrans";
 
-const pluriel = (qui: Personnage, n: number) => (n > 1 ? `${n} ${{ loup: "Loups-Garous", villageois: "Villageois" }[qui as string] ?? `${PERSONNAGES[qui].nom}s`}` : PERSONNAGES[qui].nom);
+const pluriel = (qui: Personnage, n: number) => (n > 1 ? `${n} ${{ loup: "Loups-Garous", villageois: "Villageois", "loup-noir": "Loups Noirs" }[qui as string] ?? `${PERSONNAGES[qui].nom}s`}` : PERSONNAGES[qui].nom);
 export const enumerer = (cartes: Personnage[]) => TOUS.filter((p) => cartes.includes(p)).map((p) => pluriel(p, cartes.filter((c) => c === p).length)).join(", ");
 /** La réserve, que tout le monde connaît. */
 export function annoncerReserve({ reserve, mode, loups }: VueLoup["reglages"]) {
-  const liste = enumerer(TOUS.flatMap((p) => Array<Personnage>(reserve[p]).fill(p)));
+  const liste = enumerer(TOUS.flatMap((p) => Array<Personnage>(reserve[p] ?? 0).fill(p)));
   return { liste, fourchette: mode === "exact" ? null : loups.min === loups.max ? `Il y a ${loups.min} loup${loups.min > 1 ? "s" : ""}, et des cartes écartées.` : `Entre ${loups.min} et ${loups.max} loups, et des cartes écartées.` };
 }
 const et = (noms: string[]) => noms.join(" et ");
@@ -22,6 +22,7 @@ const point = (phrase: string) => phrase.replace(/\.*$/, ".");
 export const annonceDe = (l: VueLoup, joueurs: string[]) => {
   const noms = l.annonces.map((j) => joueurs[j]);
   if (l.cause === "vote") return point(`Le village a éliminé ${noms[0]}`);
+  if (l.cause === "idiot") return `${noms[0]}, Idiot du village, reste parmi vous.`;
   if (l.cause === "tir") return noms.length ? point(`Le Chasseur emporte ${noms[0]}`) : "Le Chasseur a baissé son arme.";
   return noms.length ? `${et(noms)} ${noms.length > 1 ? "manquent" : "manque"} à l'appel.` : "Personne n'est mort cette nuit.";
 };
@@ -60,6 +61,7 @@ export function LoupVrai() {
   const jeu = p.joueurs.map((_, j) => j).filter((j) => l.dansLeJeu[j]);
   const vivants = jeu.map((j) => l.vivants[j]);
   const mort = l.dansLeJeu[moi] && !l.vivants[moi];
+  const gracie = l.vivants[moi] && l.cartes[moi] === "idiot";
   const noms = (sauf: (j: number) => boolean = () => false) => jeu.filter((j) => l.vivants[j] && !sauf(j)).map((id) => ({ id, nom: p.joueurs[id] }));
   // La voix parle encore : personne n'agit, tous les écrans restent noirs.
   const parle = v.maintenant() < v.vue.debut + l.action;
@@ -74,7 +76,7 @@ export function LoupVrai() {
     case "annonce":
       return (
         <Jour vivants={vivants} titre={annonceDe(l, p.joueurs)}>
-          {l.annonces.includes(moi) && <p className="shrink-0 font-semibold leading-[1.2]">C&apos;est toi. Ne dis plus un mot.</p>}
+          {l.annonces.includes(moi) && <p className="shrink-0 font-semibold leading-[1.2]">{l.cause === "idiot" ? "C'est toi. Tu restes, mais tu ne votes plus." : "C'est toi. Ne dis plus un mot."}</p>}
           <div className="flex min-h-0 flex-1 items-center gap-[16px] [container-type:size]">
             {l.annonces.map((j) => l.cartes[j] && <div key={j} className={`clac ${l.annonces.length > 1 ? "w-[min(44cqw,68cqh)]" : "w-[min(70cqw,68cqh)]"}`}><Carte qui={l.cartes[j]!} visible /></div>)}
           </div>
@@ -83,9 +85,10 @@ export function LoupVrai() {
     case "tir":
       if (!parle && l.pouvoir.aMoi && !l.pouvoir.fait) return <Viser large titre="Qui emportes-tu avec toi ?" noms={noms()} s={s} sceau={(n) => `Tirer sur ${n.nom}`} onScelle={(j) => faire("tirer", siege(j))} />;
       return <Jour vivants={vivants} titre={parle ? "C'était le Chasseur." : l.pouvoir.fait ? "C'est scellé." : "Le Chasseur vise…"} aide={parle ? "Il lui reste une balle." : undefined} chrono={parle ? undefined : s} />;
+    case "relire": return <Jour vivants={vivants} titre={l.maCarte ? "Relis ta carte en secret." : "Chacun relit sa carte."}>{l.maCarte && <Relire qui={l.maCarte} />}</Jour>;
     case "debat":
       return <Debat joueurs={jeu.map((j) => p.joueurs[j])} vivants={vivants} qui={l.maCarte} mort={mort ? (l.reglages.reveler ? "Tu es mort. Écoute, et tais-toi." : "Tu es mort. Garde ta carte pour toi.") : undefined} s={s} hote={hote} prolonge={l.prolonge} onProlonger={() => faire("prolonger")} onVoter={() => faire("voter")} />;
-    case "vote": return <Jour vivants={vivants} titre={mort ? "Les vivants votent." : "À trois, pointe ton coupable."} aide={mort ? undefined : "Du doigt, tous ensemble."} />;
+    case "vote": return <Jour vivants={vivants} titre={mort ? "Les vivants votent." : gracie ? "Tu ne votes plus." : "À trois, pointe ton coupable."} aide={mort || gracie ? undefined : "Du doigt, tous ensemble."} />;
     case "designation":
       if (!hote) return <Jour vivants={vivants} titre="Attends le verdict." action={garder} />;
       return <Viser large titre="Qui le village a-t-il choisi ?" noms={[...noms(), { id: -1, nom: "Personne" }, { id: -2, nom: "Égalité" }]} sceau={(n) => (n.id === -1 ? "N'éliminer personne" : n.id === -2 ? "Déclarer l'égalité" : `Éliminer ${n.nom}`)} onScelle={(j) => (j === -2 ? faire("egalite") : faire("designer", j < 0 ? null : siege(j)))} />;
@@ -134,6 +137,7 @@ function Pouvoir({ faire, noms, s }: { faire: (g: Geste, j: number | null) => vo
     return vu ? <Vision nom={p.joueurs[vu.j]} qui={vu.qui} onVu={() => setFerme(true)} /> : <Viser titre="Quelle carte veux-tu voir ?" noms={noms((j) => j === moi)} s={s} sceau={(n) => `Regarder ${n.nom}`} onScelle={(j) => faire("regarder", j)} />;
   }
   if (l.appel === "loup") {
+    if (l.pouvoir.noir) return <Mordre nom={p.joueurs[visee!]} s={s} onMordre={(oui) => faire("infecter", oui ? visee : null)} />;
     if (fait) return fini;
     const loups = meute.map((m) => ({ id: m.j, nom: p.joueurs[m.j] }));
     const recu = meute.find((m) => m.j === moi)?.cible ?? null;
@@ -159,7 +163,7 @@ function Fin() {
           {p.joueurs.map((nom, j) => l.cartes[j] && (
             <li key={j} className="flex h-[34px] items-center gap-[12px]">
               <span className={`min-w-0 flex-1 truncate ${j === moi ? "font-bold" : ""} ${l.vivants[j] ? "" : "text-brouillard line-through"}`}>{nom}</span>
-              <span className={`shrink-0 font-semibold ${l.cartes[j] === "loup" ? "text-sang" : ""}`}>{PERSONNAGES[l.cartes[j]!].nom}</span>
+              <span className={`shrink-0 font-semibold ${estLoup(l.cartes[j]!) ? "text-sang" : ""}`}>{PERSONNAGES[l.cartes[j]!].nom}</span>
             </li>
           ))}
         </Liste>
