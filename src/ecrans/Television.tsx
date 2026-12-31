@@ -15,7 +15,7 @@ import type { PhaseId } from "@/lib/phases";
 import { sonEnveloppe } from "@/lib/son";
 import { LoupTv } from "@/loup/Tele";
 import { Decompte, Voeux } from "./Minuit";
-import { Affiche } from "./Affiche";
+import { Affiche, Qr } from "./Affiche";
 import { PodiumArrive } from "./Guichet";
 import { calendrier, Marches, momentEnCours, Souvenir } from "./Podium";
 import { Duo } from "./PartageOuVol";
@@ -67,28 +67,38 @@ function Porte() {
   );
 }
 
+/** Tout le monde est dans la liste. À gauche, le meneur s'il est seul en tête ; sinon, de quoi entrer. */
 function Libre() {
   const p = usePartie();
-  const [tete, ...suite] = classement(p);
-  // 7 lignes au plus par colonne.
-  const pas = Math.ceil(suite.length / Math.ceil(suite.length / 7));
-  const colonnes = Array.from({ length: Math.ceil(suite.length / pas) || 0 }, (_, i) => suite.slice(i * pas, (i + 1) * pas));
+  const rangs = classement(p);
+  // 8 lignes au plus par colonne.
+  const pas = Math.ceil(rangs.length / Math.ceil(rangs.length / 8));
+  const colonnes = Array.from({ length: Math.ceil(rangs.length / pas) }, (_, i) => rangs.slice(i * pas, (i + 1) * pas));
+  const [tete, second] = rangs;
+  const seul = tete.points > 0 && tete.points > (second?.points ?? 0);
   const fini = p.phase.id === "pv-bilan";
-  const egaux = suite.filter((r) => r.points === tete.points).length;
-  const titre = fini ? "Partie finie. L'hôte choisit la suite" : !tete.points ? "La soirée commence" : egaux ? `${egaux + 1} personnes en tête` : `${tete.nom} mène la danse`;
+  const titre = fini ? "Partie finie. L'hôte choisit la suite" : !tete.points ? "La soirée commence" : seul ? "Le classement" : "Égalité en tête";
   return (
     <Cadre sansChrono titre={titre}>
-      {p.vrai && !fini && <p className="absolute right-[96px] top-[70px] text-right text-brume">Pour entrer, code<b className="chiffres block pt-[0.1em] text-[1.9em] tracking-[0.06em] text-papier">{p.vrai.vue.code}</b></p>}
-      <div className="flex min-h-0 flex-1 items-stretch gap-[1em] [--rang:2.62em]">
-        {/* La lettre du meneur, cachetée : le courrier peut tomber à tout moment. */}
-        <Papier className="relative flex w-[13em] shrink-0 flex-col justify-end self-start px-[1.2em] py-[1.1em]" style={{ height: `calc(${Math.max(5, pas || 0)} * var(--rang) + 0.4em)` }}>
-          <span className="absolute -right-[0.9em] -top-[1.6em] w-[6.4em]"><Sceau /></span>
-          <Pastille j={tete.index} taille={3.6} />
-          <p className={`titre pt-[0.5em] ${tete.nom.length > 12 ? "text-[1.35em]" : "text-[2.1em]"}`}>{tete.nom}</p>
-          <p className="chiffres pt-[0.35em] text-[1.4em] text-cire-sombre">{tete.points} point{tete.points > 1 && "s"}</p>
-        </Papier>
+      {p.vrai && seul && !fini && <p className="absolute right-[96px] top-[70px] text-right text-brume">Pour entrer, code<b className="chiffres block pt-[0.1em] text-[1.9em] tracking-[0.06em] text-papier">{p.vrai.vue.code}</b></p>}
+      <div className="flex min-h-0 flex-1 items-start gap-[1em] [--rang:2.28em]">
+        {seul ? (
+          <Papier className="relative flex h-[15em] w-[13em] shrink-0 flex-col px-[1.2em] py-[1.1em]">
+            <span className="absolute -right-[0.9em] -top-[1.6em] w-[6em]"><Sceau /></span>
+            <p className="titre text-[1.5em] text-encre-douce">En tête</p>
+            <span className="mt-auto"><Pastille j={tete.index} taille={3.6} /></span>
+            <p className={`titre pt-[0.4em] ${tete.nom.length > 12 ? "text-[1.35em]" : "text-[2.1em]"}`}>{tete.nom}</p>
+            <p className="chiffres pt-[0.35em] text-[1.4em] text-cire-sombre">{tete.points} point{tete.points > 1 && "s"}</p>
+          </Papier>
+        ) : p.vrai && (
+          <div className="flex w-[13em] shrink-0 flex-col items-center gap-[0.4em] text-center">
+            <Qr code={p.vrai.vue.code} className="w-full" />
+            <p className="text-brume">Pour entrer, code</p>
+            <p className="chiffres text-[2.6em] tracking-[0.06em]">{p.vrai.vue.code}</p>
+          </div>
+        )}
         {colonnes.map((col, i) => (
-          <Verre key={i} className="min-w-0 flex-1 self-start px-[0.9em] py-[0.2em]"><ol>{col.map((r) => <Rang key={r.index} j={r.index} place={r.place} nom={r.nom} points={r.points} />)}</ol></Verre>
+          <Verre key={i} className="min-w-0 flex-1 px-[0.9em] py-[0.2em]"><ol>{col.map((r) => <Rang key={r.index} j={r.index} place={r.place} nom={r.nom} points={r.points} />)}</ol></Verre>
         ))}
       </div>
     </Cadre>
