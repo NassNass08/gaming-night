@@ -514,6 +514,8 @@ export function Guichet({ fermer, depart, regles }: { fermer: () => void; depart
               <Second disabled={hote && joueurs.filter((j) => !j.retire).length > 1} onClick={sur("quitter")}>Quitter la soirée</Second>
               {hote && <p className="pt-[12px] text-brume">Pour partir, confie d&apos;abord le rôle d&apos;hôte.</p>}
             </Loin>
+            {/* Pendant un jeu, aucun écran ne le propose : l'hôte perdu bloquerait la table jusqu'au bout. */}
+            {!hote && v.absents.includes(v.vue.hote) && <Second onClick={faire({ type: "guichet" })}>Tenir le guichet</Second>}
             <Second disabled={(enCours && !hote) || etape === "podium"} onClick={() => ouvrir({ nom: "renommer", siege: mon.siege })}>{enCours && !hote ? "Changer de prénom après la partie" : "Changer ton prénom"}</Second>
             <Second onClick={() => ouvrir({ nom: "place" })}>Changer de téléphone</Second>
             <Second onClick={() => { couperSon(!muet); setMuet(!muet); }}>{muet ? "Remettre le son" : "Couper le son"}</Second>

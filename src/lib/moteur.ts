@@ -5,7 +5,7 @@ import { classer, gains, ordreRevelation, resultatPari, type Main } from "./regl
 import { actifs, arreterHorloge, compter, courrierNeuf, dernierePartie, etatInitial, exiger, FINALE, GRACE, heureLibre, lignesDe, mainsRevelees, mancheEnCours, mancheFinie, manchesDe, manchesFinies, MINUIT, minuitNeuf, participants, partieNeuve, REGLAGES, SOUS_PLI, sousPli, tempsLibre, total, type AB, type Annonce, type Etape, type Etat, type Jeu, type Ligne, type Manche, type PartieLancee, type Reglages, type Soiree } from "./soiree";
 import { memePrenom } from "./noms";
 import { hasard, tirerFinale, tirerPaires } from "./tirage";
-import type { ReglagesLoup } from "./loup";
+import { blocage, type ReglagesLoup } from "./loup";
 import { agirEnquete, ouvrirEnquete, sansEnqueteur, solder, suiteEnquete, SUSPECTS_MIN, verifierEnquete, type GesteEnquete, type ReglagesEnquete } from "./enquete";
 import { agirVillage, finVillage, gagnants, NOCTURNES, ouvrirVillage, quitterVillage, suiteVillage, verifierReglages, type Geste } from "./village";
 
@@ -222,6 +222,14 @@ function demarrer(s: Soiree, jeu: Jeu, t: number) {
     const la = e.reglagesRegle!.enqueteurs.filter((j) => actifs(s).includes(j)).length;
     if (!la || actifs(s).length - la < SUSPECTS_MIN) {
       aviser(e, "Des joueurs sont partis. L'hôte choisit d'autres enquêteurs.", t);
+      return entrer(e, "libre", t);
+    }
+  }
+  if (jeu === "loup") {
+    // Une arrivée ou un départ pendant le courrier : il n'y a plus une carte par joueur.
+    const { mode, reserve, loups } = e.reglagesLoup!;
+    if (blocage(actifs(s).length, mode, reserve, loups)) {
+      aviser(e, "Le nombre de joueurs a changé. Relance le Loup-Garou.", t);
       return entrer(e, "libre", t);
     }
   }
