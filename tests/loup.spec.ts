@@ -126,6 +126,8 @@ test("une partie de Loup-Garou, à 13 et une TV", async ({ browser }) => {
   // ---------- Une pause, sur l'écran noir de l'hôte ----------
   await phase(joueurs, "repos", "loup");
   const ecranNoir = hote.page.getByRole("button", { name: "Garder appuyé pour mettre en pause" });
+  // Le fondu entre deux écrans noirs est fini.
+  await expect(ecranNoir).toHaveCount(1);
   await ecranNoir.focus();
   await hote.page.keyboard.down("Enter");
   await expect(hote.page.getByRole("heading", { name: "Pause." })).toBeVisible();
