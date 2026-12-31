@@ -124,7 +124,8 @@ test("la soirée complète, dans l'ordre", async () => {
   const guichet = async (bouton: string) => { await toucher(hote.page, "Ouvrir le guichet"); await hote.page.getByRole("dialog").getByRole("button", { name: bouton }).click(); };
   const calme = () => expect.poll(() => joueurs.every((j) => j.vue.etape === "libre" && !j.vue.annonce && !j.vue.vague), { timeout: 240_000 }).toBe(true);
   const faits = { acceptee: 0, refusee: 0, ignoree: 0, reussie: 0, ratee: 0, demasquee: 0, pacte: 0 };
-  const vagues = COURT ? 1 : 12;
+  // Le tirage est libre : dix vagues sans une seule mission, ça arrive.
+  const vagues = COURT ? 1 : 30;
   for (let n = 1; n <= vagues && !(faits.reussie && faits.ratee && faits.demasquee && faits.refusee && faits.ignoree); n++) {
     await guichet("Régler les enveloppes");
     await hote.page.getByRole("dialog").getByRole("button", { name: "Envoyer une enveloppe" }).click();
