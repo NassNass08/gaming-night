@@ -2,7 +2,7 @@
 
 pip install numpy scipy soundfile ; ffmpeg.
 python3 monter.py PRISES CLIPS [phrases|sons]
-PRISES : dossier rempli par prises.py.
+PRISES : un fichier son par réplique, nommé par sa clé (nuit-1.mp3). Les répliques jouées : JOUEES dans phrases.py.
 CLIPS : dossier de clips d'ESC-50, tous CC0 (voir CREDITS.md).
 """
 import json, pathlib, re, subprocess, sys
@@ -12,7 +12,6 @@ from phrases import TOUTES
 
 RACINE = pathlib.Path(__file__).parents[2]
 SR = 44100
-GRAVE = 104  # plus haut : plus grave et plus lent
 alea = np.random.default_rng(12)
 
 filtre = lambda x, f, genre, ordre=2: sosfilt(butter(ordre, f, genre, fs=SR, output="sos"), x)
@@ -49,27 +48,22 @@ def comprimer(x, seuil=-22, rapport=3.0):
     return x * db(-exces * (1 - 1 / rapport))
 
 def conteur(x):
-    """Le grain : un peu plus grave, la poitrine en avant, une légère saturation, puis la pièce autour de lui."""
-    x = resample_poly(x, GRAVE, 100)
-    x = filtre(crete(x), 55, "high")
-    corps = filtre(x, 190, "low")
-    x = comprimer(x + 0.45 * corps)
-    x = crete(x)
-    grain = filtre(np.tanh(4.5 * x) - np.tanh(4.5 * x) * 0.15, [180, 4200], "band")
-    souffle = filtre(alea.standard_normal(len(x)), [1500, 6000], "band") * np.sqrt(filtre(x ** 2, 25, "low", 1).clip(0))
-    x = x + 0.13 * grain + 0.03 * souffle
-    # Tout près de l'oreille, dans une grande pièce de pierre.
-    return salle(crete(x), 1.2, 0.13, graves=250, aigus=4200)
+    """Une vraie voix se touche à peine : les chuchotements remontent, et une pièce autour de lui."""
+    return salle(crete(comprimer(filtre(crete(x), 70, "high"), rapport=2.5)), 1.1, 0.10, graves=250, aigus=4500)
+
+def lire(fichier):
+    x = np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(fichier), "-f", "f32le", "-ac", "1", "-ar", str(SR), "-"], capture_output=True, check=True).stdout, np.float32).astype(np.float64)
+    fort = np.flatnonzero(np.abs(x) > 0.012 * np.abs(x).max())
+    return x[max(0, fort[0] - 900):fort[-1] + 2200]
 
 def phrases(prises):
     fiche = {}
     for cle, texte in TOUTES.items():
-        x = np.load(prises / f"{cle}.npy")
-        y = fondu(crete(conteur(x), 0.93), 0.01, 0.4)
+        (fichier,) = prises.glob(f"{cle}.*")
+        x = lire(fichier)
+        ecrire(fondu(crete(conteur(x), 0.93), 0.01, 0.4), RACINE / "public/voix" / f"{cle}.mp3", "80k")
         # On attend la fin des mots, pas celle de l'écho.
-        ms = round((len(x) * GRAVE / 100 / SR + 0.25) * 1000)
-        ecrire(y, RACINE / "public/voix" / f"{cle}.mp3", "80k")
-        fiche[cle] = {"texte": texte, "ms": ms}
+        fiche[cle] = {"texte": texte, "ms": round((len(x) / SR + 0.25) * 1000)}
     (RACINE / "src/lib/voix.json").write_text(json.dumps(fiche, ensure_ascii=False, indent=1) + "\n")
 
 # ---------- Les bruitages ----------
