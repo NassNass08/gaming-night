@@ -418,14 +418,19 @@ export function Guichet({ fermer, depart, regles }: { fermer: () => void; depart
           </div>
         )}
         {page.nom === "courrier" && courrier && (
-          <div className="flex flex-1 flex-col justify-center gap-[16px]">
-            <p className="pb-[8px] text-brume">
+          <div className="flex min-h-0 flex-1 flex-col gap-[12px]">
+            <Centre className="items-center text-center">
+            <Enveloppe taille="min(14em,28cqh)" className="-rotate-3" />
+            <p className="text-[18px] text-brume">
               {courrier.mode === "pause" ? "Le facteur est en pause." : `Une vague toutes les ${courrier.mode === "rare" ? "12 à 30" : "6 à 15"} minutes.`} {courrier.reste ? `Il reste ${courrier.reste} lettres.` : "Il ne reste plus de lettre."}
             </p>
-            <Bouton onClick={faire({ type: "enveloppe" })}>Envoyer une enveloppe</Bouton>
+            </Centre>
+            <Second onClick={() => ouvrir({ nom: "lieux" })}>Choisir les lieux ouverts</Second>
+            <Paire>
             <Second onClick={() => v.agir({ type: "courrier", mode: courrier.mode === "pause" ? "normal" : "pause" })}>{courrier.mode === "pause" ? "Reprendre le courrier" : "Mettre le courrier en pause"}</Second>
             {courrier.mode !== "pause" && <Second onClick={() => v.agir({ type: "courrier", mode: courrier.mode === "rare" ? "normal" : "rare" })}>{courrier.mode === "rare" ? "Revenir au rythme normal" : "Envoyer moins souvent"}</Second>}
-            <Second onClick={() => ouvrir({ nom: "lieux" })}>Choisir les lieux ouverts</Second>
+            </Paire>
+            <Bouton onClick={faire({ type: "enveloppe" })}>Envoyer une enveloppe</Bouton>
           </div>
         )}
         {page.nom === "lieux" && <PageLieux />}

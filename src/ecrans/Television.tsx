@@ -13,7 +13,7 @@ import { Affiche } from "./Affiche";
 import { PodiumArrive } from "./Guichet";
 import { calendrier, Marches, momentEnCours, Souvenir } from "./Podium";
 import { DuelSynchrone } from "./Revelation";
-import { annonce, annonceEnCours, arrivee, presents } from "./Soiree";
+import { annonce, annonceEnCours, arrivee, ObjetAnnonce, presents } from "./Soiree";
 import { familleIndice, regleEnCours, suspectEnCours } from "./TrouveLaRegle";
 
 function Cadre({ children, titre, sansChrono = false }: { children: ReactNode; titre?: string; sansChrono?: boolean }) {
@@ -132,7 +132,7 @@ function vue(p: ReturnType<typeof usePartie>): ReactNode {
       return <Cadre sansChrono={p.vrai !== undefined}><Centre><Titre>Chacun lit sa lettre.</Titre><div className="text-[1.7em]"><Attente phase={id} verbe="ont fini" /></div></Centre></Cadre>;
     case "env-annonce": {
       const a = annonce(p);
-      return <Cadre sansChrono><Centre><Obliteration taille={220} className="oblitere -rotate-6 text-trait-nuit" /><Titre>{a.titre}</Titre><Aide>{a.detail}</Aide></Centre></Cadre>;
+      return <Cadre sansChrono><Centre><ObjetAnnonce titre={a.titre} taille={6.5} /><Titre>{a.titre}</Titre><Aide>{a.detail}</Aide></Centre></Cadre>;
     }
     case "pv-rencontre": case "fin-rencontre": return <ToutesLesPaires finale={id === "fin-rencontre"} />;
     case "pv-nego": case "fin-nego":
@@ -162,7 +162,7 @@ function vue(p: ReturnType<typeof usePartie>): ReactNode {
       return <Cadre sansChrono><Centre><Aide>{p.trouvee ? "Règle trouvée." : "Personne n'a trouvé."}</Aide><div className="clac rounded-lettre bg-papier p-[1.4em] text-encre"><Titre>{regleEnCours(p).consigne}</Titre></div></Centre></Cadre>;
     case "minuit-vote":
       return <Cadre><Centre><Titre>Que devient le classement&nbsp;?</Titre><div className="text-[1.7em]"><Attente phase={id} verbe="ont voté" /></div></Centre></Cadre>;
-    case "minuit-decompte": return <Decompte />;
+    case "minuit-decompte": return <Decompte tv />;
     case "minuit-voeux": return <div className="h-full text-[1.6em]"><Voeux /></div>;
     case "pv-bilan": return <Libre />;
     case "pod-bonus": return <Cadre sansChrono><Centre><Titre>Les derniers bonus tombent.</Titre><Aide>Regarde ton téléphone.</Aide></Centre></Cadre>;

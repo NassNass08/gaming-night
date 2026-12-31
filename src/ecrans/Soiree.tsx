@@ -2,13 +2,14 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { Enveloppe } from "@/components/Enveloppe";
-import { Papier } from "@/components/Papier";
+import { DosScelles, Papier } from "@/components/Papier";
 import { Disque, Pastille } from "@/components/Pastille";
-import { Sceau } from "@/components/Sceau";
+import { Cachet } from "@/components/Cachet";
+import { Jeton } from "@/components/Jeton";
+import { Empreinte } from "@/components/Sceau";
 import { Verre } from "@/components/Verre";
 import { Lettre } from "@/components/Lettre";
-import { Obliteration } from "@/components/Timbre";
-import { Attente, Bouton, Centre, Champ, Consigne, Ecran, Liste, minutes, Pli, Rang, Sceller, Tuiles } from "@/components/ui";
+import { Attente, Bouton, Centre, Champ, Consigne, Ecran, Liste, minutes, Pli, Rang, Tuiles } from "@/components/ui";
 import { AMBIANCE, annonceDe, decrire, enveloppeDuSoir, MISSION, nommer, type Option } from "@/lib/contenu";
 import { DUREE_ANNONCE } from "@/lib/enveloppes";
 import { classement, DESTINATAIRE, lire, maPlace, tientLeGuichet, useMoi, usePartie, type Partie } from "@/lib/partie";
@@ -130,8 +131,8 @@ export function TexteDeLettre({ lettre }: { lettre: LettreLue }) {
       {lettre.titre && <p className="titre text-[1.4em]">{lettre.titre}</p>}
       <p className={lettre.choix || lettre.titre ? "font-semibold" : ""}>{lettre.texte}</p>
       {lettre.choix && (["A", "B"] as const).map((c) => (
-        <p key={c} className="flex gap-[0.6em] border-t-2 border-papier-ombre pt-[0.25em]">
-          <b className="titre text-[2em]">{c}</b>
+        <p key={c} className="flex gap-[0.6em] border-t border-papier-ombre pt-[0.25em]">
+          <b className="titre text-[2em] text-cire-sombre">{c}</b>
           <span><b className="block font-semibold">{lettre.choix![c].texte}</b>{lettre.choix![c].effet}</span>
         </p>
       ))}
@@ -208,10 +209,20 @@ export function EnveloppeArrivee() {
 
   if (!p.vrai && lire(p, "env-arrivee", moi)) return <EnveloppeOuverte />;
   return (
-    <Ecran action={<Sceller onScelle={() => p.repondre("env-arrivee", moi, "ouverte")}>Ouvrir l&apos;enveloppe</Sceller>}>
-      <Centre>
+    <Ecran>
+      <Centre className="gap-[min(3em,6cqh)] text-center">
         <Consigne aide="Peut-être pour toi. Peut-être pas.">{arrivee(p)}</Consigne>
-        <Enveloppe taille="17em" sceau={false} className="mx-auto -rotate-3" />
+        {/* On ouvre là où est la cire. */}
+        <Cachet className="sceau-seul w-full" onScelle={() => p.repondre("env-arrivee", moi, "ouverte")}>
+          <span className="flex flex-col items-center gap-[4px]">
+            <span className="arrive relative mb-[min(2.4em,5cqh)] block">
+              <Enveloppe taille="min(19em,44cqh)" sceau={false} className="-rotate-3" />
+              <span className="absolute left-1/2 top-[56%] -translate-x-1/2 -translate-y-1/2"><Empreinte taille={112} pose /></span>
+            </span>
+            <span className="libelle text-[19px] font-bold leading-[1.2]">Ouvrir l&apos;enveloppe</span>
+            <span aria-hidden className="leading-[1.2] text-brume">Garde le doigt appuyé</span>
+          </span>
+        </Cachet>
       </Centre>
     </Ecran>
   );
@@ -236,7 +247,7 @@ export function EnveloppeOuverte() {
     return (
       <Ecran>
         <Centre>
-          <Sceau taille={96} className="clac" />
+          <DosScelles taille={7} className="clac pb-[0.8em]" />
           <Consigne aide={p.vrai?.vue.vague?.suspens ? "Il te reste à décider, dans « Ton courrier »." : p.vrai?.vue.attente ? "La suite commence juste après." : "Garde ton air innocent."}>C&apos;est scellé.</Consigne>
           <Attente phase="env-lettre" verbe="ont fini" />
         </Centre>
@@ -260,13 +271,27 @@ export function annonce(p: Partie): { titre: string; detail: string } {
   return annonceDe(l.id, lire(p, "env-lettre", DESTINATAIRE) === "A" ? "A" : "B", { D: p.joueurs[DESTINATAIRE], C: "", X: p.joueurs[1], Y: p.joueurs[2] }, false);
 }
 
+/** Ce que la phrase dit déjà à tous : qui est nommé, et combien de points. Sinon, la lettre reste cachetée. */
+export function ObjetAnnonce({ titre, taille }: { titre: string; taille: number }) {
+  const p = usePartie();
+  const qui = p.joueurs.findIndex((nom) => titre.startsWith(`${nom} `));
+  const points = titre.match(/(\+?\d+) points?\b/)?.[1];
+  if (qui < 0 && !points) return <Enveloppe taille={`${taille * 1.7}em`} className="arrive -rotate-3" />;
+  return (
+    <span className="clac flex items-center">
+      {qui >= 0 && <Pastille j={qui} taille={taille} />}
+      {points && <Jeton taille={qui < 0 ? taille : taille * 0.55} className={qui < 0 ? "" : "-ml-[0.8em]"}>{points}</Jeton>}
+    </span>
+  );
+}
+
 export function EnveloppeAnnonce() {
   const p = usePartie();
   const { titre, detail } = annonce(p);
   return (
     <Ecran sansChrono>
       <Centre key={annonceEnCours(p)}>
-        <Obliteration taille={110} className="oblitere -rotate-6 text-trait-nuit" />
+        <ObjetAnnonce titre={titre} taille={7} />
         <Consigne aide={detail}>{titre}</Consigne>
       </Centre>
     </Ecran>
@@ -282,7 +307,7 @@ export function Temoin() {
   const dire = (oui: boolean) => () => v.agir({ type: "temoin", mission, oui });
   return (
     <Ecran titre="On te demande">
-      <Centre><Consigne aide={aide}>{question}</Consigne></Centre>
+      <Centre><Enveloppe taille="min(12em,26cqh)" className="-rotate-3" /><Consigne aide={aide}>{question}</Consigne></Centre>
       <div className="space-y-[16px]">
         <Pli onScelle={dire(true)}>Oui, c&apos;est vrai</Pli>
         <Pli onScelle={dire(false)}>Non, pas du tout</Pli>

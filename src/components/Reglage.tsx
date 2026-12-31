@@ -30,3 +30,12 @@ export function Compteur({ nom, valeur, onChange, min = 0, max = 20, pas = 1, ec
     </div>
   );
 }
+
+/** Une ligne « ouvert / fermé », à poser dans un verre. */
+export const Interrupteur = ({ nom, etat, oui, changer }: { nom: string; etat: string; oui: boolean; changer: () => void }) => (
+  <button type="button" role="switch" aria-checked={oui} onClick={changer} className="touche filet flex min-h-[64px] w-full items-center gap-[12px] text-left">
+    <span className="flex-1 font-semibold">{nom}</span>
+    <span className="text-brume">{etat}</span>
+    <span className={`levier relative h-[32px] w-[54px] shrink-0 rounded-full ${oui ? "bouton-cire" : "rail"}`}><span className="rail-choisi absolute left-[3px] top-[3px] h-[26px] w-[26px] rounded-full" /></span>
+  </button>
+);

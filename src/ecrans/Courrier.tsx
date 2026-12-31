@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { Jeton } from "@/components/Jeton";
 import { Lettre } from "@/components/Lettre";
+import { Pastille } from "@/components/Pastille";
+import { Interrupteur } from "@/components/Reglage";
+import { Verre } from "@/components/Verre";
 import { Centre, Consigne, Liste, minutes, Sceller, Second, Tuiles } from "@/components/ui";
 import { LIEUX, type Lieu } from "@/lib/contenu";
 import { useMoi, usePartie } from "@/lib/partie";
@@ -55,7 +59,11 @@ export function PageDemasquer() {
   if (cible !== null && issue)
     return (
       <>
-        <Centre>
+        <Centre className="items-center text-center">
+          <span className="relative">
+            <Pastille j={vise} taille={7.4} />
+            {issue !== "rendu" && <Jeton taille={3.4} className="clac absolute -bottom-[0.4em] -right-[1.4em]">{issue === "juste" ? "+2" : "+1"}</Jeton>}
+          </span>
           <Consigne corps="affiche" aide={issue === "juste" ? "+2 pour toi, sous pli. Sa mission est perdue, ton essai est gardé." : issue === "faux" ? `${p.joueurs[vise]} gagne 1 point. Il te reste ${reste}.` : "Sa mission se fait au grand jour. Ton essai est rendu."}>
             {issue === "juste" ? "Bien vu." : issue === "faux" ? "Perdu." : "Coup pour rien."}
           </Consigne>
@@ -66,7 +74,7 @@ export function PageDemasquer() {
   if (cible !== null)
     return (
       <>
-        <Centre><Consigne aide={`Dis-le d'abord à voix haute, puis scelle. Il te reste ${reste}.`}>{p.joueurs[vise]} a une mission&nbsp;?</Consigne></Centre>
+        <Centre className="items-center text-center"><Pastille j={vise} taille={7.4} /><Consigne aide={`Dis-le d'abord à voix haute, puis scelle. Il te reste ${reste}.`}>{p.joueurs[vise]} a une mission&nbsp;?</Consigne></Centre>
         <Sceller onScelle={() => void v.agir({ type: "accuser", siege: cible }).then((r) => r === null && setCible(null))}>Accuser {p.joueurs[vise]}</Sceller>
         <div className="pt-[16px]"><Second onClick={() => setCible(null)}>Choisir quelqu&apos;un d&apos;autre</Second></div>
       </>
@@ -74,19 +82,20 @@ export function PageDemasquer() {
   return (
     <>
       <p className="pb-[0.6em] text-brume">{essais ? `Qui a une mission secrète ? Il te reste ${reste}.`.replace(" ?", "\u00a0?") : "Plus d'essai. Tu peux toujours accuser pour le plaisir."}</p>
-      <Liste pas="3em" label="Suspects">
+      <Verre className="flex min-h-0 flex-col overflow-hidden px-[18px] py-[2px]"><Liste label="Suspects">
         {v.vue.joueurs.flatMap((j, i) => {
           const f = faites.find((x) => x.siege === j.siege);
           return i === moi || j.retire ? [] : [
-            <li key={j.siege} className="h-[3em]">
-              <button type="button" disabled={!essais || f !== undefined} onClick={() => setCible(j.siege)} className="touche flex h-[2.8em] w-full items-center gap-[0.6em] rounded-lettre border-2 border-trait-nuit px-[0.7em] text-left disabled:border-nuit-haute disabled:text-brume">
+            <li key={j.siege} className="filet">
+              <button type="button" disabled={!essais || f !== undefined} onClick={() => setCible(j.siege)} className="touche flex h-[56px] w-full items-center gap-[0.7em] text-left disabled:text-brume">
+                <Pastille j={i} taille={2.1} className={f ? "opacity-50" : ""} />
                 <span className="min-w-0 flex-1 truncate font-medium">{p.joueurs[i]}</span>
-                {f && <span className="shrink-0">{ISSUES[f.issue]}</span>}
+                {f && <span className="shrink-0 text-[15px]">{ISSUES[f.issue]}</span>}
               </button>
             </li>,
           ];
         })}
-      </Liste>
+      </Liste></Verre>
     </>
   );
 }
@@ -96,13 +105,11 @@ export function PageLieux() {
   const v = useVrai();
   const fermes = v.vue.courrier?.lieuxFermes ?? [];
   return (
-    <div className="flex flex-1 flex-col justify-center gap-[8px]">
-      <p className="pb-[8px] text-brume">Aucune lettre n&apos;enverra quelqu&apos;un dans un lieu fermé.</p>
-      {(Object.keys(LIEUX) as Lieu[]).map((l) => (
-        <button key={l} type="button" role="switch" aria-checked={!fermes.includes(l)} onClick={() => v.agir({ type: "lieu", lieu: l, ouvert: fermes.includes(l) })} className={`touche flex min-h-[56px] items-center justify-between rounded-lettre border-2 px-[0.8em] font-semibold ${fermes.includes(l) ? "border-trait-nuit text-brume" : "border-papier bg-papier text-encre"}`}>
-          {LIEUX[l]}<span className="font-normal">{fermes.includes(l) ? "fermé" : "ouvert"}</span>
-        </button>
-      ))}
+    <div className="flex flex-1 flex-col gap-[16px]">
+      <p className="text-brume">Aucune lettre n&apos;enverra quelqu&apos;un dans un lieu fermé.</p>
+      <Verre className="px-[18px] py-[2px]">
+        {(Object.keys(LIEUX) as Lieu[]).map((l) => <Interrupteur key={l} nom={LIEUX[l]} etat={fermes.includes(l) ? "fermé" : "ouvert"} oui={!fermes.includes(l)} changer={() => void v.agir({ type: "lieu", lieu: l, ouvert: fermes.includes(l) })} />)}
+      </Verre>
     </div>
   );
 }
