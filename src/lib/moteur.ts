@@ -5,7 +5,7 @@ import { classer, gains, ordreRevelation, resultatPari, type Main } from "./regl
 import { actifs, arreterHorloge, compter, courrierNeuf, dernierePartie, etatInitial, exiger, FINALE, GRACE, heureLibre, lignesDe, mainsRevelees, mancheEnCours, mancheFinie, manchesDe, manchesFinies, MINUIT, minuitNeuf, participants, partieNeuve, REGLAGES, SOUS_PLI, sousPli, tempsLibre, total, type AB, type Annonce, type Etape, type Etat, type Jeu, type JeuBonus, type Ligne, type Manche, type PartieLancee, type Reglages, type Soiree } from "./soiree";
 import { memePrenom } from "./noms";
 import { hasard, tirerFinale, tirerPaires } from "./tirage";
-import type { ReglagesLoup } from "./loup";
+import { blocage, type ReglagesLoup } from "./loup";
 import { agirEnquete, ouvrirEnquete, sansEnqueteur, solder, suiteEnquete, SUSPECTS_MIN, verifierEnquete, type GesteEnquete, type ReglagesEnquete } from "./enquete";
 import { agirAnonymes, JOUEURS_MIN, ouvrirAnonymes, quitterAnonymes, suiteAnonymes, type EnvoiAnonymes } from "./anonymes";
 import { agirVillage, finVillage, gagnants, NOCTURNES, ouvrirVillage, quitterVillage, suiteVillage, verifierReglages, type Geste } from "./village";
@@ -229,6 +229,14 @@ function demarrer(s: Soiree, jeu: Jeu, t: number) {
   if (jeu === "anonymes" && actifs(s).length < JOUEURS_MIN) {
     aviser(e, `Il faut être au moins ${JOUEURS_MIN} pour ce jeu.`, t);
     return entrer(e, "libre", t);
+  }
+  if (jeu === "loup") {
+    // Une arrivée ou un départ pendant le courrier : il n'y a plus une carte par joueur.
+    const { mode, reserve, loups } = e.reglagesLoup!;
+    if (blocage(actifs(s).length, mode, reserve, loups)) {
+      aviser(e, "Le nombre de joueurs a changé. Relance le Loup-Garou.", t);
+      return entrer(e, "libre", t);
+    }
   }
   e.retour = null;
   e.parties.push({ id: ++e.compteur, jeu, reglages: e.reglages, statut: "en-cours", premiere: e.manches.length, du: s.points.length, au: null, ecartees: [] });

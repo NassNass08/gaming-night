@@ -262,6 +262,8 @@ button {
 .retourne[data-dos="true"] { transform: rotateY(180deg); }
 .retourne > .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .retourne > .face-dos { transform: rotateY(180deg); }
+/* Au repos, la face cachée ne dépend pas du rendu 3D du téléphone : sans lui, les deux choix se confondraient. */
+.retourne[data-dos="false"] > .face-dos, .retourne[data-dos="true"] > .face:not(.face-dos) { visibility: hidden; transition: visibility 0s 600ms; }
 
 /* ---------- L'enveloppe et sa lettre ---------- */
 .enveloppe { filter: drop-shadow(0 26px 30px rgb(1 4 20 / 0.62)) drop-shadow(0 3px 4px rgb(1 4 20 / 0.4)); }
@@ -317,7 +319,7 @@ button {
 @keyframes rev-bascule { from { transform: rotateX(-64deg) scale(0.86); opacity: 0; } }
 .rev-face { position: relative; transform-style: preserve-3d; animation: rev-face 480ms var(--ease-pli) calc(var(--ouvre) - var(--avance, 0ms)) both; }
 .rev-face > * { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.rev-face > .rev-dos { transform: rotateX(180deg); }
+.rev-face > .rev-dos { transform: rotateX(180deg); animation: rev-disparait 1ms linear calc(var(--ouvre) + 480ms - var(--avance, 0ms)) both; }
 @keyframes rev-face { from { transform: rotateX(180deg); } to { transform: none; } }
 .rev-suspense { animation: rev-disparait 90ms linear calc(2300ms - var(--avance, 0ms)) both; }
 .rev-verdict { animation: rev-claque 180ms var(--ease-claquement) calc(2620ms - var(--avance, 0ms)) both; }
@@ -337,7 +339,7 @@ button {
 
 /* Les 2 s avant l'heure dite : on ne voit que l'adresse, rien à lire. */
 .rev-attente .rev-face { animation: none; transform: rotateX(180deg); }
-.rev-attente :is(.rev-bascule, .rev-suspense) { animation: none; }
+.rev-attente :is(.rev-bascule, .rev-suspense), .rev-attente .rev-face > .rev-dos { animation: none; }
 
 /* ---------- Divers ---------- */
 .clac { animation: rev-claque 180ms var(--ease-navigation) both; }
@@ -434,6 +436,8 @@ button {
 .carte { aspect-ratio: 5 / 7; perspective: 900px; color: #f4f0e0; }
 .carte-corps { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 420ms var(--ease-pli); }
 .carte[data-visible="true"] .carte-corps { transform: rotateY(180deg); }
+/* Même garde que `.retourne` : un rôle ne doit jamais se lire sans le doigt, même sans rendu 3D. */
+.carte[data-visible="false"] .carte-recto, .carte[data-visible="true"] .carte-dos { visibility: hidden; transition: visibility 0s 420ms; }
 .carte-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.4), inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 24px 34px -12px rgb(0 2 14 / 0.7); }
 .carte-dos { background: linear-gradient(180deg, #22366f, #0d1738); }
 .carte-recto { transform: rotateY(180deg); background: radial-gradient(90% 60% at 32% 12%, #40609f, transparent 75%), linear-gradient(180deg, #20356f, #0b1435); }

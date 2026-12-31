@@ -6,15 +6,16 @@ const TEINTES = [
   ["#62B7D6", "#1F6486"], ["#6D9BE8", "#28509E"], ["#E58A6D", "#963A2C"], ["#C7A860", "#77591F"], ["#6FC09A", "#276B4C"], ["#D9656B", "#86222F"], ["#B9BE5A", "#6A6D1C"], ["#A9B4C4", "#566073"],
 ];
 
+/** `[...nom]` : un emoji compte pour une lettre, `nom[0]` le couperait en deux. */
 export function initiales(nom: string) {
   const mots = nom.split(/[\s-]+/).filter(Boolean);
-  return mots.length > 1 ? mots[0][0].toUpperCase() + mots[1][0].toUpperCase() : nom.slice(0, 2);
+  return mots.length > 1 ? [...mots[0]][0].toUpperCase() + [...mots[1]][0].toUpperCase() : [...nom].slice(0, 2).join("");
 }
 /** Une lettre suffit ; deux quand deux personnes portent le même prénom. */
 function lettre(p: Partie, j: number) {
   const nom = p.joueurs[j];
   const prenom = (n: string) => n.split(/\s/)[0].toLowerCase();
-  return p.joueurs.some((n, i) => i !== j && prenom(n) === prenom(nom)) ? initiales(nom) : nom.slice(0, 1).toUpperCase();
+  return p.joueurs.some((n, i) => i !== j && prenom(n) === prenom(nom)) ? initiales(nom) : [...nom][0].toUpperCase();
 }
 
 /** Le joueur. `taille` en em, pour suivre l'écran où il paraît. */

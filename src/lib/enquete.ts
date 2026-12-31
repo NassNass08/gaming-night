@@ -180,7 +180,7 @@ export function vueEnquete(s: Soiree, siege: number | null, place: (j: number) =
     rates: q.rates,
     trouvee: q.trouvee,
     regle: sait || q.phase === "fin" ? q.regle : null,
-    auteur: sait && q.auteur !== null ? place(q.auteur) : null,
+    auteur: sait && q.auteur !== null && actifs(s).includes(q.auteur) ? place(q.auteur) : null,
     verdict: sait ? q.verdict : null,
   };
 }

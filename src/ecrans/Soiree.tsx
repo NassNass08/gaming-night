@@ -31,7 +31,7 @@ export function Accueil({ children }: { children?: ReactNode }) {
 
 /** Avant d'entrer, la pastille n'a pas encore de couleur : elle la reçoit en prenant sa place. */
 const Futur = ({ nom, teinte }: { nom: string; teinte?: number }) => {
-  const lettre = nom.trim().slice(0, 1).toUpperCase();
+  const lettre = ([...nom.trim()][0] ?? "").toUpperCase();
   return teinte !== undefined && lettre ? <Disque key={lettre} teinte={teinte} taille={7.8} className="clac">{lettre}</Disque> : <span aria-hidden className="verre-doux chiffres grid h-[2.38em] w-[2.38em] place-items-center rounded-full text-[3.28em]">{lettre || "?"}</span>;
 };
 /** Une question, un champ : la pastille, la lettre ou l'enveloppe au-dessus. Tout tient au-dessus du clavier. */
