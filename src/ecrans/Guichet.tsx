@@ -19,6 +19,7 @@ import { Verre } from "@/components/Verre";
 import { PreparerLoup } from "@/loup/Reglages";
 import { useVoix } from "@/loup/Telephone";
 import { Qr } from "./Affiche";
+import { PageDemasquer, PageLettres, PageLieux } from "./Courrier";
 import { Marches } from "./Podium";
 import { EnAttendant, Poche } from "./Soiree";
 
@@ -80,14 +81,16 @@ export function LibreVrai({ guichet }: { guichet: (page?: Page) => void }) {
   const p = usePartie();
   const v = useVrai();
   const moi = useMoi();
-  const { mission, points } = v.vue.poche;
+  const { pacte, mission, billets, points } = v.vue.poche;
+  const dans = (fin: number | null) => (fin === null ? null : Math.max(0, Math.ceil((fin - v.maintenant()) / 1000)));
   const { retour } = v.vue;
   const encore = retour ? Math.ceil((retour.fin - v.maintenant()) / 1000) : 0;
   const hote = tientLeGuichet(p, moi);
   return (
     <EnAttendant
-      poche={<Poche points={points} mission={mission && { ...mission, reste: mission.fin === null ? null : Math.max(0, Math.ceil((mission.fin - v.maintenant()) / 1000)) }} />}
-      valider={() => void v.agir({ type: "mission" })}
+      poche={<Poche points={points} billets={billets} pacte={pacte && { titre: pacte.titre, reste: dans(pacte.fin) }} mission={mission && { ...mission, reste: dans(mission.fin) }} />}
+      courrier={() => guichet({ nom: "lettres" })}
+      demasquer={() => guichet({ nom: "demasquer" })}
     >
       {retour && encore > 0 && <Second onClick={() => v.agir({ type: "retablir" })}>{retour.quoi === "partie" ? "Rétablir la partie" : "Rétablir les scores"} ({encore} s)</Second>}
       {(hote || v.absents.includes(v.vue.hote)) && <PiedDeSalle hote={<Bouton onClick={() => guichet({ nom: "suite" })}>Lancer la suite</Bouton>} />}
@@ -141,13 +144,13 @@ export function Sorti({ sortir }: { sortir: () => void }) {
 }
 
 export type Page =
-  | { nom: "partie" | "soiree" | "suite" | "joueurs" | "scores" | "courrier" | "repetition" | "moi" | "place" | "village" }
+  | { nom: "partie" | "soiree" | "suite" | "joueurs" | "scores" | "courrier" | "repetition" | "moi" | "place" | "village" | "lettres" | "demasquer" | "lieux" }
   | { nom: "reglages"; jeu: Jeu }
   | { nom: "joueur" | "renommer" | "code"; siege: number }
   | { nom: "confirmer"; quoi: Question };
 type Question = "passer" | "recommencer" | "annuler" | "reglages" | "arreter" | "annuler-points" | "zero" | "rejouer" | "clore" | "quitter" | { retirer: number } | { confier: number };
 
-const TITRES: Record<Page["nom"], string> = { partie: "Gérer la partie", soiree: "Gérer la soirée", suite: "On joue à quoi\u00a0?", joueurs: "Les joueurs", scores: "Les scores", courrier: "Le courrier", repetition: "La répétition", moi: "Ton menu", place: "Ta place", reglages: "Les réglages", joueur: "Son dossier", renommer: "Le registre", code: "Son code", confirmer: "Une seconde", village: "Le village" };
+const TITRES: Record<Page["nom"], string> = { partie: "Gérer la partie", soiree: "Gérer la soirée", suite: "On joue à quoi\u00a0?", joueurs: "Les joueurs", scores: "Les scores", courrier: "Le courrier", repetition: "La répétition", moi: "Ton menu", place: "Ta place", reglages: "Les réglages", joueur: "Son dossier", renommer: "Le registre", code: "Son code", confirmer: "Une seconde", village: "Le village", lettres: "Ton courrier", demasquer: "Démasquer", lieux: "Les lieux" };
 const LANCER: Record<Jeu, string> = { pov: "Lancer Partage ou Vol", finale: "Lancer la Grande Finale", loup: "Lancer le Loup-Garou" };
 const JEUX: Record<Jeu, string> = { pov: "Partage ou Vol", finale: "la Grande Finale", loup: "Loup-Garou" };
 /** La page où l'on règle ce jeu. */
@@ -301,13 +304,15 @@ export function Guichet({ fermer, depart, regles }: { fermer: () => void; depart
   const enCours = partie.jeu !== null;
   const [pile, setPile] = useState<Page[]>(depart ? [depart] : []);
   const racine: Page = { nom: !hote ? "moi" : enCours ? "partie" : "soiree" };
-  const DE_TOUS = ["moi", "place"];
+  const DE_TOUS = ["moi", "place", "lettres", "demasquer"];
   const derniere = pile.at(-1);
   // Le rôle d'hôte a pu changer de main pendant que la feuille était ouverte.
   const permise = derniere && (hote || DE_TOUS.includes(derniere.nom) || (derniere.nom === "renommer" && derniere.siege === mon.siege) || (derniere.nom === "confirmer" && derniere.quoi === "quitter"));
   const page = permise ? derniere : racine;
   const ouvrir = (x: Page) => setPile((l) => [...l, x]);
-  const retour = permise ? () => setPile((l) => l.slice(0, -1)) : null;
+  // Le courrier s'ouvre depuis la soirée : il y revient, sans passer par le menu.
+  const duJeu = page.nom === "lettres" || page.nom === "demasquer";
+  const retour = permise && !duJeu ? () => setPile((l) => l.slice(0, -1)) : null;
   const boite = useRef<HTMLDivElement>(null);
   useEffect(() => garderFocus(boite.current), []);
   // Le bouton touché disparaît avec sa page : on garde le clavier dans la feuille.
@@ -331,6 +336,9 @@ export function Guichet({ fermer, depart, regles }: { fermer: () => void; depart
     else fermer();
   };
   const calme = etape === "libre" || etape === "bilan";
+  // Un jeu commence : le courrier se range.
+  const range = duJeu && etape !== "libre";
+  useEffect(() => { if (range) fermer(); }, [range, fermer]);
   const minuit = v.minuitDabord && <Bouton onClick={faire({ type: "minuit" })}>Minuit d&apos;abord</Bouton>;
 
   // Trois écrans pleins, aux couleurs du village.
@@ -412,13 +420,17 @@ export function Guichet({ fermer, depart, regles }: { fermer: () => void; depart
         {page.nom === "courrier" && courrier && (
           <div className="flex flex-1 flex-col justify-center gap-[16px]">
             <p className="pb-[8px] text-brume">
-              {courrier.mode === "pause" ? "Le facteur est en pause." : `Une vague toutes les ${courrier.mode === "rare" ? "10 à 16" : "5 à 8"} minutes.`} {courrier.reste ? `Il reste ${courrier.reste} lettres.` : "Il ne reste plus de lettre."}
+              {courrier.mode === "pause" ? "Le facteur est en pause." : `Une vague toutes les ${courrier.mode === "rare" ? "12 à 30" : "6 à 15"} minutes.`} {courrier.reste ? `Il reste ${courrier.reste} lettres.` : "Il ne reste plus de lettre."}
             </p>
             <Bouton onClick={faire({ type: "enveloppe" })}>Envoyer une enveloppe</Bouton>
             <Second onClick={() => v.agir({ type: "courrier", mode: courrier.mode === "pause" ? "normal" : "pause" })}>{courrier.mode === "pause" ? "Reprendre le courrier" : "Mettre le courrier en pause"}</Second>
             {courrier.mode !== "pause" && <Second onClick={() => v.agir({ type: "courrier", mode: courrier.mode === "rare" ? "normal" : "rare" })}>{courrier.mode === "rare" ? "Revenir au rythme normal" : "Envoyer moins souvent"}</Second>}
+            <Second onClick={() => ouvrir({ nom: "lieux" })}>Choisir les lieux ouverts</Second>
           </div>
         )}
+        {page.nom === "lieux" && <PageLieux />}
+        {page.nom === "lettres" && <PageLettres fermer={fermer} />}
+        {page.nom === "demasquer" && <PageDemasquer />}
         {page.nom === "repetition" && (
           <>
             {v.vue.village && (

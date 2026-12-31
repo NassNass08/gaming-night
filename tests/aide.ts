@@ -16,7 +16,7 @@ export function ecouter(page: Page, j: Pick<Joueur, "fuites"> & Partial<Joueur>)
     if (!v) return;
     if (!j.vue || v.v >= j.vue.v || v.code !== j.vue.code) j.vue = v;
     // Une lettre : seul son destinataire voit deux choix. Le serveur ne nomme jamais personne.
-    if (/"(plis|ouvertes|voix|missions|differes|rangees|parties|ecartees|archives|codes|lignes)"/.test(JSON.stringify(v))) j.fuites.push("dessous du courrier visibles");
+    if (/"(plis|ouvertes|voix|missions|differes|pactes|accusations|trahis|derniers|recus|pertes|aDire|saboteur|sieges|juge|rangees|parties|ecartees|archives|codes|lignes)"/.test(JSON.stringify(v))) j.fuites.push("dessous du courrier visibles");
     const m = v.manche;
     const mains = m?.duel?.mains;
     if (mains && corps.t < v.debut) j.fuites.push(`duel ${m.duel!.rang} reçu ${v.debut - corps.t} ms trop tôt`);

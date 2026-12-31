@@ -1,3 +1,4 @@
+import { Pool } from "pg";
 import { expect, test } from "@playwright/test";
 import { ecouter, etape, NOMS, sceller, signer, telephone, type Joueur } from "./aide";
 
@@ -191,12 +192,13 @@ test("une enveloppe, puis minuit en plein jeu et sans réseau", async ({ browser
   // ---------- Une enveloppe ----------
   await guichet(hote, "Régler les enveloppes");
   await hote.page.getByRole("dialog").getByRole("button", { name: "Envoyer une enveloppe" }).click();
-  await Promise.all([ecran, ...joueurs.map((j) => j.page)].map((p) => expect(p.getByText("Une enveloppe vient d'arriver.")).toBeVisible()));
+  await Promise.all([ecran, ...joueurs.map((j) => j.page)].map((p) => expect(p.getByText(/^(Une lettre vient|(Deux|Trois|Quatre|Cinq) lettres viennent) d'arriver\.$/)).toBeVisible()));
   await Promise.all(joueurs.map((j) => sceller(j.page, "Ouvrir l'enveloppe")));
   await Promise.all(joueurs.map((j) => expect(j.page.getByText("Lis, puis scelle A ou B.")).toBeVisible()));
-  const vraies = joueurs.filter((j) => j.vue.vague!.lettre!.choix);
+  const vraies = joueurs.filter((j) => j.vue.vague!.lettre!.titre || j.vue.vague!.lettre!.choix);
   console.log(`${vraies.length} vraie(s) lettre(s) sur ${joueurs.length}`);
-  expect([1, 2]).toContain(vraies.length);
+  expect(vraies.length).toBe(hote.vue.vague!.nombre);
+  expect(vraies.length).toBeLessThanOrEqual(5);
   // Rechargement pendant la lecture : la même lettre, le même chrono.
   const texte = vraies[0].vue.vague!.lettre!.texte;
   await vraies[0].page.reload();
@@ -239,6 +241,67 @@ test("une enveloppe, puis minuit en plein jeu et sans réseau", async ({ browser
   expect(oreilleTv.fuites).toEqual([]);
   for (const j of joueurs) expect(j.fuites, j.nom).toEqual([]);
   await Promise.all([...joueurs.map((j) => j.contexte.close()), tv.close()]);
+});
+
+test("un pacte, une mission et une accusation, du doigt au classement", async ({ browser }) => {
+  const url = process.env.DATABASE_URL!;
+  if (!["localhost", "127.0.0.1"].includes(new URL(url).hostname)) throw new Error("Base locale seulement");
+  const base = new Pool({ connectionString: url });
+  const joueurs = await Promise.all(NOMS.slice(0, 6).map((n) => telephone(browser, n)));
+  const [hote, ...autres] = joueurs;
+  await hote.page.goto("/");
+  await hote.page.getByRole("button", { name: "Ouvrir ta soirée" }).click();
+  await signer(hote);
+  const code = hote.vue.code;
+  // L'un après l'autre : la place de chacun est son numéro de siège.
+  for (const j of autres) { await j.page.goto(`/s/${code}`); await j.page.getByRole("button", { name: "Pousser la porte" }).click(); await signer(j); }
+  await hote.page.getByRole("button", { name: "Ouvrir la soirée" }).click();
+  await etape(joueurs, "libre");
+  /** Pose un courrier précis, au lieu d'attendre que le hasard le tire. */
+  const poser = (morceau: object) => base.query("update public.soirees set etat = jsonb_set(etat, '{courrier}', etat->'courrier' || $2::jsonb), version = version + 1 where code = $1", [code, JSON.stringify(morceau)]);
+  const ouvrir = (j: Joueur, page: string) => j.page.getByRole("button", { name: page, exact: true }).click();
+  const calme = () => expect.poll(() => joueurs.every((j) => !j.vue.annonce), { timeout: 30_000 }).toBe(true);
+  const publics = () => hote.vue.joueurs.map((j) => j.points);
+
+  // Quatre personnes, une cagnotte : deux se servent, deux partagent. L'autre, elle, a une mission.
+  await poser({ pactes: [{ id: "G06", sieges: [1, 2, 3, 4], x: null, fin: 280_000, choix: {} }], missions: [{ id: "E27", genre: "mission", sieges: [5], saboteur: null, x: 6, y: 1, fin: 800_000, juge: null, limite: null }] });
+  await expect.poll(() => joueurs.map((j) => [!!j.vue.poche.pacte, !!j.vue.poche.mission])).toEqual([[true, false], [true, false], [true, false], [true, false], [false, true], [false, false]]);
+  await Promise.all(joueurs.map((j) => ouvrir(j, "Ton courrier")));
+  await Promise.all(joueurs.slice(0, 4).map((j, i) => sceller(j.page, i < 2 ? "A" : "B")));
+  await ouvrir(joueurs[5], "Revenir à la soirée");
+  await expect.poll(() => joueurs.map((j) => j.vue.poche.points), { timeout: 20_000 }).toEqual([2, 2, 0, 0, 0, 0]);
+  expect(publics()).toEqual([0, 0, 0, 0, 0, 0]);
+  await calme();
+
+  // La mission est déclarée : la cible confirme sur son téléphone, sans savoir qui a parié.
+  await sceller(joueurs[4].page, "A");
+  await expect.poll(() => joueurs[5].vue.temoin?.mission).toBe("E27");
+  expect(JSON.stringify(joueurs[5].vue.temoin)).not.toContain(joueurs[4].nom);
+  await sceller(joueurs[5].page, "Oui, c'est vrai");
+  await expect.poll(() => joueurs[4].vue.poche.points, { timeout: 20_000 }).toBeGreaterThan(0);
+  expect(joueurs[4].vue.poche.mission).toBeNull();
+  await calme();
+  expect(publics()).toEqual([0, 0, 0, 0, 0, 0]);
+
+  // Une accusation juste, une autre à côté.
+  await poser({ missions: [{ id: "E27", genre: "mission", sieges: [3], saboteur: null, x: 6, y: 1, fin: 3_000_000, juge: null, limite: null }] });
+  await expect.poll(() => joueurs[2].vue.poche.mission !== null).toBe(true);
+  const accuser = async (par: Joueur, sur: Joueur, verdict: string) => {
+    await ouvrir(par, "Démasquer");
+    await par.page.getByRole("dialog").getByRole("button", { name: sur.nom, exact: true }).click();
+    await sceller(par.page, `Accuser ${sur.nom}`);
+    await expect(par.page.getByText(verdict)).toBeVisible();
+    await ouvrir(par, "Revenir à la soirée");
+  };
+  await accuser(joueurs[1], joueurs[3], "Perdu.");
+  await calme();
+  await accuser(hote, joueurs[2], "Bien vu.");
+  await expect.poll(() => joueurs[2].vue.poche.mission).toBeNull();
+  expect([hote.vue.demasquer.essais, joueurs[1].vue.demasquer.essais]).toEqual([3, 2]);
+
+  for (const j of joueurs) expect(j.fuites, j.nom).toEqual([]);
+  await Promise.all(joueurs.map((j) => j.contexte.close()));
+  await base.end();
 });
 
 test("double appui, changement de téléphone et reprise du guichet", async ({ browser }) => {

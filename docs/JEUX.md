@@ -202,6 +202,8 @@ Les deux boutons ont la même taille, et leur place est tirée au sort sur chaqu
 
 ## 5. Jeu de fond. Les Enveloppes
 
+> Remplacé par `docs/enveloppes-v2/ENVELOPPES.md` (version 2), qui fait foi. Ce qui suit est gardé pour mémoire.
+
 **En une phrase.** Toute la soirée, une enveloppe peut arriver sur un téléphone, avec un choix à faire en secret.
 
 ### Deux couches dans l'application
