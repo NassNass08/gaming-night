@@ -3,7 +3,7 @@
 import { appendFileSync, mkdirSync } from "node:fs";
 import { chromium, devices, expect, test, webkit, type Browser, type Page } from "@playwright/test";
 import type { Vue } from "../src/lib/vue";
-import { etape, NOMS, type Joueur } from "./aide";
+import { etape, NOMS, redemander, type Joueur } from "./aide";
 
 const N = Number(process.env.JOUEURS ?? 13);
 const COURT = process.env.COURT === "1";
@@ -27,7 +27,7 @@ function oreille(page: Page, j: Joueur) {
   page.on("requestfailed", (r) => { if (r.url().includes("/api/")) noter("reseau.csv", [Date.now() - T0, j.nom, r.method(), new URL(r.url()).pathname, "ECHEC", r.failure()?.errorText, ""].join()); });
   page.on("response", async (r) => {
     if (!r.url().includes("/api/")) return;
-    const texte = await r.text().catch(() => "");
+    const texte = await r.text().catch(() => { if (r.ok()) { noter("journal.txt", `${j.nom} : corps perdu, redemandé`); redemander(page, r.url()); } return ""; });
     if (!texte.startsWith("{")) return;
     const corps = JSON.parse(texte);
     const v: Vue | undefined = corps.vue;

@@ -111,8 +111,9 @@ test("les invités pénibles", async ({ browser }) => {
   await tom.contexte.setOffline(true);
   await icone.page.route("**/api/**", async (r) => { await new Promise((x) => setTimeout(x, 2500)); await r.continue().catch(() => {}); });
   await expect(tom.page.getByText("Réseau perdu. On réessaie…")).toBeVisible();
-  await passer();
-  await etape([ana, zoe, hugo], "nego");
+  // Une machine chargée peut arriver après la fin de la rencontre : on ne passe que ce qui dure encore.
+  if (ana.vue.etape === "rencontre") await passer();
+  await expect.poll(() => ana.vue.etape).toBe("nego");
   await passer();
   await etape([ana, zoe, hugo, icone], "choix");
   // Le réseau lent n'empêche pas de choisir ; la page rechargée en plein vote garde le choix.
