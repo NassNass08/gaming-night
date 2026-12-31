@@ -12,6 +12,7 @@ import { Choix, Negociation, Rencontre, ResultatPaires } from "./PartageOuVol";
 import { Guichet, type Page, LibreVrai, MinuitDabord, Pause, PodiumArrive, SalonVrai, Sorti, Spectateur } from "./Guichet";
 import { Reglement } from "./Reglement";
 import { Bilan, Bonus, Moments, PodiumFinal } from "./Podium";
+import { EcritureLettre, LectureLettre, PasAssez, VerdictLettre, VoteLettre } from "./LettresAnonymes";
 import { Accueil, EnveloppeAnnonce, EnveloppeArrivee, EnveloppeOuverte, Prenom, Salon, Temoin, TempsLibre } from "./Soiree";
 import { Ecriture, Enquete, Essai, RegleRevelee } from "./TrouveLaRegle";
 
@@ -33,6 +34,11 @@ function ecran(id: PhaseId, rejouer: () => void): ReactNode {
     case "tr-enquete": return <Enquete />;
     case "tr-essai": return <Essai />;
     case "tr-revel": return null;
+    case "la-ecriture": return <EcritureLettre />;
+    case "la-manque": return <PasAssez />;
+    case "la-lecture": return <LectureLettre />;
+    case "la-vote": return <VoteLettre />;
+    case "la-votes": case "la-auteur": return <VerdictLettre />;
     case "lg-jour": case "lg-nuit": return null;
     case "minuit-vote": return <VoteMinuit />;
     case "minuit-decompte": return <Decompte />;
@@ -70,7 +76,7 @@ export function Telephone({ joueur, rejouer, sortir = () => {} }: { joueur: numb
   const p = usePartie();
   // Changer de rôle ou de scénario remonte l'écran ; ouvrir sa lettre avant les autres ne le remonte pas deux fois.
   const vue = p.vrai?.vue;
-  const cle = `${p.phase.id}-${p.pire}-${vue ? `${vue.manche?.numero}-${vue.etape === "podium" && vue.ouvert}-${p.phase.id === "libre" && vue.temoin?.mission}-${vue.loup?.n}` : ""}`;
+  const cle = `${p.phase.id}-${p.pire}-${vue ? `${vue.manche?.numero}-${vue.etape === "podium" && vue.ouvert}-${p.phase.id === "libre" && vue.temoin?.mission}-${vue.loup?.n}-${vue.anonymes?.rang}` : ""}`;
   // Le règlement et le guichet restent ouverts pendant que la partie avance, mais s'effacent dès qu'il faut répondre.
   const [feuille, setFeuille] = useState<{ nom: "regles" | "guichet" | "minuit"; a: PhaseId; page?: Page; n?: number } | null>(null);
   const ouvert = feuille !== null && (feuille.a === p.phase.id || !p.phase.reponse);

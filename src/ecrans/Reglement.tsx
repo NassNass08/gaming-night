@@ -21,7 +21,7 @@ export function Reglement({ fermer }: { fermer: () => void }) {
         <h1 className="consigne">Le règlement</h1>
         <Chrono taille={1.4} />
       </header>
-      <div className="rail grid shrink-0 grid-cols-5 rounded-moyen p-[4px]" role="group" aria-label="Choisir un jeu">
+      <div className="rail grid shrink-0 auto-cols-fr grid-flow-col rounded-moyen p-[4px]" role="group" aria-label="Choisir un jeu">
         {REGLEMENT.map((r, k) => (
           <button key={r.motif} type="button" aria-label={r.nom} aria-pressed={k === i} onClick={() => setI(k)} className={`touche grid min-h-[68px] place-items-center rounded-petit ${k === i ? "rail-choisi" : "opacity-55"}`}>
             <span className="w-[2.3em] [&>svg]:h-auto [&>svg]:w-full"><Timbre motif={r.motif} /></span>

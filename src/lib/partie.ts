@@ -85,7 +85,7 @@ export function lire(p: Partie, id: PhaseId, j: number): string | null {
   if (p.vrai && j !== p.manuel) {
     const { manche, vague, minuit } = p.vrai.vue;
 
-    return (id === "env-lettre" ? vague : id === "minuit-vote" ? minuit.vote : manche)?.repondu.includes(j) ? "fait" : null;
+    return (id === "la-vote" ? p.vrai.vue.anonymes : id === "env-lettre" ? vague : id === "minuit-vote" ? minuit.vote : manche)?.repondu.includes(j) ? "fait" : null;
   }
   const dite = p.reponses[`${id}:${j}`];
   if (dite) return dite;
@@ -108,7 +108,7 @@ export function attendus(p: Partie): number[] {
   const { vue } = p.vrai;
   if (p.phase.id === "env-lettre") return vue.vague?.table.filter((j) => !vue.joueurs[j].retire) ?? [];
   if (p.phase.id === "lg-jour" && vue.loup) return tous.filter((j) => vue.loup!.dansLeJeu[j] && !vue.joueurs[j].retire);
-  if (p.phase.id === "minuit-vote") return tous.filter((j) => !vue.joueurs[j].retire);
+  if (p.phase.id === "minuit-vote" || p.phase.id === "la-vote") return tous.filter((j) => !vue.joueurs[j].retire);
   const enJeu = [...(vue.manche?.paires.flat() ?? []), vue.manche?.parieur];
   return tous.filter((j) => enJeu.includes(j) && !vue.joueurs[j].retire);
 }

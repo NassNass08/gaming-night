@@ -3,7 +3,7 @@
 # La Poste de Minuit
 
 Application web de jeux pour un réveillon : 10 à 15 amis dans la même pièce, chacun sur son téléphone, TV facultative. Elle doit être belle, fluide et fiable.
-Règles des jeux : `docs/JEUX.md` (section 3, Les Tricheurs, **hors périmètre**). Loup-Garou : `docs/LOUP-GAROU.md` fait foi. Trouve la règle : `docs/TROUVE-LA-REGLE.md` fait foi. Enveloppes : `docs/enveloppes-v2/ENVELOPPES.md` fait foi pour les règles, `contenu.json` du même dossier pour les chiffres et tous les textes. Particularités de Next.js : `AGENTS.md`.
+Règles des jeux : `docs/JEUX.md` (section 3, Les Tricheurs, **hors périmètre**). Loup-Garou : `docs/LOUP-GAROU.md` fait foi. Trouve la règle : `docs/TROUVE-LA-REGLE.md` fait foi. Jeux bonus : `docs/JEUX-BONUS.md` fait foi. Enveloppes : `docs/enveloppes-v2/ENVELOPPES.md` fait foi pour les règles, `contenu.json` du même dossier pour les chiffres et tous les textes. Particularités de Next.js : `AGENTS.md`.
 Visuel : `DESIGN.md` fait foi. Étapes et prompts : `docs/PROMPTS.md`.
 
 ## Méthode
@@ -37,6 +37,7 @@ Nass a déjà un autre projet personnel sur ses comptes Supabase et Vercel. **Il
 - Les écrans servent aux maquettes et au vrai jeu : `partie.vrai` n'existe que dans le vrai jeu.
 - Loup-Garou : `src/lib/loup.ts` (personnages, composition), `src/lib/village.ts` (déroulé, pouvoirs, `vueLoup`), `src/loup/` (écrans, `conteur.ts` pour la voix). Phrases et durées : `src/lib/voix.json`, un mp3 par phrase dans `public/voix`, un par bruitage dans `public/sons` (`DECORS` dans `village.ts`) ; tout se refabrique avec `scripts/conteur`. Compter les loups avec `estLoup`, jamais `=== "loup"`. Un personnage de plus : une ligne dans `loup.ts` et `PRETS`, sa place dans `ORDRE`, son écran dans `Pouvoir`. Joueurs simulés et interrupteur du jeu : cinq appuis sur « Gérer la soirée ». Captures : `scripts/captures-village.cjs`, base locale seulement.
 - Trouve la règle : `src/lib/enquete.ts` (déroulé, essais, `vueEnquete`), `src/ecrans/TrouveLaRegle.tsx`. Le texte de la règle ne sort que pour un suspect, ou à la révélation. Captures : `scripts/captures-regle.cjs`, base locale seulement.
+- Les Lettres anonymes : `src/lib/anonymes.ts` (déroulé, points, `vueAnonymes`), `src/ecrans/LettresAnonymes.tsx`. Sujets et défis : `src/lib/bonus.json`, validé au démarrage par `bonus.ts`. Une lettre n'est jamais archivée ni journalisée : elle disparaît avec `etat.anonymes`. L'auteur ne sort qu'en phase `auteur`. Interrupteur : « Gérer la soirée », « Choisir les jeux du menu » (`etat.fermes`). Captures : `scripts/captures-anonymes.cjs`, base locale seulement.
 - Tests : `npm test`, puis `npm run e2e` sur une base Postgres locale (migration dans `supabase/migrations`).
 
 ## Univers

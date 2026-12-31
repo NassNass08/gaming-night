@@ -1,4 +1,4 @@
-export type Motif = "enveloppes" | "partage" | "regle" | "minuit" | "poste" | "loup";
+export type Motif = "enveloppes" | "partage" | "regle" | "minuit" | "poste" | "loup" | "anonymes";
 
 /** Format 3:4. Les dessins tiennent dans 80 x 100, centrés. */
 const L = 90;
@@ -20,6 +20,7 @@ const FONDS: Record<Motif, string> = {
   minuit: "var(--color-nuit)",
   poste: "var(--color-papier-ombre)",
   loup: "var(--color-nuit-haute)",
+  anonymes: "var(--color-trait-nuit)",
 };
 
 /** Une main qui vient de la gauche : manche, paume, quatre doigts, pouce. */
@@ -65,6 +66,16 @@ function Dessin({ motif }: { motif: Motif }) {
           <circle cx="38" cy="42" r="27" fill="var(--color-papier)" stroke="var(--color-encre)" strokeWidth="5" />
           <path d="M22 60 18 71 31 65Z" fill="var(--color-papier)" />
           <path d="M26 42h.1M38 42h.1M50 42h.1" stroke="var(--color-encre)" strokeWidth="7" />
+        </g>
+      );
+    // Une lettre qui sort de l'enveloppe, signée d'un point d'interrogation.
+    case "anonymes":
+      return (
+        <g strokeLinecap="round" strokeLinejoin="round">
+          <path d="M8 50 40 26 72 50V86H8Z" fill="var(--color-papier-ombre)" stroke="var(--color-encre)" strokeWidth="3" />
+          <path d="M18 10H62V74H18Z" fill="var(--color-papier)" stroke="var(--color-encre)" strokeWidth="3" />
+          <path d="M31 28Q32 19 40 19 49 19 49 27 49 33 40 37V43M40 53h.1" fill="none" stroke="var(--color-cire)" strokeWidth="6.5" />
+          <path d="M8 52 40 72 72 52V86H8Z" fill="var(--color-papier)" stroke="var(--color-encre)" strokeWidth="3" />
         </g>
       );
     // Un loup de face, dans la lune.

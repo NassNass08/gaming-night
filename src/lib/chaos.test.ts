@@ -9,7 +9,7 @@ import { vuePour } from "./vue";
 function verifierVue(s: Soiree, siege: number | null) {
   const v = vuePour(s, siege);
   const n = v.joueurs.length;
-  const places = [...(v.manche ? [...v.manche.paires.flat(), ...v.manche.repondu, ...(v.manche.duel?.paire ?? [])] : []), ...(v.enquete ? [...v.enquete.enqueteurs, ...(v.enquete.auteur === null ? [] : [v.enquete.auteur])] : []), ...v.coeurs, ...(v.vague ? [...v.vague.table, ...v.vague.repondu] : []), ...(v.vol ? [v.vol.voleur, v.vol.vole] : []), ...(v.loup ? [...v.loup.annonces, ...v.loup.prets, ...v.loup.pouvoir.meute.map((m) => m.j), ...(v.loup.elu === null ? [] : [v.loup.elu])] : []), ...(v.minuit.vote?.repondu ?? [])];
+  const places = [...(v.manche ? [...v.manche.paires.flat(), ...v.manche.repondu, ...(v.manche.duel?.paire ?? [])] : []), ...(v.enquete ? [...v.enquete.enqueteurs, ...(v.enquete.auteur === null ? [] : [v.enquete.auteur])] : []), ...(v.anonymes ? [...v.anonymes.candidats, ...v.anonymes.repondu, ...v.anonymes.voix.flat(), ...(v.anonymes.revele ? [v.anonymes.revele.auteur] : [])] : []), ...v.coeurs, ...(v.vague ? [...v.vague.table, ...v.vague.repondu] : []), ...(v.vol ? [v.vol.voleur, v.vol.vole] : []), ...(v.loup ? [...v.loup.annonces, ...v.loup.prets, ...v.loup.pouvoir.meute.map((m) => m.j), ...(v.loup.elu === null ? [] : [v.loup.elu])] : []), ...(v.minuit.vote?.repondu ?? [])];
   expect(places.every((p) => p >= 0 && p < n), `${s.etat.etape} ${JSON.stringify(places)}`).toBe(true);
   // Le dernier parti emporte le guichet : n'importe qui peut alors le reprendre.
   if (s.joueurs.some((j) => j.siege === s.etat.hote && !j.retire)) expect(v.hote).toBeGreaterThanOrEqual(0);
@@ -54,6 +54,12 @@ describe("le chaos", () => {
         for (const geste of ["commencer", "voter", "designer", "designer", "designer", "egalite", "corriger", "voix", "repeter", "prolonger"] as const) quotidien.push([e.hote, { type: "loup", partie, geste, n: l.n, cible: alea() < 0.2 ? null : cible }]);
       }
       if (q) for (const geste of ["ecrire", "entrer", "tenter", "renoncer", "trouve", "rate", "annuler", "reveler"] as const) quotidien.push([siege, { type: "regle", partie, geste, n: q.n, texte: "Une règle" }]);
+      const a = e.anonymes;
+      if (a) {
+        const miennes = a.lettres.filter((x) => x.auteur === siege);
+        for (const geste of ["envoyer", "envoyer", "envoyer", "sujets", "retirer", "voter", "voter", "voter"] as const) quotidien.push([siege, { type: "anonymes", partie, geste, n: a.n, sujet: entier(24), texte: "aveu", cible: geste === "envoyer" ? miennes.length : geste === "sujets" ? (a.pages[siege] ?? 0) : geste === "retirer" ? (miennes[0]?.id ?? entier(9)) : cible }]);
+        for (const geste of ["suivante", "suivante", "passer", "prolonger"] as const) quotidien.push([e.hote, { type: "anonymes", partie, geste, n: a.n }]);
+      }
       if (quotidien.length && alea() < 0.75) return parmi(quotidien);
       const n = la.length;
       const duGuichet: Action[] = [
@@ -61,6 +67,7 @@ describe("le chaos", () => {
         { type: "lancer", partie, jeu: "pov" }, { type: "lancer", partie, jeu: "pov", reglages: { manches: parmi([1, 2, 3, 4] as const), nego: 30 } }, { type: "lancer", partie, jeu: "finale" },
         { type: "lancer", partie, jeu: "loup", loup: { ...parDefaut(n), voix: parmi(["hote", "tv"] as const) } }, { type: "lancer", partie, jeu: "loup", loup: { ...parDefaut(n), voix: "hote" } },
         { type: "lancer", partie, jeu: "regle", regle: { minutes: 8, enqueteurs: la.slice(0, 1 + entier(4)) } },
+        { type: "lancer", partie, jeu: "anonymes" }, { type: "lancer", partie, jeu: "anonymes" }, { type: "interrupteur", jeu: "anonymes", oui: alea() < 0.7 },
         { type: "pause", partie }, { type: "reprendre", partie }, { type: "reprendre", partie }, { type: "recommencer", partie }, { type: "arreter", partie }, { type: "annuler", partie }, { type: "annuler", partie, reglages: true }, { type: "annuler-points", partie },
         { type: "passer", partie, instant: instant(e) }, { type: "passer", partie, instant: instant(e) }, { type: "retirer", siege: cible }, { type: "ramener", siege: cible }, { type: "confier", siege: cible }, { type: "corriger", siege: cible, points: entier(20) - 10 }, { type: "renommer", siege: cible, nom: `N${entier(99)}` },
         { type: "courrier", mode: parmi(["normal", "rare", "pause"] as const) }, { type: "arret", heure: parmi([null, 1, 2]) }, { type: "simules", combien: entier(4) }, { type: "essai", ou: "tv" },
@@ -99,6 +106,11 @@ describe("le chaos", () => {
         if (pause === null && ["rencontre", "nego", "choix", "revel", "bilan", "bonus", "moments"].includes(etape)) expect(echeance(s.etat)).not.toBeNull();
         if (pause === null && loup && !["distribution", "designation"].includes(loup.phase)) expect(echeance(s.etat)).not.toBeNull();
         if (pause === null && enquete && ["enquete", "verdict"].includes(enquete.phase)) expect(echeance(s.etat)).not.toBeNull();
+        const { anonymes } = s.etat;
+        if (pause === null && anonymes && !["manque", "auteur"].includes(anonymes.phase)) expect(echeance(s.etat)).not.toBeNull();
+        // Dès que le jeu n'est plus là, plus une lettre nulle part.
+        expect(etape === "anonymes").toBe(anonymes !== null);
+        if (!anonymes) expect(JSON.stringify(s)).not.toContain("aveu");
         if (loup) expect(Object.values(loup.cartes).every((c) => TOUS.includes(c))).toBe(true);
       }
     } catch (e) {
