@@ -83,7 +83,7 @@ export function Ecriture() {
 }
 
 /** Sur iPhone, le clavier recouvre la page au lieu de la réduire : on ne garde que la hauteur encore visible. */
-function useHauteurVisible() {
+export function useHauteurVisible() {
   const boite = useRef<HTMLDivElement>(null);
   const [h, setH] = useState<number | null>(null);
   useEffect(() => {

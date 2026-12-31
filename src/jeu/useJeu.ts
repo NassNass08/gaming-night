@@ -39,6 +39,7 @@ const PHASES: Record<Etape, (finale: boolean) => { id: PhaseId; chapitre: string
   revel: (f) => ({ id: f ? "fin-revel" : "pv-revel", chapitre: "Révélation" }),
   loup: () => ({ id: "lg-jour", chapitre: "Loup-Garou" }),
   enquete: () => ({ id: "tr-ecriture", chapitre: "Trouve la règle" }),
+  anonymes: () => ({ id: "la-ecriture", chapitre: "Lettres anonymes" }),
   bilan: () => ({ id: "pv-bilan", chapitre: "Fin de la partie" }),
   bonus: () => ({ id: "pod-bonus", chapitre: "Podium" }),
   moments: () => ({ id: "pod-moments", chapitre: "Podium" }),
@@ -75,12 +76,16 @@ function sceneDe(vue: Vue, t: number): Scene {
     const id = ({ ecriture: "tr-ecriture", enquete: "tr-enquete", essai: "tr-essai", verdict: "tr-essai", fin: "tr-revel" } as const)[phase];
     return { id, chapitre: "Trouve la règle", motif: "regle", debut: vue.debut, fin: vue.fin };
   }
+  if (vue.anonymes) {
+    const { phase } = vue.anonymes;
+    return { id: `la-${phase}`, chapitre: "Lettres anonymes", motif: "anonymes", debut: vue.debut, fin: vue.fin, ...(phase === "ecriture" || phase === "vote" ? { reponse: true as const } : {}) };
+  }
   const { id, chapitre } = PHASES[vue.etape](vue.manche?.finale ?? false);
   const jeu = /^(pv|fin)-/.test(id);
   return {
     id,
     chapitre: jeu && vue.etape !== "bilan" ? (vue.manche?.finale ? "Grande Finale" : "Partage ou Vol") : chapitre,
-    motif: vue.etape === "bilan" && vue.partie.derniere === "loup" ? "loup" : jeu ? "partage" : "poste",
+    motif: vue.etape === "bilan" && (vue.partie.derniere === "loup" || vue.partie.derniere === "anonymes") ? vue.partie.derniere : jeu ? "partage" : "poste",
     debut: vue.debut,
     fin: vue.fin,
     ...(vue.etape === "choix" ? { reponse: true as const } : {}),

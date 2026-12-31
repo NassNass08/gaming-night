@@ -6,6 +6,7 @@ import type { Main } from "./regles";
 import { hasard } from "./tirage";
 import type { ReglagesLoup } from "./loup";
 import { MINUTES, proposer, SUSPECTS_MIN, vueEnquete, type ReglagesEnquete, type VueEnquete } from "./enquete";
+import { vueAnonymes, type VueAnonymes } from "./anonymes";
 import { vueLoup, type VueLoup } from "./village";
 
 /** Ce que lit un destinataire. `choix` absent : A ou B ne change rien. `note` : ce que le texte ne dit pas. */
@@ -35,9 +36,10 @@ export type Vue = {
   resync: number;
   /** Réservé à l'hôte : ce qu'il peut encore rétablir, et jusqu'à quand. */
   retour: null | { fin: number; quoi: "partie" | "scores" };
-  menu: { pov: boolean; finale: boolean; loup: boolean; regle: boolean };
+  menu: { pov: boolean; finale: boolean; loup: boolean; regle: boolean; anonymes: boolean };
   loup: VueLoup | null;
   enquete: VueEnquete | null;
+  anonymes: VueAnonymes | null;
   /** Réservé à l'hôte : les enquêteurs proposés, dans l'ordre, et la durée de la dernière partie. */
   equipe: null | { ordre: number[]; minutes: ReglagesEnquete["minutes"] };
   /** « Vous m'entendez ? » : `ici`, c'est cet écran qui le dit. */
@@ -250,7 +252,8 @@ export function vuePour(s: Soiree, siege: number | null): Vue {
     avis: { n: e.avis.n, texte: e.avis.texte },
     resync: e.resync,
     retour: siege === e.hote && e.retour && e.etape === "libre" ? { fin: e.retour.fin, quoi: e.retour.quoi } : null,
-    menu: { pov: actifs(s).length >= 2, finale: peutFinale(s) && actifs(s).length >= 2, loup: !e.sansLoup, regle: actifs(s).length >= 1 + SUSPECTS_MIN },
+    menu: { pov: actifs(s).length >= 2, finale: peutFinale(s) && actifs(s).length >= 2, loup: !e.sansLoup, regle: actifs(s).length >= 1 + SUSPECTS_MIN, anonymes: !e.fermes.includes("anonymes") },
+    anonymes: vueAnonymes(s, siege, place),
     enquete: vueEnquete(s, siege, place),
     equipe: siege === e.hote && (e.etape === "libre" || e.etape === "bilan") ? { ordre: proposer(s), minutes: e.reglagesRegle?.minutes ?? MINUTES.defaut } : null,
     loup: vueLoup(s, siege, liste.map((j) => j.siege)),

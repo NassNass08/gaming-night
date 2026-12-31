@@ -5,6 +5,7 @@ export type PhaseId =
   | "env-arrivee" | "env-lettre" | "env-annonce"
   | "pv-rencontre" | "pv-nego" | "pv-choix" | "pv-revel" | "pv-bilan"
   | "tr-ecriture" | "tr-enquete" | "tr-essai" | "tr-revel"
+  | "la-ecriture" | "la-manque" | "la-lecture" | "la-vote" | "la-votes" | "la-auteur"
   | "lg-jour" | "lg-nuit"
   | "minuit-vote" | "minuit-decompte" | "minuit-voeux"
   | "fin-rencontre" | "fin-nego" | "fin-choix" | "fin-revel"
