@@ -43,7 +43,7 @@ export function proposer(joueurs: number, mode: Mode): { reserve: Reserve; loups
   const noir = rang > 1 ? 1 : 0;
   const r: Reserve = { loup: loup - noir, "loup-noir": noir, idiot: rang > 0 ? 1 : 0, villageois: 0, voyante: 1, sorciere: 1, chasseur: 1, cupidon: rang > 0 ? 1 : 0, salvateur: rang > 1 ? 1 : 0, "petite-fille": rang > 2 ? 1 : 0 };
   for (const p of TOUS) if (!PRETS.includes(p)) r[p] = 0;
-  r.villageois = joueurs + (mode === "mystere" ? MYSTERE_EN_PLUS : 0) - total(r);
+  r.villageois = Math.max(0, joueurs + (mode === "mystere" ? MYSTERE_EN_PLUS : 0) - total(r));
   return { reserve: r, loups: [{ min: 2, max: 2 }, { min: 2, max: 3 }, { min: 2, max: 4 }, { min: 3, max: 5 }][rang] };
 }
 
@@ -51,6 +51,7 @@ const cartes = (n: number) => `${n} carte${n > 1 ? "s" : ""}`;
 
 /** Ce qui empêche de lancer, en clair. `null` : on peut y aller. */
 export function blocage(joueurs: number, mode: Mode, r: Reserve, loups: Fourchette): string | null {
+  if (joueurs < JOUEURS_MIN) return `Il faut être au moins ${JOUEURS_MIN}.`;
   const n = total(r);
   if (mode === "exact") {
     if (n < joueurs) return `Il manque ${cartes(joueurs - n)}.`;

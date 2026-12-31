@@ -13,6 +13,8 @@ test("un réglage impossible est refusé avec sa raison", () => {
   const e = proposer(13, "exact").reserve;
   const m = proposer(13, "mystere").reserve;
   const f = { min: 2, max: 4 };
+  const p = proposer(3, "exact");
+  expect([p.reserve.villageois, blocage(3, "exact", p.reserve, p.loups)]).toEqual([0, "Il faut être au moins 8."]);
   expect(blocage(13, "exact", { ...e, villageois: e.villageois - 1 }, f)).toBe("Il manque 1 carte.");
   expect(blocage(13, "exact", { ...e, loup: 4 }, f)).toBe("Il y a 2 cartes en trop.");
   expect(blocage(13, "exact", { ...e, loup: 0, "loup-noir": 0, villageois: e.villageois + 3 }, f)).toBe("Il faut au moins un loup.");
