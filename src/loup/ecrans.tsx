@@ -131,9 +131,10 @@ export function PetiteCarte({ qui, montree = false, className = "" }: { qui: Per
 /** Tout le monde relit sa carte en même temps : même geste, même papier, que la carte ait changé ou non. */
 export function Relire({ qui }: { qui: Personnage }) {
   const appui = useAppui();
+  const { amour } = useContext(VillageCtx);
   return (
     <>
-      <p className="shrink-0 pb-[12px] text-center text-brume">{consigneDe(appui.tenu)}</p>
+      <p className="shrink-0 pb-[12px] text-center text-brume">{appui.tenu && amour ? `Tu aimes ${amour}.` : consigneDe(appui.tenu)}</p>
       <CarteTenue qui={qui} nom="Relire ma carte" {...appui} />
     </>
   );

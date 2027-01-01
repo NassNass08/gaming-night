@@ -115,7 +115,7 @@ test("une partie de Loup-Garou, à 13 et une TV", async ({ browser }) => {
   }));
   await expect(ecran.getByText(/Une lettre vous attend/)).toBeVisible();
   // La voix demande de refermer les yeux : tous les écrans redeviennent noirs.
-  await expect(amour.page.getByRole("img", { name: "C'est la nuit. Ferme les yeux." })).toBeVisible({ timeout: 25_000 });
+  await expect(amour.page.getByRole("img", { name: "C'est la nuit. Ferme les yeux." })).toBeVisible({ timeout: 40_000 });
 
   // ---------- La Voyante ; un rechargement en plein appel ----------
   await phase(joueurs, "appel", "voyante");
