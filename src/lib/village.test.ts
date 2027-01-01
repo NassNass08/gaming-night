@@ -670,6 +670,13 @@ describe("Cupidon et les Amoureux", () => {
     }
     expect(suite).toEqual(["1:cupidon", "lettre", "1:voyante", "1:loup", "1:sorciere", "2:voyante", "2:loup", "2:sorciere"]);
   });
+  test("la lettre reste ouverte 25 s après la voix, le temps de reprendre son téléphone", () => {
+    const s = village("ULLYSCVVVV");
+    jusqua(s, "amoureux");
+    const [ouvre, ferme] = repliques(s.etat);
+    expect(ferme.a - ouvre.a - PHRASES.amoureux.ms).toBe(25_000);
+    expect(s.etat.fin! - s.etat.debut).toBeGreaterThan(ferme.a + PHRASES["amoureux-dort"].ms);
+  });
   test("écarté en mode mystère, il est appelé quand même et la lettre part, vide pour tous", () => {
     const s = village("VLLVVVVVVV", { mode: "mystere", reserve: { ...proposer(10, "mystere").reserve, cupidon: 1 }, loups: { min: 2, max: 3 } });
     Object.assign(V(s).cartes, { 1: "villageois", 2: "loup", 3: "loup", ...Object.fromEntries([4, 5, 6, 7, 8, 9, 10].map((j) => [j, "villageois"])) });

@@ -79,8 +79,8 @@ export const VERDICT = 8 * S;
 const ANNONCE = 8 * S;
 const FIN = 30 * S;
 const RELIRE = 8 * S;
-/** Le temps d'ouvrir la lettre de Cupidon, entre les deux phrases. */
-const LETTRE = 10 * S;
+/** Entre les deux phrases : reprendre son téléphone, le rallumer peut-être, puis lire la lettre de Cupidon. */
+const LETTRE = 25 * S;
 /** Un choix posé à la dernière seconde a encore le temps d'arriver. */
 export const GRACE_NUIT = 1200;
 
